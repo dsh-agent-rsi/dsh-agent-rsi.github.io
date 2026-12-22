@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+<title>Offline Demo · Eval Aggregate (2 tasks × 3 repeats)</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #d9dee6;
+  --text: #17202a;
+  --muted: #5a6675;
+  --accent: #2f54eb;
+  --accent-bg: #eef2ff;
+  --ok: #137333;
+  --ok-bg: #e6f4ea;
+  --warn: #b06000;
+  --warn-bg: #fef7e0;
+  --err: #c5221f;
+  --err-bg: #fce8e6;
+  --info: #1967d2;
+  --info-bg: #e8f0fe;
+  --add-bg: #e6ffec;
+  --add-fg: #116329;
+  --del-bg: #ffebe9;
+  --del-fg: #82071e;
+  --hunk-bg: #eef2ff;
+  --hunk-fg: #364fc7;
+  --snap-bg: #e8f0fe;
+  --snap-border: #8ab4f8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7aa2ff;
+    --accent-bg: #1a2440;
+    --ok: #56d364;
+    --ok-bg: #12261a;
+    --warn: #e3b341;
+    --warn-bg: #2b210e;
+    --err: #ff7b72;
+    --err-bg: #2e1619;
+    --info: #79c0ff;
+    --info-bg: #13253a;
+    --add-bg: #122a1b;
+    --add-fg: #7ee787;
+    --del-bg: #321619;
+    --del-fg: #ffa198;
+    --hunk-bg: #1c233a;
+    --hunk-fg: #a5b4fc;
+    --snap-bg: #15253d;
+    --snap-border: #3b6ea5;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #161b22;
+  --surface-2: #1f2630;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #7aa2ff;
+  --accent-bg: #1a2440;
+  --ok: #56d364;
+  --ok-bg: #12261a;
+  --warn: #e3b341;
+  --warn-bg: #2b210e;
+  --err: #ff7b72;
+  --err-bg: #2e1619;
+  --info: #79c0ff;
+  --info-bg: #13253a;
+  --add-bg: #122a1b;
+  --add-fg: #7ee787;
+  --del-bg: #321619;
+  --del-fg: #ffa198;
+  --hunk-bg: #1c233a;
+  --hunk-fg: #a5b4fc;
+  --snap-bg: #15253d;
+  --snap-border: #3b6ea5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+code, pre, .mono { font-family: var(--mono); }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-left, .topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.error { background: var(--err-bg); color: var(--err); border-color: transparent; }
+.badge.info { background: var(--info-bg); color: var(--info); border-color: transparent; }
+.badge.snap { background: var(--snap-bg); color: var(--info); border-color: var(--snap-border); }
+.meta-pill {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+button, select, input[type="search"] {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.banner.warn { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.banner.error { background: var(--err-bg); color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.banner.info { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, transparent); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+}
+.card-body { padding: 14px; }
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 16px;
+}
+.kv-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.kv-value { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.stability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.stability-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.delta-tag {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.delta-pos { color: var(--warn); }
+.delta-neg { color: var(--ok); }
+.na { color: var(--muted); font-style: italic; }
+.variant-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 280px;
+  word-break: break-word;
+}
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .split-grid { grid-template-columns: 1fr; }
+}
+.pre-box {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.diff-file {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.diff-file > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  list-style: none;
+}
+.diff-file > summary::-webkit-details-marker { display: none; }
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.diff-table td {
+  border: none;
+  padding: 0 8px;
+  white-space: pre;
+}
+.diff-ln {
+  width: 48px;
+  min-width: 48px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.diff-sign { width: 18px; user-select: none; text-align: center; }
+.diff-line-add { background: var(--add-bg); color: var(--add-fg); }
+.diff-line-del { background: var(--del-bg); color: var(--del-fg); }
+.diff-line-hunk { background: var(--hunk-bg); color: var(--hunk-fg); font-weight: 600; }
+.diff-line-meta { color: var(--muted); font-style: italic; }
+.line-diff-grid {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 460px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.line-diff-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px 1fr;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.line-diff-row:last-child { border-bottom: none; }
+.line-diff-cell { padding: 1px 8px; white-space: pre-wrap; word-break: break-word; }
+.line-diff-cell.ln { color: var(--muted); text-align: right; background: var(--surface-2); border-right: 1px solid var(--border); user-select: none; }
+.line-diff-cell.del { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.add { background: var(--add-bg); color: var(--add-fg); }
+.line-diff-cell.chg-l { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.chg-r { background: var(--add-bg); color: var(--add-fg); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.turn-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.turn-block > summary {
+  padding: 9px 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.turn-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.step-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.step-block > summary {
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.event-row {
+  border-top: 1px solid var(--border);
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.event-row.is-snap { background: color-mix(in srgb, var(--snap-bg) 55%, var(--surface)); }
+.event-row.is-failed { background: color-mix(in srgb, var(--err-bg) 65%, var(--surface)); }
+.seq-gutter {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+  padding-top: 2px;
+}
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.event-type { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+.event-text { margin-top: 6px; }
+.event-text summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+.file-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.file-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.file-chip.add { background: var(--add-bg); color: var(--add-fg); border-color: transparent; }
+.file-chip.del { background: var(--del-bg); color: var(--del-fg); border-color: transparent; }
+.raw-drawer summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--surface-2);
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 12px; }
+.small-btn { padding: 2px 7px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="topbar-left">
+<span class="brand">Offline Demo · Eval Aggregate (2 tasks × 3 repeats)</span>
+<span class="badge info">eval-aggregate</span>
+<span class="badge ok">pass</span>
+<span class="meta-pill">baseline</span><button type="button" class="small-btn" data-copy-text="baseline">Copy ID</button>
+
+</div>
+<div class="topbar-right">
+
+<button type="button" id="toggle-theme">Toggle theme</button>
+</div>
+</header>
+<main class="container">
+
+<div class="banner" style="background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)"><strong>Verdict:</strong> <span class="badge ok">pass</span> &nbsp; <strong>Score:</strong> <span class="na">N/A</span><div style="margin-top:4px">1/1 treatment group(s) passed aggregate gates (guided-diff).</div></div>
+<section class="card"><div class="card-header"><span>Aggregate Metadata</span></div><div class="card-body">
+<div class="kv-grid"><div><div class="kv-label">Baseline</div><div class="kv-value">baseline</div></div><div><div class="kv-label">Task Count</div><div class="kv-value">2</div></div><div><div class="kv-label">Task Pass Rule</div><div class="kv-value">majority</div></div><div><div class="kv-label">Duration</div><div class="kv-value">2 ms</div></div><div><div class="kv-label">Config Hash</div><div class="kv-value">d0556814503def572015ad9bf70aa843f78412ee2a5ff341622622327b41e5fb</div></div><div><div class="kv-label">Config Path</div><div class="kv-value">/workspace/demo/aggregate.yaml</div></div></div>
+</div></section>
+<section class="card"><div class="card-header"><span>Group Reliability</span></div>
+<div class="table-wrap"><table><thead><tr><th>Group</th><th class="num">Tasks</th><th class="num">Runs</th><th class="num">Pass/Total</th><th class="num">Pass Rate</th><th class="num">Strict Rate</th><th>Wilson 95% CI</th><th>Flaky</th><th class="num">Task Pass/Total</th></tr></thead><tbody><tr><td><strong>baseline</strong> <span class="badge info">baseline</span></td><td class="num">2</td><td class="num">6</td><td class="num">2/6</td><td class="num">33.3%</td><td class="num">33.3%</td><td class="mono">[9.7%, 70.0%]</td><td><span class="badge warn">flaky</span></td><td class="num">0/2</td></tr><tr><td><strong>guided-diff</strong></td><td class="num">2</td><td class="num">6</td><td class="num">6/6</td><td class="num">100.0%</td><td class="num">100.0%</td><td class="mono">[61.0%, 100.0%]</td><td><span class="badge ok">stable</span></td><td class="num">2/2</td></tr></tbody></table></div></section>
+<section class="card"><div class="card-header"><span>Treatment Comparisons (Task-level Exact One-sided McNemar)</span></div>
+<div class="table-wrap"><table><thead><tr><th>Treatment</th><th>Verdict</th><th>McNemar</th><th>Discordant</th><th class="num">p-value</th><th>Power</th><th>Explain</th></tr></thead><tbody><tr><td><strong>guided-diff</strong></td><td><span class="badge ok">pass</span></td><td><span class="badge warn">inconclusive</span></td><td class="mono">b=2, c=0 (d=2)</td><td class="mono">0.2500</td><td><span class="badge warn">underpowered</span></td><td>All 2 required gates passed.</td></tr></tbody></table></div></section>
+<details class="card raw-drawer" open><summary>Aggregate Gates: guided-diff (4)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>mcnemar</strong></td><td><span class="badge info">mcnemar</span></td><td><span class="muted">advisory</span></td><td><span class="badge warn">inconclusive</span></td><td class="num"><span class="na">N/A</span></td><td class="num">N/A</td><td>One-sided McNemar underpowered (b=2, c=0, discordant=2 &lt; 5 needed for alpha=0.05, p=0.2500).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;pairedTasks&quot;: 2,
+  &quot;excludedTasks&quot;: 0,
+  &quot;unpairedBaselineTasks&quot;: 0,
+  &quot;unpairedTreatmentTasks&quot;: 0,
+  &quot;bothPass&quot;: 0,
+  &quot;bothFail&quot;: 0,
+  &quot;b&quot;: 2,
+  &quot;c&quot;: 0,
+  &quot;discordant&quot;: 2,
+  &quot;pValue&quot;: 0.25,
+  &quot;alpha&quot;: 0.05,
+  &quot;minDiscordantForAlpha&quot;: 5,
+  &quot;underpowered&quot;: true,
+  &quot;significant&quot;: false,
+  &quot;status&quot;: &quot;inconclusive&quot;
+}</pre></details></td></tr><tr><td class="mono"><strong>quality-gain</strong></td><td><span class="badge info">noise_gate</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">N/A</td><td>passRate improved by 0.6667 &gt;= threshold 0.2 (noise=0, mad×2).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;metric&quot;: &quot;passRate&quot;,
+  &quot;direction&quot;: &quot;higher&quot;,
+  &quot;estimator&quot;: &quot;mad&quot;,
+  &quot;baselineMean&quot;: 0.3333333333333333,
+  &quot;treatmentMean&quot;: 1,
+  &quot;rawDelta&quot;: 0.6666666666666667,
+  &quot;improvement&quot;: 0.6666666666666667,
+  &quot;noise&quot;: 0,
+  &quot;multiplier&quot;: 2,
+  &quot;minDelta&quot;: 0.2,
+  &quot;threshold&quot;: 0.2,
+  &quot;snr&quot;: null,
+  &quot;baselineN&quot;: 6,
+  &quot;treatmentN&quot;: 6,
+  &quot;minRepeats&quot;: 3,
+  &quot;pairedTasks&quot;: 2,
+  &quot;unpairedBaselineTasks&quot;: 0,
+  &quot;unpairedTreatmentTasks&quot;: 0
+}</pre></details></td></tr><tr><td class="mono"><strong>token-reduction</strong></td><td><span class="badge info">noise_gate</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">N/A</td><td>resources.usage.outputTokens improved by 275 &gt;= threshold 177.9 (noise=88.96, mad×2).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;metric&quot;: &quot;resources.usage.outputTokens&quot;,
+  &quot;direction&quot;: &quot;lower&quot;,
+  &quot;estimator&quot;: &quot;mad&quot;,
+  &quot;baselineMean&quot;: 563.3333333333334,
+  &quot;treatmentMean&quot;: 288.3333333333333,
+  &quot;rawDelta&quot;: -275.00000000000006,
+  &quot;improvement&quot;: 275.00000000000006,
+  &quot;noise&quot;: 88.95599999999999,
+  &quot;multiplier&quot;: 2,
+  &quot;minDelta&quot;: 50,
+  &quot;threshold&quot;: 177.91199999999998,
+  &quot;snr&quot;: 3.0914159809343955,
+  &quot;baselineN&quot;: 6,
+  &quot;treatmentN&quot;: 6,
+  &quot;minRepeats&quot;: 3,
+  &quot;pairedTasks&quot;: 2,
+  &quot;unpairedBaselineTasks&quot;: 0,
+  &quot;unpairedTreatmentTasks&quot;: 0
+}</pre></details></td></tr><tr><td class="mono"><strong>stability</strong></td><td><span class="badge info">reliability_gate</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">N/A</td><td>Reliability satisfied (6/6 passed, wilson95.low=0.610).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;total&quot;: 6,
+  &quot;pass&quot;: 6,
+  &quot;fail&quot;: 0,
+  &quot;decisive&quot;: 6,
+  &quot;passRate&quot;: 1,
+  &quot;wilson95&quot;: {
+    &quot;low&quot;: 0.6096657120978346,
+    &quot;high&quot;: 1
+  },
+  &quot;flaky&quot;: false,
+  &quot;flakyTasks&quot;: 0
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Dispersion Stats: baseline</summary>
+<div class="card-body"><div class="muted" style="margin:8px 0 4px">Scores</div><div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">n</th><th class="num">Missing</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Min</th><th class="num">Max</th><th class="num">SD</th><th class="num">SE</th><th class="num">MAD</th><th class="num">IQR</th></tr></thead><tbody><tr><td class="mono">verdict.score</td><td class="num">6</td><td class="num">0</td><td class="num">0.333</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">0.516</td><td class="num">0.211</td><td class="num">0</td><td class="num">0.75</td></tr><tr><td class="mono">evaluator:completed-status.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:no-tool-errors.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:output-token-budget.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:patch-check.score</td><td class="num">6</td><td class="num">0</td><td class="num">0.333</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">0.516</td><td class="num">0.211</td><td class="num">0</td><td class="num">0.75</td></tr><tr><td class="mono">evaluator:scope-guard.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div><div class="muted" style="margin:8px 0 4px">Resources</div><div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">n</th><th class="num">Missing</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Min</th><th class="num">Max</th><th class="num">SD</th><th class="num">SE</th><th class="num">MAD</th><th class="num">IQR</th></tr></thead><tbody><tr><td class="mono">steps</td><td class="num">6</td><td class="num">0</td><td class="num">4.5</td><td class="num">4.5</td><td class="num">4</td><td class="num">5</td><td class="num">0.548</td><td class="num">0.224</td><td class="num">0.741</td><td class="num">1</td></tr><tr><td class="mono">modelCalls</td><td class="num">6</td><td class="num">0</td><td class="num">4.5</td><td class="num">4.5</td><td class="num">4</td><td class="num">5</td><td class="num">0.548</td><td class="num">0.224</td><td class="num">0.741</td><td class="num">1</td></tr><tr><td class="mono">toolCalls</td><td class="num">6</td><td class="num">0</td><td class="num">6</td><td class="num">6</td><td class="num">5</td><td class="num">7</td><td class="num">0.894</td><td class="num">0.365</td><td class="num">1.483</td><td class="num">1.5</td></tr><tr><td class="mono">toolErrors</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">durationMs</td><td class="num">6</td><td class="num">0</td><td class="num">3788.33</td><td class="num">3800</td><td class="num">3250</td><td class="num">4280</td><td class="num">390.15</td><td class="num">159.28</td><td class="num">474.43</td><td class="num">535</td></tr><tr><td class="mono">usage.inputTokens</td><td class="num">6</td><td class="num">0</td><td class="num">1453.33</td><td class="num">1465</td><td class="num">1240</td><td class="num">1650</td><td class="num">161.08</td><td class="num">65.761</td><td class="num">207.56</td><td class="num">237.5</td></tr><tr><td class="mono">usage.cacheReadTokens</td><td class="num">6</td><td class="num">0</td><td class="num">493.33</td><td class="num">495</td><td class="num">420</td><td class="num">560</td><td class="num">53.541</td><td class="num">21.858</td><td class="num">66.717</td><td class="num">75</td></tr><tr><td class="mono">usage.cacheWriteTokens</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">usage.outputTokens</td><td class="num">6</td><td class="num">0</td><td class="num">563.33</td><td class="num">560</td><td class="num">460</td><td class="num">660</td><td class="num">75.011</td><td class="num">30.623</td><td class="num">88.956</td><td class="num">100</td></tr><tr><td class="mono">usage.reasoningTokens</td><td class="num">6</td><td class="num">0</td><td class="num">273.33</td><td class="num">275</td><td class="num">210</td><td class="num">330</td><td class="num">45.019</td><td class="num">18.379</td><td class="num">51.891</td><td class="num">60</td></tr></tbody></table></div></div>
+</details>
+<details class="card raw-drawer"><summary>Dispersion Stats: guided-diff</summary>
+<div class="card-body"><div class="muted" style="margin:8px 0 4px">Scores</div><div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">n</th><th class="num">Missing</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Min</th><th class="num">Max</th><th class="num">SD</th><th class="num">SE</th><th class="num">MAD</th><th class="num">IQR</th></tr></thead><tbody><tr><td class="mono">verdict.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:completed-status.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:no-tool-errors.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:output-token-budget.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:patch-check.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">evaluator:scope-guard.score</td><td class="num">6</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr></tbody></table></div><div class="muted" style="margin:8px 0 4px">Resources</div><div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">n</th><th class="num">Missing</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Min</th><th class="num">Max</th><th class="num">SD</th><th class="num">SE</th><th class="num">MAD</th><th class="num">IQR</th></tr></thead><tbody><tr><td class="mono">steps</td><td class="num">6</td><td class="num">0</td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">modelCalls</td><td class="num">6</td><td class="num">0</td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">toolCalls</td><td class="num">6</td><td class="num">0</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">toolErrors</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">durationMs</td><td class="num">6</td><td class="num">0</td><td class="num">2321.67</td><td class="num">2335</td><td class="num">2200</td><td class="num">2440</td><td class="num">103.42</td><td class="num">42.223</td><td class="num">133.43</td><td class="num">172.5</td></tr><tr><td class="mono">usage.inputTokens</td><td class="num">6</td><td class="num">0</td><td class="num">1050</td><td class="num">1050</td><td class="num">970</td><td class="num">1130</td><td class="num">75.697</td><td class="num">30.903</td><td class="num">103.78</td><td class="num">132.5</td></tr><tr><td class="mono">usage.cacheReadTokens</td><td class="num">6</td><td class="num">0</td><td class="num">465</td><td class="num">465</td><td class="num">420</td><td class="num">510</td><td class="num">49.295</td><td class="num">20.125</td><td class="num">66.717</td><td class="num">90</td></tr><tr><td class="mono">usage.cacheWriteTokens</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td class="mono">usage.outputTokens</td><td class="num">6</td><td class="num">0</td><td class="num">288.33</td><td class="num">290</td><td class="num">265</td><td class="num">310</td><td class="num">18.348</td><td class="num">7.491</td><td class="num">25.945</td><td class="num">28.75</td></tr><tr><td class="mono">usage.reasoningTokens</td><td class="num">6</td><td class="num">0</td><td class="num">125</td><td class="num">125</td><td class="num">110</td><td class="num">140</td><td class="num">11.832</td><td class="num">4.83</td><td class="num">14.826</td><td class="num">17.5</td></tr></tbody></table></div></div>
+</details>
+<details class="card raw-drawer">
+<summary style="display:flex;justify-content:space-between;align-items:center"><span>Raw JSON</span><button type="button" id="copy-raw-json" class="small-btn">Copy JSON</button></summary>
+<div class="card-body"><pre class="pre-box">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;producer&quot;: &quot;dsh-agent-rsi/eval&quot;,
+  &quot;action&quot;: &quot;aggregate&quot;,
+  &quot;baseline&quot;: &quot;baseline&quot;,
+  &quot;taskCount&quot;: 2,
+  &quot;taskPassRule&quot;: &quot;majority&quot;,
+  &quot;verdict&quot;: {
+    &quot;status&quot;: &quot;pass&quot;,
+    &quot;score&quot;: null,
+    &quot;explain&quot;: &quot;1/1 treatment group(s) passed aggregate gates (guided-diff).&quot;
+  },
+  &quot;groups&quot;: {
+    &quot;baseline&quot;: {
+      &quot;name&quot;: &quot;baseline&quot;,
+      &quot;taskCount&quot;: 2,
+      &quot;repeatCount&quot;: 6,
+      &quot;flakyTasks&quot;: 2,
+      &quot;binary&quot;: {
+        &quot;total&quot;: 6,
+        &quot;pass&quot;: 2,
+        &quot;fail&quot;: 4,
+        &quot;inconclusive&quot;: 0,
+        &quot;error&quot;: 0,
+        &quot;skipped&quot;: 0,
+        &quot;decisive&quot;: 6,
+        &quot;passRate&quot;: 0.3333333333333333,
+        &quot;strictPassRate&quot;: 0.3333333333333333,
+        &quot;passAll&quot;: false,
+        &quot;flaky&quot;: true,
+        &quot;wilson95&quot;: {
+          &quot;low&quot;: 0.09677141110578041,
+          &quot;high&quot;: 0.700006684861608
+        }
+      },
+      &quot;taskBinary&quot;: {
+        &quot;total&quot;: 2,
+        &quot;pass&quot;: 0,
+        &quot;fail&quot;: 2,
+        &quot;inconclusive&quot;: 0,
+        &quot;error&quot;: 0,
+        &quot;skipped&quot;: 0,
+        &quot;decisive&quot;: 2,
+        &quot;passRate&quot;: 0,
+        &quot;strictPassRate&quot;: 0,
+        &quot;passAll&quot;: false,
+        &quot;flaky&quot;: false,
+        &quot;wilson95&quot;: {
+          &quot;low&quot;: 0,
+          &quot;high&quot;: 0.6576197724933469
+        }
+      },
+      &quot;scores&quot;: {
+        &quot;verdict.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0.3333333333333333,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 1,
+          &quot;sd&quot;: 0.5163977794943223,
+          &quot;se&quot;: 0.210818510677892,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0.75
+        },
+        &quot;evaluator:completed-status.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:no-tool-errors.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:output-token-budget.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:patch-check.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0.3333333333333333,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 1,
+          &quot;sd&quot;: 0.5163977794943223,
+          &quot;se&quot;: 0.210818510677892,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0.75
+        },
+        &quot;evaluator:scope-guard.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        }
+      },
+      &quot;resources&quot;: {
+        &quot;steps&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 4.5,
+          &quot;median&quot;: 4.5,
+          &quot;min&quot;: 4,
+          &quot;max&quot;: 5,
+          &quot;range&quot;: 1,
+          &quot;sd&quot;: 0.5477225575051661,
+          &quot;se&quot;: 0.22360679774997896,
+          &quot;mad&quot;: 0.7413,
+          &quot;iqr&quot;: 1
+        },
+        &quot;modelCalls&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 4.5,
+          &quot;median&quot;: 4.5,
+          &quot;min&quot;: 4,
+          &quot;max&quot;: 5,
+          &quot;range&quot;: 1,
+          &quot;sd&quot;: 0.5477225575051661,
+          &quot;se&quot;: 0.22360679774997896,
+          &quot;mad&quot;: 0.7413,
+          &quot;iqr&quot;: 1
+        },
+        &quot;toolCalls&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 6,
+          &quot;median&quot;: 6,
+          &quot;min&quot;: 5,
+          &quot;max&quot;: 7,
+          &quot;range&quot;: 2,
+          &quot;sd&quot;: 0.8944271909999159,
+          &quot;se&quot;: 0.36514837167011077,
+          &quot;mad&quot;: 1.4826,
+          &quot;iqr&quot;: 1.5
+        },
+        &quot;toolErrors&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 0,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;durationMs&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 3788.3333333333335,
+          &quot;median&quot;: 3800,
+          &quot;min&quot;: 3250,
+          &quot;max&quot;: 4280,
+          &quot;range&quot;: 1030,
+          &quot;sd&quot;: 390.14954397854507,
+          &quot;se&quot;: 159.2778843544968,
+          &quot;mad&quot;: 474.43199999999996,
+          &quot;iqr&quot;: 535
+        },
+        &quot;usage.inputTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1453.3333333333333,
+          &quot;median&quot;: 1465,
+          &quot;min&quot;: 1240,
+          &quot;max&quot;: 1650,
+          &quot;range&quot;: 410,
+          &quot;sd&quot;: 161.07969042268073,
+          &quot;se&quot;: 65.7605082435077,
+          &quot;mad&quot;: 207.564,
+          &quot;iqr&quot;: 237.5
+        },
+        &quot;usage.cacheReadTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 493.3333333333333,
+          &quot;median&quot;: 495,
+          &quot;min&quot;: 420,
+          &quot;max&quot;: 560,
+          &quot;range&quot;: 140,
+          &quot;sd&quot;: 53.541261347363374,
+          &quot;se&quot;: 21.858128414340005,
+          &quot;mad&quot;: 66.717,
+          &quot;iqr&quot;: 75
+        },
+        &quot;usage.cacheWriteTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 0,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;usage.outputTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 563.3333333333334,
+          &quot;median&quot;: 560,
+          &quot;min&quot;: 460,
+          &quot;max&quot;: 660,
+          &quot;range&quot;: 200,
+          &quot;sd&quot;: 75.01111028818775,
+          &quot;se&quot;: 30.623157540948938,
+          &quot;mad&quot;: 88.95599999999999,
+          &quot;iqr&quot;: 100
+        },
+        &quot;usage.reasoningTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 273.3333333333333,
+          &quot;median&quot;: 275,
+          &quot;min&quot;: 210,
+          &quot;max&quot;: 330,
+          &quot;range&quot;: 120,
+          &quot;sd&quot;: 45.01851470969102,
+          &quot;se&quot;: 18.37873166945363,
+          &quot;mad&quot;: 51.891,
+          &quot;iqr&quot;: 60
+        }
+      },
+      &quot;perTask&quot;: [
+        {
+          &quot;taskId&quot;: &quot;fix-empty-greeting&quot;,
+          &quot;repeatCount&quot;: 3,
+          &quot;binary&quot;: {
+            &quot;total&quot;: 3,
+            &quot;pass&quot;: 1,
+            &quot;fail&quot;: 2,
+            &quot;inconclusive&quot;: 0,
+            &quot;error&quot;: 0,
+            &quot;skipped&quot;: 0,
+            &quot;decisive&quot;: 3,
+            &quot;passRate&quot;: 0.3333333333333333,
+            &quot;strictPassRate&quot;: 0.3333333333333333,
+            &quot;passAll&quot;: false,
+            &quot;flaky&quot;: true,
+            &quot;wilson95&quot;: {
+              &quot;low&quot;: 0.06149194472039615,
+              &quot;high&quot;: 0.7923403991979523
+            }
+          },
+          &quot;taskOutcome&quot;: &quot;fail&quot;,
+          &quot;scores&quot;: {
+            &quot;verdict.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0.3333333333333333,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;evaluator:completed-status.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:no-tool-errors.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:output-token-budget.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:patch-check.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0.3333333333333333,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;evaluator:scope-guard.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            }
+          },
+          &quot;resources&quot;: {
+            &quot;steps&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 4.333333333333333,
+              &quot;median&quot;: 4,
+              &quot;min&quot;: 4,
+              &quot;max&quot;: 5,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;modelCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 4.333333333333333,
+              &quot;median&quot;: 4,
+              &quot;min&quot;: 4,
+              &quot;max&quot;: 5,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;toolCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 6,
+              &quot;median&quot;: 6,
+              &quot;min&quot;: 5,
+              &quot;max&quot;: 7,
+              &quot;range&quot;: 2,
+              &quot;sd&quot;: 1,
+              &quot;se&quot;: 0.5773502691896258,
+              &quot;mad&quot;: 1.4826,
+              &quot;iqr&quot;: 1
+            },
+            &quot;toolErrors&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;durationMs&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 3473.3333333333335,
+              &quot;median&quot;: 3480,
+              &quot;min&quot;: 3250,
+              &quot;max&quot;: 3690,
+              &quot;range&quot;: 440,
+              &quot;sd&quot;: 220.07574453658754,
+              &quot;se&quot;: 127.06079035030614,
+              &quot;mad&quot;: 311.346,
+              &quot;iqr&quot;: 220
+            },
+            &quot;usage.inputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1320,
+              &quot;median&quot;: 1310,
+              &quot;min&quot;: 1240,
+              &quot;max&quot;: 1410,
+              &quot;range&quot;: 170,
+              &quot;sd&quot;: 85.44003745317531,
+              &quot;se&quot;: 49.32882862316247,
+              &quot;mad&quot;: 103.782,
+              &quot;iqr&quot;: 85
+            },
+            &quot;usage.cacheReadTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 450,
+              &quot;median&quot;: 450,
+              &quot;min&quot;: 420,
+              &quot;max&quot;: 480,
+              &quot;range&quot;: 60,
+              &quot;sd&quot;: 30,
+              &quot;se&quot;: 17.320508075688775,
+              &quot;mad&quot;: 44.477999999999994,
+              &quot;iqr&quot;: 30
+            },
+            &quot;usage.cacheWriteTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.outputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 503.3333333333333,
+              &quot;median&quot;: 510,
+              &quot;min&quot;: 460,
+              &quot;max&quot;: 540,
+              &quot;range&quot;: 80,
+              &quot;sd&quot;: 40.414518843273804,
+              &quot;se&quot;: 23.333333333333336,
+              &quot;mad&quot;: 44.477999999999994,
+              &quot;iqr&quot;: 40
+            },
+            &quot;usage.reasoningTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 236.66666666666666,
+              &quot;median&quot;: 240,
+              &quot;min&quot;: 210,
+              &quot;max&quot;: 260,
+              &quot;range&quot;: 50,
+              &quot;sd&quot;: 25.166114784235834,
+              &quot;se&quot;: 14.529663145135581,
+              &quot;mad&quot;: 29.651999999999997,
+              &quot;iqr&quot;: 25
+            }
+          }
+        },
+        {
+          &quot;taskId&quot;: &quot;validate-port-range&quot;,
+          &quot;repeatCount&quot;: 3,
+          &quot;binary&quot;: {
+            &quot;total&quot;: 3,
+            &quot;pass&quot;: 1,
+            &quot;fail&quot;: 2,
+            &quot;inconclusive&quot;: 0,
+            &quot;error&quot;: 0,
+            &quot;skipped&quot;: 0,
+            &quot;decisive&quot;: 3,
+            &quot;passRate&quot;: 0.3333333333333333,
+            &quot;strictPassRate&quot;: 0.3333333333333333,
+            &quot;passAll&quot;: false,
+            &quot;flaky&quot;: true,
+            &quot;wilson95&quot;: {
+              &quot;low&quot;: 0.06149194472039615,
+              &quot;high&quot;: 0.7923403991979523
+            }
+          },
+          &quot;taskOutcome&quot;: &quot;fail&quot;,
+          &quot;scores&quot;: {
+            &quot;verdict.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0.3333333333333333,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;evaluator:completed-status.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:no-tool-errors.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:output-token-budget.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:patch-check.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0.3333333333333333,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;evaluator:scope-guard.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            }
+          },
+          &quot;resources&quot;: {
+            &quot;steps&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 4.666666666666667,
+              &quot;median&quot;: 5,
+              &quot;min&quot;: 4,
+              &quot;max&quot;: 5,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;modelCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 4.666666666666667,
+              &quot;median&quot;: 5,
+              &quot;min&quot;: 4,
+              &quot;max&quot;: 5,
+              &quot;range&quot;: 1,
+              &quot;sd&quot;: 0.5773502691896258,
+              &quot;se&quot;: 0.33333333333333337,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0.5
+            },
+            &quot;toolCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 6,
+              &quot;median&quot;: 6,
+              &quot;min&quot;: 5,
+              &quot;max&quot;: 7,
+              &quot;range&quot;: 2,
+              &quot;sd&quot;: 1,
+              &quot;se&quot;: 0.5773502691896258,
+              &quot;mad&quot;: 1.4826,
+              &quot;iqr&quot;: 1
+            },
+            &quot;toolErrors&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;durationMs&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 4103.333333333333,
+              &quot;median&quot;: 4120,
+              &quot;min&quot;: 3910,
+              &quot;max&quot;: 4280,
+              &quot;range&quot;: 370,
+              &quot;sd&quot;: 185.56220879622373,
+              &quot;se&quot;: 107.13439119992132,
+              &quot;mad&quot;: 237.21599999999998,
+              &quot;iqr&quot;: 185
+            },
+            &quot;usage.inputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1586.6666666666667,
+              &quot;median&quot;: 1590,
+              &quot;min&quot;: 1520,
+              &quot;max&quot;: 1650,
+              &quot;range&quot;: 130,
+              &quot;sd&quot;: 65.06407098647712,
+              &quot;se&quot;: 37.56475889861549,
+              &quot;mad&quot;: 88.95599999999999,
+              &quot;iqr&quot;: 65
+            },
+            &quot;usage.cacheReadTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 536.6666666666666,
+              &quot;median&quot;: 540,
+              &quot;min&quot;: 510,
+              &quot;max&quot;: 560,
+              &quot;range&quot;: 50,
+              &quot;sd&quot;: 25.16611478423583,
+              &quot;se&quot;: 14.529663145135578,
+              &quot;mad&quot;: 29.651999999999997,
+              &quot;iqr&quot;: 25
+            },
+            &quot;usage.cacheWriteTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.outputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 623.3333333333334,
+              &quot;median&quot;: 630,
+              &quot;min&quot;: 580,
+              &quot;max&quot;: 660,
+              &quot;range&quot;: 80,
+              &quot;sd&quot;: 40.414518843273804,
+              &quot;se&quot;: 23.333333333333336,
+              &quot;mad&quot;: 44.477999999999994,
+              &quot;iqr&quot;: 40
+            },
+            &quot;usage.reasoningTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 310,
+              &quot;median&quot;: 310,
+              &quot;min&quot;: 290,
+              &quot;max&quot;: 330,
+              &quot;range&quot;: 40,
+              &quot;sd&quot;: 20,
+              &quot;se&quot;: 11.547005383792516,
+              &quot;mad&quot;: 29.651999999999997,
+              &quot;iqr&quot;: 20
+            }
+          }
+        }
+      ]
+    },
+    &quot;guided-diff&quot;: {
+      &quot;name&quot;: &quot;guided-diff&quot;,
+      &quot;taskCount&quot;: 2,
+      &quot;repeatCount&quot;: 6,
+      &quot;flakyTasks&quot;: 0,
+      &quot;binary&quot;: {
+        &quot;total&quot;: 6,
+        &quot;pass&quot;: 6,
+        &quot;fail&quot;: 0,
+        &quot;inconclusive&quot;: 0,
+        &quot;error&quot;: 0,
+        &quot;skipped&quot;: 0,
+        &quot;decisive&quot;: 6,
+        &quot;passRate&quot;: 1,
+        &quot;strictPassRate&quot;: 1,
+        &quot;passAll&quot;: true,
+        &quot;flaky&quot;: false,
+        &quot;wilson95&quot;: {
+          &quot;low&quot;: 0.6096657120978346,
+          &quot;high&quot;: 1
+        }
+      },
+      &quot;taskBinary&quot;: {
+        &quot;total&quot;: 2,
+        &quot;pass&quot;: 2,
+        &quot;fail&quot;: 0,
+        &quot;inconclusive&quot;: 0,
+        &quot;error&quot;: 0,
+        &quot;skipped&quot;: 0,
+        &quot;decisive&quot;: 2,
+        &quot;passRate&quot;: 1,
+        &quot;strictPassRate&quot;: 1,
+        &quot;passAll&quot;: true,
+        &quot;flaky&quot;: false,
+        &quot;wilson95&quot;: {
+          &quot;low&quot;: 0.34238022750665303,
+          &quot;high&quot;: 1
+        }
+      },
+      &quot;scores&quot;: {
+        &quot;verdict.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:completed-status.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:no-tool-errors.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:output-token-budget.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:patch-check.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;evaluator:scope-guard.score&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1,
+          &quot;median&quot;: 1,
+          &quot;min&quot;: 1,
+          &quot;max&quot;: 1,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        }
+      },
+      &quot;resources&quot;: {
+        &quot;steps&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 2,
+          &quot;median&quot;: 2,
+          &quot;min&quot;: 2,
+          &quot;max&quot;: 2,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;modelCalls&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 2,
+          &quot;median&quot;: 2,
+          &quot;min&quot;: 2,
+          &quot;max&quot;: 2,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;toolCalls&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 3,
+          &quot;median&quot;: 3,
+          &quot;min&quot;: 3,
+          &quot;max&quot;: 3,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;toolErrors&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 0,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;durationMs&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 2321.6666666666665,
+          &quot;median&quot;: 2335,
+          &quot;min&quot;: 2200,
+          &quot;max&quot;: 2440,
+          &quot;range&quot;: 240,
+          &quot;sd&quot;: 103.42469079802302,
+          &quot;se&quot;: 42.222953210046526,
+          &quot;mad&quot;: 133.434,
+          &quot;iqr&quot;: 172.5
+        },
+        &quot;usage.inputTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 1050,
+          &quot;median&quot;: 1050,
+          &quot;min&quot;: 970,
+          &quot;max&quot;: 1130,
+          &quot;range&quot;: 160,
+          &quot;sd&quot;: 75.69676347110224,
+          &quot;se&quot;: 30.903074280724887,
+          &quot;mad&quot;: 103.782,
+          &quot;iqr&quot;: 132.5
+        },
+        &quot;usage.cacheReadTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 465,
+          &quot;median&quot;: 465,
+          &quot;min&quot;: 420,
+          &quot;max&quot;: 510,
+          &quot;range&quot;: 90,
+          &quot;sd&quot;: 49.29503017546495,
+          &quot;se&quot;: 20.12461179749811,
+          &quot;mad&quot;: 66.717,
+          &quot;iqr&quot;: 90
+        },
+        &quot;usage.cacheWriteTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 0,
+          &quot;median&quot;: 0,
+          &quot;min&quot;: 0,
+          &quot;max&quot;: 0,
+          &quot;range&quot;: 0,
+          &quot;sd&quot;: 0,
+          &quot;se&quot;: 0,
+          &quot;mad&quot;: 0,
+          &quot;iqr&quot;: 0
+        },
+        &quot;usage.outputTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 288.3333333333333,
+          &quot;median&quot;: 290,
+          &quot;min&quot;: 265,
+          &quot;max&quot;: 310,
+          &quot;range&quot;: 45,
+          &quot;sd&quot;: 18.34847859269718,
+          &quot;se&quot;: 7.490735018081412,
+          &quot;mad&quot;: 25.9455,
+          &quot;iqr&quot;: 28.75
+        },
+        &quot;usage.reasoningTokens&quot;: {
+          &quot;n&quot;: 6,
+          &quot;missing&quot;: 0,
+          &quot;mean&quot;: 125,
+          &quot;median&quot;: 125,
+          &quot;min&quot;: 110,
+          &quot;max&quot;: 140,
+          &quot;range&quot;: 30,
+          &quot;sd&quot;: 11.832159566199232,
+          &quot;se&quot;: 4.83045891539648,
+          &quot;mad&quot;: 14.825999999999999,
+          &quot;iqr&quot;: 17.5
+        }
+      },
+      &quot;perTask&quot;: [
+        {
+          &quot;taskId&quot;: &quot;fix-empty-greeting&quot;,
+          &quot;repeatCount&quot;: 3,
+          &quot;binary&quot;: {
+            &quot;total&quot;: 3,
+            &quot;pass&quot;: 3,
+            &quot;fail&quot;: 0,
+            &quot;inconclusive&quot;: 0,
+            &quot;error&quot;: 0,
+            &quot;skipped&quot;: 0,
+            &quot;decisive&quot;: 3,
+            &quot;passRate&quot;: 1,
+            &quot;strictPassRate&quot;: 1,
+            &quot;passAll&quot;: true,
+            &quot;flaky&quot;: false,
+            &quot;wilson95&quot;: {
+              &quot;low&quot;: 0.43850296824495455,
+              &quot;high&quot;: 1
+            }
+          },
+          &quot;taskOutcome&quot;: &quot;pass&quot;,
+          &quot;scores&quot;: {
+            &quot;verdict.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:completed-status.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:no-tool-errors.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:output-token-budget.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:patch-check.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:scope-guard.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            }
+          },
+          &quot;resources&quot;: {
+            &quot;steps&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2,
+              &quot;median&quot;: 2,
+              &quot;min&quot;: 2,
+              &quot;max&quot;: 2,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;modelCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2,
+              &quot;median&quot;: 2,
+              &quot;min&quot;: 2,
+              &quot;max&quot;: 2,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;toolCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 3,
+              &quot;median&quot;: 3,
+              &quot;min&quot;: 3,
+              &quot;max&quot;: 3,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;toolErrors&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;durationMs&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2233.3333333333335,
+              &quot;median&quot;: 2210,
+              &quot;min&quot;: 2200,
+              &quot;max&quot;: 2290,
+              &quot;range&quot;: 90,
+              &quot;sd&quot;: 49.32882862316247,
+              &quot;se&quot;: 28.48001248439177,
+              &quot;mad&quot;: 14.825999999999999,
+              &quot;iqr&quot;: 45
+            },
+            &quot;usage.inputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 981.6666666666666,
+              &quot;median&quot;: 980,
+              &quot;min&quot;: 970,
+              &quot;max&quot;: 995,
+              &quot;range&quot;: 25,
+              &quot;sd&quot;: 12.583057392117917,
+              &quot;se&quot;: 7.2648315725677906,
+              &quot;mad&quot;: 14.825999999999999,
+              &quot;iqr&quot;: 12.5
+            },
+            &quot;usage.cacheReadTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 420,
+              &quot;median&quot;: 420,
+              &quot;min&quot;: 420,
+              &quot;max&quot;: 420,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.cacheWriteTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.outputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 273.3333333333333,
+              &quot;median&quot;: 270,
+              &quot;min&quot;: 265,
+              &quot;max&quot;: 285,
+              &quot;range&quot;: 20,
+              &quot;sd&quot;: 10.408329997330663,
+              &quot;se&quot;: 6.009252125773315,
+              &quot;mad&quot;: 7.412999999999999,
+              &quot;iqr&quot;: 10
+            },
+            &quot;usage.reasoningTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 115,
+              &quot;median&quot;: 115,
+              &quot;min&quot;: 110,
+              &quot;max&quot;: 120,
+              &quot;range&quot;: 10,
+              &quot;sd&quot;: 5,
+              &quot;se&quot;: 2.886751345948129,
+              &quot;mad&quot;: 7.412999999999999,
+              &quot;iqr&quot;: 5
+            }
+          }
+        },
+        {
+          &quot;taskId&quot;: &quot;validate-port-range&quot;,
+          &quot;repeatCount&quot;: 3,
+          &quot;binary&quot;: {
+            &quot;total&quot;: 3,
+            &quot;pass&quot;: 3,
+            &quot;fail&quot;: 0,
+            &quot;inconclusive&quot;: 0,
+            &quot;error&quot;: 0,
+            &quot;skipped&quot;: 0,
+            &quot;decisive&quot;: 3,
+            &quot;passRate&quot;: 1,
+            &quot;strictPassRate&quot;: 1,
+            &quot;passAll&quot;: true,
+            &quot;flaky&quot;: false,
+            &quot;wilson95&quot;: {
+              &quot;low&quot;: 0.43850296824495455,
+              &quot;high&quot;: 1
+            }
+          },
+          &quot;taskOutcome&quot;: &quot;pass&quot;,
+          &quot;scores&quot;: {
+            &quot;verdict.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:completed-status.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:no-tool-errors.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:output-token-budget.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:patch-check.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;evaluator:scope-guard.score&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1,
+              &quot;median&quot;: 1,
+              &quot;min&quot;: 1,
+              &quot;max&quot;: 1,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            }
+          },
+          &quot;resources&quot;: {
+            &quot;steps&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2,
+              &quot;median&quot;: 2,
+              &quot;min&quot;: 2,
+              &quot;max&quot;: 2,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;modelCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2,
+              &quot;median&quot;: 2,
+              &quot;min&quot;: 2,
+              &quot;max&quot;: 2,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;toolCalls&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 3,
+              &quot;median&quot;: 3,
+              &quot;min&quot;: 3,
+              &quot;max&quot;: 3,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;toolErrors&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;durationMs&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 2410,
+              &quot;median&quot;: 2410,
+              &quot;min&quot;: 2380,
+              &quot;max&quot;: 2440,
+              &quot;range&quot;: 60,
+              &quot;sd&quot;: 30,
+              &quot;se&quot;: 17.320508075688775,
+              &quot;mad&quot;: 44.477999999999994,
+              &quot;iqr&quot;: 30
+            },
+            &quot;usage.inputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 1118.3333333333333,
+              &quot;median&quot;: 1120,
+              &quot;min&quot;: 1105,
+              &quot;max&quot;: 1130,
+              &quot;range&quot;: 25,
+              &quot;sd&quot;: 12.583057392117915,
+              &quot;se&quot;: 7.264831572567789,
+              &quot;mad&quot;: 14.825999999999999,
+              &quot;iqr&quot;: 12.5
+            },
+            &quot;usage.cacheReadTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 510,
+              &quot;median&quot;: 510,
+              &quot;min&quot;: 510,
+              &quot;max&quot;: 510,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.cacheWriteTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 0,
+              &quot;median&quot;: 0,
+              &quot;min&quot;: 0,
+              &quot;max&quot;: 0,
+              &quot;range&quot;: 0,
+              &quot;sd&quot;: 0,
+              &quot;se&quot;: 0,
+              &quot;mad&quot;: 0,
+              &quot;iqr&quot;: 0
+            },
+            &quot;usage.outputTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 303.3333333333333,
+              &quot;median&quot;: 305,
+              &quot;min&quot;: 295,
+              &quot;max&quot;: 310,
+              &quot;range&quot;: 15,
+              &quot;sd&quot;: 7.637626158259733,
+              &quot;se&quot;: 4.409585518440984,
+              &quot;mad&quot;: 7.412999999999999,
+              &quot;iqr&quot;: 7.5
+            },
+            &quot;usage.reasoningTokens&quot;: {
+              &quot;n&quot;: 3,
+              &quot;missing&quot;: 0,
+              &quot;mean&quot;: 135,
+              &quot;median&quot;: 135,
+              &quot;min&quot;: 130,
+              &quot;max&quot;: 140,
+              &quot;range&quot;: 10,
+              &quot;sd&quot;: 5,
+              &quot;se&quot;: 2.886751345948129,
+              &quot;mad&quot;: 7.412999999999999,
+              &quot;iqr&quot;: 5
+            }
+          }
+        }
+      ]
+    }
+  },
+  &quot;comparisons&quot;: [
+    {
+      &quot;name&quot;: &quot;guided-diff&quot;,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: null,
+        &quot;explain&quot;: &quot;All 2 required gates passed.&quot;
+      },
+      &quot;mcnemar&quot;: {
+        &quot;pairedTasks&quot;: 2,
+        &quot;excludedTasks&quot;: 0,
+        &quot;unpairedBaselineTasks&quot;: 0,
+        &quot;unpairedTreatmentTasks&quot;: 0,
+        &quot;bothPass&quot;: 0,
+        &quot;bothFail&quot;: 0,
+        &quot;b&quot;: 2,
+        &quot;c&quot;: 0,
+        &quot;discordant&quot;: 2,
+        &quot;pValue&quot;: 0.25,
+        &quot;alpha&quot;: 0.05,
+        &quot;minDiscordantForAlpha&quot;: 5,
+        &quot;underpowered&quot;: true,
+        &quot;significant&quot;: false,
+        &quot;status&quot;: &quot;inconclusive&quot;
+      },
+      &quot;gates&quot;: [
+        {
+          &quot;id&quot;: &quot;mcnemar&quot;,
+          &quot;type&quot;: &quot;mcnemar&quot;,
+          &quot;required&quot;: false,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;inconclusive&quot;,
+            &quot;score&quot;: null,
+            &quot;explain&quot;: &quot;One-sided McNemar underpowered (b=2, c=0, discordant=2 &lt; 5 needed for alpha=0.05, p=0.2500).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;pairedTasks&quot;: 2,
+            &quot;excludedTasks&quot;: 0,
+            &quot;unpairedBaselineTasks&quot;: 0,
+            &quot;unpairedTreatmentTasks&quot;: 0,
+            &quot;bothPass&quot;: 0,
+            &quot;bothFail&quot;: 0,
+            &quot;b&quot;: 2,
+            &quot;c&quot;: 0,
+            &quot;discordant&quot;: 2,
+            &quot;pValue&quot;: 0.25,
+            &quot;alpha&quot;: 0.05,
+            &quot;minDiscordantForAlpha&quot;: 5,
+            &quot;underpowered&quot;: true,
+            &quot;significant&quot;: false,
+            &quot;status&quot;: &quot;inconclusive&quot;
+          }
+        },
+        {
+          &quot;id&quot;: &quot;quality-gain&quot;,
+          &quot;type&quot;: &quot;noise_gate&quot;,
+          &quot;required&quot;: true,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;passRate improved by 0.6667 &gt;= threshold 0.2 (noise=0, mad×2).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;metric&quot;: &quot;passRate&quot;,
+            &quot;direction&quot;: &quot;higher&quot;,
+            &quot;estimator&quot;: &quot;mad&quot;,
+            &quot;baselineMean&quot;: 0.3333333333333333,
+            &quot;treatmentMean&quot;: 1,
+            &quot;rawDelta&quot;: 0.6666666666666667,
+            &quot;improvement&quot;: 0.6666666666666667,
+            &quot;noise&quot;: 0,
+            &quot;multiplier&quot;: 2,
+            &quot;minDelta&quot;: 0.2,
+            &quot;threshold&quot;: 0.2,
+            &quot;snr&quot;: null,
+            &quot;baselineN&quot;: 6,
+            &quot;treatmentN&quot;: 6,
+            &quot;minRepeats&quot;: 3,
+            &quot;pairedTasks&quot;: 2,
+            &quot;unpairedBaselineTasks&quot;: 0,
+            &quot;unpairedTreatmentTasks&quot;: 0
+          }
+        },
+        {
+          &quot;id&quot;: &quot;token-reduction&quot;,
+          &quot;type&quot;: &quot;noise_gate&quot;,
+          &quot;required&quot;: false,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;resources.usage.outputTokens improved by 275 &gt;= threshold 177.9 (noise=88.96, mad×2).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;metric&quot;: &quot;resources.usage.outputTokens&quot;,
+            &quot;direction&quot;: &quot;lower&quot;,
+            &quot;estimator&quot;: &quot;mad&quot;,
+            &quot;baselineMean&quot;: 563.3333333333334,
+            &quot;treatmentMean&quot;: 288.3333333333333,
+            &quot;rawDelta&quot;: -275.00000000000006,
+            &quot;improvement&quot;: 275.00000000000006,
+            &quot;noise&quot;: 88.95599999999999,
+            &quot;multiplier&quot;: 2,
+            &quot;minDelta&quot;: 50,
+            &quot;threshold&quot;: 177.91199999999998,
+            &quot;snr&quot;: 3.0914159809343955,
+            &quot;baselineN&quot;: 6,
+            &quot;treatmentN&quot;: 6,
+            &quot;minRepeats&quot;: 3,
+            &quot;pairedTasks&quot;: 2,
+            &quot;unpairedBaselineTasks&quot;: 0,
+            &quot;unpairedTreatmentTasks&quot;: 0
+          }
+        },
+        {
+          &quot;id&quot;: &quot;stability&quot;,
+          &quot;type&quot;: &quot;reliability_gate&quot;,
+          &quot;required&quot;: true,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Reliability satisfied (6/6 passed, wilson95.low=0.610).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;total&quot;: 6,
+            &quot;pass&quot;: 6,
+            &quot;fail&quot;: 0,
+            &quot;decisive&quot;: 6,
+            &quot;passRate&quot;: 1,
+            &quot;wilson95&quot;: {
+              &quot;low&quot;: 0.6096657120978346,
+              &quot;high&quot;: 1
+            },
+            &quot;flaky&quot;: false,
+            &quot;flakyTasks&quot;: 0
+          }
+        }
+      ]
+    }
+  ],
+  &quot;provenance&quot;: {
+    &quot;configHash&quot;: &quot;d0556814503def572015ad9bf70aa843f78412ee2a5ff341622622327b41e5fb&quot;,
+    &quot;configPath&quot;: &quot;/workspace/demo/aggregate.yaml&quot;,
+    &quot;durationMs&quot;: 2
+  }
+}</pre></div>
+</details>
+</main>
+<script type="application/json" id="dsh-reader-data">{"kind":"eval-aggregate","raw":{"schemaVersion":1,"producer":"dsh-agent-rsi/eval","action":"aggregate","baseline":"baseline","taskCount":2,"taskPassRule":"majority","verdict":{"status":"pass","score":null,"explain":"1/1 treatment group(s) passed aggregate gates (guided-diff)."},"groups":{"baseline":{"name":"baseline","taskCount":2,"repeatCount":6,"flakyTasks":2,"binary":{"total":6,"pass":2,"fail":4,"inconclusive":0,"error":0,"skipped":0,"decisive":6,"passRate":0.3333333333333333,"strictPassRate":0.3333333333333333,"passAll":false,"flaky":true,"wilson95":{"low":0.09677141110578041,"high":0.700006684861608}},"taskBinary":{"total":2,"pass":0,"fail":2,"inconclusive":0,"error":0,"skipped":0,"decisive":2,"passRate":0,"strictPassRate":0,"passAll":false,"flaky":false,"wilson95":{"low":0,"high":0.6576197724933469}},"scores":{"verdict.score":{"n":6,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5163977794943223,"se":0.210818510677892,"mad":0,"iqr":0.75},"evaluator:completed-status.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":6,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5163977794943223,"se":0.210818510677892,"mad":0,"iqr":0.75},"evaluator:scope-guard.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":6,"missing":0,"mean":4.5,"median":4.5,"min":4,"max":5,"range":1,"sd":0.5477225575051661,"se":0.22360679774997896,"mad":0.7413,"iqr":1},"modelCalls":{"n":6,"missing":0,"mean":4.5,"median":4.5,"min":4,"max":5,"range":1,"sd":0.5477225575051661,"se":0.22360679774997896,"mad":0.7413,"iqr":1},"toolCalls":{"n":6,"missing":0,"mean":6,"median":6,"min":5,"max":7,"range":2,"sd":0.8944271909999159,"se":0.36514837167011077,"mad":1.4826,"iqr":1.5},"toolErrors":{"n":6,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":6,"missing":0,"mean":3788.3333333333335,"median":3800,"min":3250,"max":4280,"range":1030,"sd":390.14954397854507,"se":159.2778843544968,"mad":474.43199999999996,"iqr":535},"usage.inputTokens":{"n":6,"missing":0,"mean":1453.3333333333333,"median":1465,"min":1240,"max":1650,"range":410,"sd":161.07969042268073,"se":65.7605082435077,"mad":207.564,"iqr":237.5},"usage.cacheReadTokens":{"n":6,"missing":0,"mean":493.3333333333333,"median":495,"min":420,"max":560,"range":140,"sd":53.541261347363374,"se":21.858128414340005,"mad":66.717,"iqr":75},"usage.cacheWriteTokens":{"n":6,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":6,"missing":0,"mean":563.3333333333334,"median":560,"min":460,"max":660,"range":200,"sd":75.01111028818775,"se":30.623157540948938,"mad":88.95599999999999,"iqr":100},"usage.reasoningTokens":{"n":6,"missing":0,"mean":273.3333333333333,"median":275,"min":210,"max":330,"range":120,"sd":45.01851470969102,"se":18.37873166945363,"mad":51.891,"iqr":60}},"perTask":[{"taskId":"fix-empty-greeting","repeatCount":3,"binary":{"total":3,"pass":1,"fail":2,"inconclusive":0,"error":0,"skipped":0,"decisive":3,"passRate":0.3333333333333333,"strictPassRate":0.3333333333333333,"passAll":false,"flaky":true,"wilson95":{"low":0.06149194472039615,"high":0.7923403991979523}},"taskOutcome":"fail","scores":{"verdict.score":{"n":3,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"evaluator:completed-status.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":3,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"evaluator:scope-guard.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":3,"missing":0,"mean":4.333333333333333,"median":4,"min":4,"max":5,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"modelCalls":{"n":3,"missing":0,"mean":4.333333333333333,"median":4,"min":4,"max":5,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"toolCalls":{"n":3,"missing":0,"mean":6,"median":6,"min":5,"max":7,"range":2,"sd":1,"se":0.5773502691896258,"mad":1.4826,"iqr":1},"toolErrors":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":3,"missing":0,"mean":3473.3333333333335,"median":3480,"min":3250,"max":3690,"range":440,"sd":220.07574453658754,"se":127.06079035030614,"mad":311.346,"iqr":220},"usage.inputTokens":{"n":3,"missing":0,"mean":1320,"median":1310,"min":1240,"max":1410,"range":170,"sd":85.44003745317531,"se":49.32882862316247,"mad":103.782,"iqr":85},"usage.cacheReadTokens":{"n":3,"missing":0,"mean":450,"median":450,"min":420,"max":480,"range":60,"sd":30,"se":17.320508075688775,"mad":44.477999999999994,"iqr":30},"usage.cacheWriteTokens":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":3,"missing":0,"mean":503.3333333333333,"median":510,"min":460,"max":540,"range":80,"sd":40.414518843273804,"se":23.333333333333336,"mad":44.477999999999994,"iqr":40},"usage.reasoningTokens":{"n":3,"missing":0,"mean":236.66666666666666,"median":240,"min":210,"max":260,"range":50,"sd":25.166114784235834,"se":14.529663145135581,"mad":29.651999999999997,"iqr":25}}},{"taskId":"validate-port-range","repeatCount":3,"binary":{"total":3,"pass":1,"fail":2,"inconclusive":0,"error":0,"skipped":0,"decisive":3,"passRate":0.3333333333333333,"strictPassRate":0.3333333333333333,"passAll":false,"flaky":true,"wilson95":{"low":0.06149194472039615,"high":0.7923403991979523}},"taskOutcome":"fail","scores":{"verdict.score":{"n":3,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"evaluator:completed-status.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":3,"missing":0,"mean":0.3333333333333333,"median":0,"min":0,"max":1,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"evaluator:scope-guard.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":3,"missing":0,"mean":4.666666666666667,"median":5,"min":4,"max":5,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"modelCalls":{"n":3,"missing":0,"mean":4.666666666666667,"median":5,"min":4,"max":5,"range":1,"sd":0.5773502691896258,"se":0.33333333333333337,"mad":0,"iqr":0.5},"toolCalls":{"n":3,"missing":0,"mean":6,"median":6,"min":5,"max":7,"range":2,"sd":1,"se":0.5773502691896258,"mad":1.4826,"iqr":1},"toolErrors":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":3,"missing":0,"mean":4103.333333333333,"median":4120,"min":3910,"max":4280,"range":370,"sd":185.56220879622373,"se":107.13439119992132,"mad":237.21599999999998,"iqr":185},"usage.inputTokens":{"n":3,"missing":0,"mean":1586.6666666666667,"median":1590,"min":1520,"max":1650,"range":130,"sd":65.06407098647712,"se":37.56475889861549,"mad":88.95599999999999,"iqr":65},"usage.cacheReadTokens":{"n":3,"missing":0,"mean":536.6666666666666,"median":540,"min":510,"max":560,"range":50,"sd":25.16611478423583,"se":14.529663145135578,"mad":29.651999999999997,"iqr":25},"usage.cacheWriteTokens":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":3,"missing":0,"mean":623.3333333333334,"median":630,"min":580,"max":660,"range":80,"sd":40.414518843273804,"se":23.333333333333336,"mad":44.477999999999994,"iqr":40},"usage.reasoningTokens":{"n":3,"missing":0,"mean":310,"median":310,"min":290,"max":330,"range":40,"sd":20,"se":11.547005383792516,"mad":29.651999999999997,"iqr":20}}}]},"guided-diff":{"name":"guided-diff","taskCount":2,"repeatCount":6,"flakyTasks":0,"binary":{"total":6,"pass":6,"fail":0,"inconclusive":0,"error":0,"skipped":0,"decisive":6,"passRate":1,"strictPassRate":1,"passAll":true,"flaky":false,"wilson95":{"low":0.6096657120978346,"high":1}},"taskBinary":{"total":2,"pass":2,"fail":0,"inconclusive":0,"error":0,"skipped":0,"decisive":2,"passRate":1,"strictPassRate":1,"passAll":true,"flaky":false,"wilson95":{"low":0.34238022750665303,"high":1}},"scores":{"verdict.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:completed-status.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:scope-guard.score":{"n":6,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":6,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"modelCalls":{"n":6,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolCalls":{"n":6,"missing":0,"mean":3,"median":3,"min":3,"max":3,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolErrors":{"n":6,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":6,"missing":0,"mean":2321.6666666666665,"median":2335,"min":2200,"max":2440,"range":240,"sd":103.42469079802302,"se":42.222953210046526,"mad":133.434,"iqr":172.5},"usage.inputTokens":{"n":6,"missing":0,"mean":1050,"median":1050,"min":970,"max":1130,"range":160,"sd":75.69676347110224,"se":30.903074280724887,"mad":103.782,"iqr":132.5},"usage.cacheReadTokens":{"n":6,"missing":0,"mean":465,"median":465,"min":420,"max":510,"range":90,"sd":49.29503017546495,"se":20.12461179749811,"mad":66.717,"iqr":90},"usage.cacheWriteTokens":{"n":6,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":6,"missing":0,"mean":288.3333333333333,"median":290,"min":265,"max":310,"range":45,"sd":18.34847859269718,"se":7.490735018081412,"mad":25.9455,"iqr":28.75},"usage.reasoningTokens":{"n":6,"missing":0,"mean":125,"median":125,"min":110,"max":140,"range":30,"sd":11.832159566199232,"se":4.83045891539648,"mad":14.825999999999999,"iqr":17.5}},"perTask":[{"taskId":"fix-empty-greeting","repeatCount":3,"binary":{"total":3,"pass":3,"fail":0,"inconclusive":0,"error":0,"skipped":0,"decisive":3,"passRate":1,"strictPassRate":1,"passAll":true,"flaky":false,"wilson95":{"low":0.43850296824495455,"high":1}},"taskOutcome":"pass","scores":{"verdict.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:completed-status.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:scope-guard.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":3,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"modelCalls":{"n":3,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolCalls":{"n":3,"missing":0,"mean":3,"median":3,"min":3,"max":3,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolErrors":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":3,"missing":0,"mean":2233.3333333333335,"median":2210,"min":2200,"max":2290,"range":90,"sd":49.32882862316247,"se":28.48001248439177,"mad":14.825999999999999,"iqr":45},"usage.inputTokens":{"n":3,"missing":0,"mean":981.6666666666666,"median":980,"min":970,"max":995,"range":25,"sd":12.583057392117917,"se":7.2648315725677906,"mad":14.825999999999999,"iqr":12.5},"usage.cacheReadTokens":{"n":3,"missing":0,"mean":420,"median":420,"min":420,"max":420,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.cacheWriteTokens":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":3,"missing":0,"mean":273.3333333333333,"median":270,"min":265,"max":285,"range":20,"sd":10.408329997330663,"se":6.009252125773315,"mad":7.412999999999999,"iqr":10},"usage.reasoningTokens":{"n":3,"missing":0,"mean":115,"median":115,"min":110,"max":120,"range":10,"sd":5,"se":2.886751345948129,"mad":7.412999999999999,"iqr":5}}},{"taskId":"validate-port-range","repeatCount":3,"binary":{"total":3,"pass":3,"fail":0,"inconclusive":0,"error":0,"skipped":0,"decisive":3,"passRate":1,"strictPassRate":1,"passAll":true,"flaky":false,"wilson95":{"low":0.43850296824495455,"high":1}},"taskOutcome":"pass","scores":{"verdict.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:completed-status.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:no-tool-errors.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:output-token-budget.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:patch-check.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"evaluator:scope-guard.score":{"n":3,"missing":0,"mean":1,"median":1,"min":1,"max":1,"range":0,"sd":0,"se":0,"mad":0,"iqr":0}},"resources":{"steps":{"n":3,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"modelCalls":{"n":3,"missing":0,"mean":2,"median":2,"min":2,"max":2,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolCalls":{"n":3,"missing":0,"mean":3,"median":3,"min":3,"max":3,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"toolErrors":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"durationMs":{"n":3,"missing":0,"mean":2410,"median":2410,"min":2380,"max":2440,"range":60,"sd":30,"se":17.320508075688775,"mad":44.477999999999994,"iqr":30},"usage.inputTokens":{"n":3,"missing":0,"mean":1118.3333333333333,"median":1120,"min":1105,"max":1130,"range":25,"sd":12.583057392117915,"se":7.264831572567789,"mad":14.825999999999999,"iqr":12.5},"usage.cacheReadTokens":{"n":3,"missing":0,"mean":510,"median":510,"min":510,"max":510,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.cacheWriteTokens":{"n":3,"missing":0,"mean":0,"median":0,"min":0,"max":0,"range":0,"sd":0,"se":0,"mad":0,"iqr":0},"usage.outputTokens":{"n":3,"missing":0,"mean":303.3333333333333,"median":305,"min":295,"max":310,"range":15,"sd":7.637626158259733,"se":4.409585518440984,"mad":7.412999999999999,"iqr":7.5},"usage.reasoningTokens":{"n":3,"missing":0,"mean":135,"median":135,"min":130,"max":140,"range":10,"sd":5,"se":2.886751345948129,"mad":7.412999999999999,"iqr":5}}}]}},"comparisons":[{"name":"guided-diff","verdict":{"status":"pass","score":null,"explain":"All 2 required gates passed."},"mcnemar":{"pairedTasks":2,"excludedTasks":0,"unpairedBaselineTasks":0,"unpairedTreatmentTasks":0,"bothPass":0,"bothFail":0,"b":2,"c":0,"discordant":2,"pValue":0.25,"alpha":0.05,"minDiscordantForAlpha":5,"underpowered":true,"significant":false,"status":"inconclusive"},"gates":[{"id":"mcnemar","type":"mcnemar","required":false,"verdict":{"status":"inconclusive","score":null,"explain":"One-sided McNemar underpowered (b=2, c=0, discordant=2 \u003c 5 needed for alpha=0.05, p=0.2500)."},"evidence":{"pairedTasks":2,"excludedTasks":0,"unpairedBaselineTasks":0,"unpairedTreatmentTasks":0,"bothPass":0,"bothFail":0,"b":2,"c":0,"discordant":2,"pValue":0.25,"alpha":0.05,"minDiscordantForAlpha":5,"underpowered":true,"significant":false,"status":"inconclusive"}},{"id":"quality-gain","type":"noise_gate","required":true,"verdict":{"status":"pass","score":1,"explain":"passRate improved by 0.6667 >= threshold 0.2 (noise=0, mad×2)."},"evidence":{"metric":"passRate","direction":"higher","estimator":"mad","baselineMean":0.3333333333333333,"treatmentMean":1,"rawDelta":0.6666666666666667,"improvement":0.6666666666666667,"noise":0,"multiplier":2,"minDelta":0.2,"threshold":0.2,"snr":null,"baselineN":6,"treatmentN":6,"minRepeats":3,"pairedTasks":2,"unpairedBaselineTasks":0,"unpairedTreatmentTasks":0}},{"id":"token-reduction","type":"noise_gate","required":false,"verdict":{"status":"pass","score":1,"explain":"resources.usage.outputTokens improved by 275 >= threshold 177.9 (noise=88.96, mad×2)."},"evidence":{"metric":"resources.usage.outputTokens","direction":"lower","estimator":"mad","baselineMean":563.3333333333334,"treatmentMean":288.3333333333333,"rawDelta":-275.00000000000006,"improvement":275.00000000000006,"noise":88.95599999999999,"multiplier":2,"minDelta":50,"threshold":177.91199999999998,"snr":3.0914159809343955,"baselineN":6,"treatmentN":6,"minRepeats":3,"pairedTasks":2,"unpairedBaselineTasks":0,"unpairedTreatmentTasks":0}},{"id":"stability","type":"reliability_gate","required":true,"verdict":{"status":"pass","score":1,"explain":"Reliability satisfied (6/6 passed, wilson95.low=0.610)."},"evidence":{"total":6,"pass":6,"fail":0,"decisive":6,"passRate":1,"wilson95":{"low":0.6096657120978346,"high":1},"flaky":false,"flakyTasks":0}}]}],"provenance":{"configHash":"d0556814503def572015ad9bf70aa843f78412ee2a5ff341622622327b41e5fb","configPath":"/workspace/demo/aggregate.yaml","durationMs":2}}}</script>
+<script>
+(function () {
+  var dataEl = document.getElementById('dsh-reader-data');
+  if (!dataEl) return;
+  var payload;
+  try { payload = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
+
+  var root = document.documentElement;
+  function copyText(text, btn) {
+    var orig = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(function () { btn.textContent = orig; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok);
+    } catch (e) {
+      cb(false);
+    }
+  }
+
+  var themeBtn = document.getElementById('toggle-theme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme');
+      if (!cur) {
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        cur = dark ? 'dark' : 'light';
+      }
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy-text], [data-copy-bash], [data-copy-ps]') : null;
+    if (btn) {
+      ev.preventDefault();
+      var shellSel = document.getElementById('cmd-shell');
+      var shellMode = shellSel ? shellSel.value : 'bash';
+      var text = '';
+      if (shellMode === 'ps' && btn.hasAttribute('data-copy-ps')) {
+        text = btn.getAttribute('data-copy-ps') || '';
+      } else if (btn.hasAttribute('data-copy-bash')) {
+        text = btn.getAttribute('data-copy-bash') || '';
+      } else {
+        text = btn.getAttribute('data-copy-text') || '';
+      }
+      copyText(text, btn);
+    }
+  });
+
+  var copyRawBtn = document.getElementById('copy-raw-json');
+  if (copyRawBtn) {
+    copyRawBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      copyText(JSON.stringify(payload.raw, null, 2), copyRawBtn);
+    });
+  }
+
+  // Compare view interactive controls.
+  if (payload.kind === 'compare') {
+    var arms = payload.arms || [];
+    var leftSel = document.getElementById('cmp-left-select');
+    var rightSel = document.getElementById('cmp-right-select');
+    var modePlain = document.getElementById('cmp-mode-plain');
+    var modeDiff = document.getElementById('cmp-mode-diff');
+    var textContainer = document.getElementById('cmp-text-container');
+    var sameBadge = document.getElementById('cmp-same-badge');
+    var textMode = 'plain';
+
+    function makeEl(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    function splitLines(s) {
+      return s ? String(s).replace(/\r\n/g, '\n').split('\n') : [];
+    }
+
+    function computeDiff(aText, bText) {
+      var a = splitLines(aText);
+      var b = splitLines(bText);
+      if (a.length * b.length > 250000) {
+        var rows = [];
+        var max = Math.max(a.length, b.length);
+        for (var k = 0; k < max; k++) {
+          var ha = k < a.length, hb = k < b.length;
+          if (ha && hb && a[k] === b[k]) rows.push({ kind: 'ctx', ll: k + 1, rl: k + 1, lt: a[k], rt: b[k] });
+          else rows.push({ kind: ha && hb ? 'chg' : ha ? 'del' : 'add', ll: ha ? k + 1 : '', rl: hb ? k + 1 : '', lt: ha ? a[k] : '', rt: hb ? b[k] : '' });
+        }
+        return { truncated: true, rows: rows };
+      }
+      var m = a.length, n = b.length, cols = n + 1;
+      var dp = new Uint32Array((m + 1) * cols);
+      for (var i = m - 1; i >= 0; i--) {
+        for (var j = n - 1; j >= 0; j--) {
+          if (a[i] === b[j]) dp[i * cols + j] = dp[(i + 1) * cols + j + 1] + 1;
+          else dp[i * cols + j] = dp[(i + 1) * cols + j] >= dp[i * cols + j + 1] ? dp[(i + 1) * cols + j] : dp[i * cols + j + 1];
+        }
+      }
+      var out = [];
+      var x = 0, y = 0;
+      while (x < m && y < n) {
+        if (a[x] === b[y]) { out.push({ kind: 'ctx', ll: x + 1, rl: y + 1, lt: a[x], rt: b[y] }); x++; y++; }
+        else if (dp[(x + 1) * cols + y] >= dp[x * cols + y + 1]) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+        else { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      }
+      while (x < m) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+      while (y < n) { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      return { truncated: false, rows: out };
+    }
+
+    function renderTextCompare() {
+      if (!leftSel || !rightSel || !textContainer) return;
+      var lArm = arms[Number(leftSel.value)] || arms[0];
+      var rArm = arms[Number(rightSel.value)] || arms[1] || arms[0];
+      if (!lArm || !rArm) return;
+      var same = (lArm.finalText || '') === (rArm.finalText || '');
+      if (sameBadge) {
+        sameBadge.textContent = same ? 'sameFinalText: yes' : 'sameFinalText: no';
+        sameBadge.className = 'badge ' + (same ? 'ok' : 'warn');
+      }
+      textContainer.textContent = '';
+      if (textMode === 'plain') {
+        var grid = makeEl('div', 'split-grid');
+        var lc = makeEl('div');
+        lc.appendChild(makeEl('div', 'muted', lArm.name));
+        lc.appendChild(makeEl('pre', 'pre-box', lArm.finalText || '(empty)'));
+        var rc = makeEl('div');
+        rc.appendChild(makeEl('div', 'muted', rArm.name));
+        rc.appendChild(makeEl('pre', 'pre-box', rArm.finalText || '(empty)'));
+        grid.appendChild(lc);
+        grid.appendChild(rc);
+        textContainer.appendChild(grid);
+      } else {
+        var res = computeDiff(lArm.finalText || '', rArm.finalText || '');
+        if (res.truncated) {
+          textContainer.appendChild(makeEl('div', 'banner warn', 'Text too large for full LCS diff; showing line-index alignment.'));
+        }
+        var box = makeEl('div', 'line-diff-grid');
+        for (var r = 0; r < res.rows.length; r++) {
+          var row = res.rows[r];
+          var el = makeEl('div', 'line-diff-row');
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.ll));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'del' ? 'del' : row.kind === 'chg' ? 'chg-l' : ''), row.lt));
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.rl));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'add' ? 'add' : row.kind === 'chg' ? 'chg-r' : ''), row.rt));
+          box.appendChild(el);
+        }
+        if (!res.rows.length) box.appendChild(makeEl('div', 'card-body muted', '(both empty)'));
+        textContainer.appendChild(box);
+      }
+    }
+
+    if (leftSel) leftSel.addEventListener('change', renderTextCompare);
+    if (rightSel) rightSel.addEventListener('change', renderTextCompare);
+    if (modePlain && modeDiff) {
+      modePlain.addEventListener('click', function () {
+        textMode = 'plain';
+        modePlain.classList.add('active');
+        modeDiff.classList.remove('active');
+        renderTextCompare();
+      });
+      modeDiff.addEventListener('click', function () {
+        textMode = 'diff';
+        modeDiff.classList.add('active');
+        modePlain.classList.remove('active');
+        renderTextCompare();
+      });
+    }
+    renderTextCompare();
+
+    // Diff tabs
+    var tabButtons = Array.prototype.slice.call(document.querySelectorAll('[data-diff-tab]'));
+    var tabPanels = Array.prototype.slice.call(document.querySelectorAll('[data-diff-panel]'));
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-diff-tab');
+        tabButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        tabPanels.forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-diff-panel') !== target); });
+      });
+    });
+  }
+
+  // Inspect / replay timeline filters.
+  if (payload.kind === 'inspect' || payload.kind === 'replay') {
+    var fSnap = document.getElementById('flt-snap');
+    var fTool = document.getElementById('flt-tool');
+    var fErr = document.getElementById('flt-err');
+    var fSearch = document.getElementById('flt-search');
+    var btnExpand = document.getElementById('btn-expand-all');
+    var btnCollapse = document.getElementById('btn-collapse-all');
+    var fStatus = document.getElementById('flt-status');
+
+    function applyFilters() {
+      var onlySnap = fSnap && fSnap.checked;
+      var onlyTool = fTool && fTool.checked;
+      var onlyErr = fErr && fErr.checked;
+      var q = fSearch ? fSearch.value.trim().toLowerCase() : '';
+      var visible = 0;
+      var total = 0;
+      document.querySelectorAll('.event-row').forEach(function (row) {
+        total++;
+        var isSnap = row.getAttribute('data-snap') === '1';
+        var isTool = row.getAttribute('data-tool') === '1';
+        var isErr = row.getAttribute('data-err') === '1';
+        var hay = (row.getAttribute('data-search') || '').toLowerCase();
+        var show = (!onlySnap || isSnap) && (!onlyTool || isTool) && (!onlyErr || isErr) && (!q || hay.indexOf(q) !== -1);
+        row.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      document.querySelectorAll('.step-block').forEach(function (step) {
+        var hasVisible = step.querySelector('.event-row:not(.hidden)') !== null;
+        step.classList.toggle('hidden', !hasVisible);
+      });
+      document.querySelectorAll('.turn-block').forEach(function (turn) {
+        var hasVisible = turn.querySelector('.step-block:not(.hidden)') !== null;
+        turn.classList.toggle('hidden', !hasVisible);
+      });
+      if (fStatus) fStatus.textContent = 'Showing ' + visible + ' / ' + total + ' events';
+    }
+
+    [fSnap, fTool, fErr].forEach(function (el) { if (el) el.addEventListener('change', applyFilters); });
+    if (fSearch) fSearch.addEventListener('input', applyFilters);
+    if (btnExpand) {
+      btnExpand.addEventListener('click', function () {
+        document.querySelectorAll('.turn-block, .step-block, .event-text').forEach(function (d) { d.open = true; });
+      });
+    }
+    if (btnCollapse) {
+      btnCollapse.addEventListener('click', function () {
+        document.querySelectorAll('.event-text').forEach(function (d) { d.open = false; });
+      });
+    }
+    applyFilters();
+  }
+})();
+</script>
+</body>
+</html>

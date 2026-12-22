@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+<title>Offline Demo · Eval Compare (fix-empty-greeting)</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #d9dee6;
+  --text: #17202a;
+  --muted: #5a6675;
+  --accent: #2f54eb;
+  --accent-bg: #eef2ff;
+  --ok: #137333;
+  --ok-bg: #e6f4ea;
+  --warn: #b06000;
+  --warn-bg: #fef7e0;
+  --err: #c5221f;
+  --err-bg: #fce8e6;
+  --info: #1967d2;
+  --info-bg: #e8f0fe;
+  --add-bg: #e6ffec;
+  --add-fg: #116329;
+  --del-bg: #ffebe9;
+  --del-fg: #82071e;
+  --hunk-bg: #eef2ff;
+  --hunk-fg: #364fc7;
+  --snap-bg: #e8f0fe;
+  --snap-border: #8ab4f8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7aa2ff;
+    --accent-bg: #1a2440;
+    --ok: #56d364;
+    --ok-bg: #12261a;
+    --warn: #e3b341;
+    --warn-bg: #2b210e;
+    --err: #ff7b72;
+    --err-bg: #2e1619;
+    --info: #79c0ff;
+    --info-bg: #13253a;
+    --add-bg: #122a1b;
+    --add-fg: #7ee787;
+    --del-bg: #321619;
+    --del-fg: #ffa198;
+    --hunk-bg: #1c233a;
+    --hunk-fg: #a5b4fc;
+    --snap-bg: #15253d;
+    --snap-border: #3b6ea5;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #161b22;
+  --surface-2: #1f2630;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #7aa2ff;
+  --accent-bg: #1a2440;
+  --ok: #56d364;
+  --ok-bg: #12261a;
+  --warn: #e3b341;
+  --warn-bg: #2b210e;
+  --err: #ff7b72;
+  --err-bg: #2e1619;
+  --info: #79c0ff;
+  --info-bg: #13253a;
+  --add-bg: #122a1b;
+  --add-fg: #7ee787;
+  --del-bg: #321619;
+  --del-fg: #ffa198;
+  --hunk-bg: #1c233a;
+  --hunk-fg: #a5b4fc;
+  --snap-bg: #15253d;
+  --snap-border: #3b6ea5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+code, pre, .mono { font-family: var(--mono); }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-left, .topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.error { background: var(--err-bg); color: var(--err); border-color: transparent; }
+.badge.info { background: var(--info-bg); color: var(--info); border-color: transparent; }
+.badge.snap { background: var(--snap-bg); color: var(--info); border-color: var(--snap-border); }
+.meta-pill {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+button, select, input[type="search"] {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.banner.warn { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.banner.error { background: var(--err-bg); color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.banner.info { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, transparent); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+}
+.card-body { padding: 14px; }
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 16px;
+}
+.kv-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.kv-value { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.stability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.stability-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.delta-tag {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.delta-pos { color: var(--warn); }
+.delta-neg { color: var(--ok); }
+.na { color: var(--muted); font-style: italic; }
+.variant-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 280px;
+  word-break: break-word;
+}
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .split-grid { grid-template-columns: 1fr; }
+}
+.pre-box {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.diff-file {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.diff-file > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  list-style: none;
+}
+.diff-file > summary::-webkit-details-marker { display: none; }
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.diff-table td {
+  border: none;
+  padding: 0 8px;
+  white-space: pre;
+}
+.diff-ln {
+  width: 48px;
+  min-width: 48px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.diff-sign { width: 18px; user-select: none; text-align: center; }
+.diff-line-add { background: var(--add-bg); color: var(--add-fg); }
+.diff-line-del { background: var(--del-bg); color: var(--del-fg); }
+.diff-line-hunk { background: var(--hunk-bg); color: var(--hunk-fg); font-weight: 600; }
+.diff-line-meta { color: var(--muted); font-style: italic; }
+.line-diff-grid {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 460px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.line-diff-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px 1fr;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.line-diff-row:last-child { border-bottom: none; }
+.line-diff-cell { padding: 1px 8px; white-space: pre-wrap; word-break: break-word; }
+.line-diff-cell.ln { color: var(--muted); text-align: right; background: var(--surface-2); border-right: 1px solid var(--border); user-select: none; }
+.line-diff-cell.del { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.add { background: var(--add-bg); color: var(--add-fg); }
+.line-diff-cell.chg-l { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.chg-r { background: var(--add-bg); color: var(--add-fg); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.turn-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.turn-block > summary {
+  padding: 9px 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.turn-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.step-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.step-block > summary {
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.event-row {
+  border-top: 1px solid var(--border);
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.event-row.is-snap { background: color-mix(in srgb, var(--snap-bg) 55%, var(--surface)); }
+.event-row.is-failed { background: color-mix(in srgb, var(--err-bg) 65%, var(--surface)); }
+.seq-gutter {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+  padding-top: 2px;
+}
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.event-type { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+.event-text { margin-top: 6px; }
+.event-text summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+.file-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.file-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.file-chip.add { background: var(--add-bg); color: var(--add-fg); border-color: transparent; }
+.file-chip.del { background: var(--del-bg); color: var(--del-fg); border-color: transparent; }
+.raw-drawer summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--surface-2);
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 12px; }
+.small-btn { padding: 2px 7px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="topbar-left">
+<span class="brand">Offline Demo · Eval Compare (fix-empty-greeting)</span>
+<span class="badge info">eval-compare</span>
+<span class="badge ok">pass</span>
+<span class="meta-pill">session-demo-task1-parent</span><button type="button" class="small-btn" data-copy-text="session-demo-task1-parent">Copy ID</button>
+
+</div>
+<div class="topbar-right">
+
+<button type="button" id="toggle-theme">Toggle theme</button>
+</div>
+</header>
+<main class="container">
+
+<div class="banner" style="background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)"><strong>Verdict:</strong> <span class="badge ok">pass</span> &nbsp; <strong>Score:</strong> <span class="na">N/A</span><div style="margin-top:4px">4/5 treatment arm(s) passed admission gates (baseline-2, guided-diff-1, guided-diff-2, guided-diff-3); baseline &quot;baseline-1&quot; was fail.</div></div>
+<section class="card"><div class="card-header"><span>Eval Comparison Metadata</span></div><div class="card-body">
+<div class="kv-grid"><div><div class="kv-label">Task</div><div class="kv-value">fix-empty-greeting</div></div><div><div class="kv-label">Baseline</div><div class="kv-value">baseline-1</div></div><div><div class="kv-label">Parent Session</div><div class="kv-value">session-demo-task1-parent</div></div><div><div class="kv-label">Arm Count</div><div class="kv-value">6</div></div><div><div class="kv-label">Duration</div><div class="kv-value">259 ms</div></div><div><div class="kv-label">Spec Hash</div><div class="kv-value">cfcc68191a6cd647376864b5a36943489a4a3276b8620984e052f850c65c8215</div></div><div><div class="kv-label">Spec Path</div><div class="kv-value">/workspace/demo/evaluation.yaml</div></div></div>
+</div></section>
+<section class="card"><div class="card-header"><span>Arms Verdicts</span></div>
+<div class="table-wrap"><table><thead><tr><th>Arm</th><th>Result ID</th><th>Result Status</th><th>Verdict</th><th class="num">Score</th><th>Explain</th></tr></thead><tbody><tr><td><strong>baseline-1</strong> <span class="badge info">baseline</span></td><td class="mono">session-demo-t1-base-1</td><td>completed</td><td><span class="badge error">fail</span></td><td class="num">0</td><td>1 required gate failed: patch-check.</td></tr><tr><td><strong>baseline-2</strong></td><td class="mono">session-demo-t1-base-2</td><td>completed</td><td><span class="badge ok">pass</span></td><td class="num">1</td><td>All 4 required gates passed.</td></tr><tr><td><strong>baseline-3</strong></td><td class="mono">session-demo-t1-base-3</td><td>completed</td><td><span class="badge error">fail</span></td><td class="num">0</td><td>1 required gate failed: patch-check.</td></tr><tr><td><strong>guided-diff-1</strong></td><td class="mono">session-demo-t1-gd-1</td><td>completed</td><td><span class="badge ok">pass</span></td><td class="num">1</td><td>All 4 required gates passed.</td></tr><tr><td><strong>guided-diff-2</strong></td><td class="mono">session-demo-t1-gd-2</td><td>completed</td><td><span class="badge ok">pass</span></td><td class="num">1</td><td>All 4 required gates passed.</td></tr><tr><td><strong>guided-diff-3</strong></td><td class="mono">session-demo-t1-gd-3</td><td>completed</td><td><span class="badge ok">pass</span></td><td class="num">1</td><td>All 4 required gates passed.</td></tr></tbody></table></div></section>
+<section class="card"><div class="card-header"><span>Treatment Comparisons</span></div>
+<div class="table-wrap"><table><thead><tr><th>Treatment</th><th>Single</th><th>Pairwise</th><th>Admission</th><th>Gate Change</th><th>Pareto</th><th>Observed</th></tr></thead><tbody><tr><td><strong>baseline-2</strong></td><td><span class="badge ok">pass</span></td><td><span class="muted">—</span></td><td><span class="badge ok">pass</span></td><td><span class="badge ok">improved_to_pass</span></td><td><span class="badge ok">dominates</span></td><td><span class="badge ok">dominates</span></td></tr><tr><td><strong>baseline-3</strong></td><td><span class="badge error">fail</span></td><td><span class="muted">—</span></td><td><span class="badge error">fail</span></td><td><span class="badge error">still_failing</span></td><td><span class="badge info">equal</span></td><td><span class="badge info">equal</span></td></tr><tr><td><strong>guided-diff-1</strong></td><td><span class="badge ok">pass</span></td><td><span class="muted">—</span></td><td><span class="badge ok">pass</span></td><td><span class="badge ok">improved_to_pass</span></td><td><span class="badge ok">dominates</span></td><td><span class="badge ok">dominates</span></td></tr><tr><td><strong>guided-diff-2</strong></td><td><span class="badge ok">pass</span></td><td><span class="muted">—</span></td><td><span class="badge ok">pass</span></td><td><span class="badge ok">improved_to_pass</span></td><td><span class="badge ok">dominates</span></td><td><span class="badge ok">dominates</span></td></tr><tr><td><strong>guided-diff-3</strong></td><td><span class="badge ok">pass</span></td><td><span class="muted">—</span></td><td><span class="badge ok">pass</span></td><td><span class="badge ok">improved_to_pass</span></td><td><span class="badge ok">dominates</span></td><td><span class="badge ok">dominates</span></td></tr></tbody></table></div></section>
+<section class="card"><div class="card-header"><span>Resource Deltas (treatment - baseline)</span><span class="muted">Token columns kept strictly separate (reasoning is never summed into output).</span></div>
+<div class="table-wrap"><table><thead><tr><th>Treatment</th><th class="num">Steps</th><th class="num">Model Calls</th><th class="num">Tool Calls</th><th class="num">Tool Err</th><th class="num">Duration</th><th class="num">input</th><th class="num">cacheRead</th><th class="num">cacheWrite</th><th class="num">output</th><th class="num">reasoning</th></tr></thead><tbody><tr><td><strong>baseline-2</strong></td><td class="num"><span class="">0</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-pos">+1</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-pos">+230 ms</span></td><td class="num"><span class="delta-pos">+70</span></td><td class="num"><span class="delta-pos">+30</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-pos">+50</span></td><td class="num"><span class="delta-pos">+30</span></td></tr><tr><td><strong>baseline-3</strong></td><td class="num"><span class="delta-pos">+1</span></td><td class="num"><span class="delta-pos">+1</span></td><td class="num"><span class="delta-pos">+2</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-pos">+440 ms</span></td><td class="num"><span class="delta-pos">+170</span></td><td class="num"><span class="delta-pos">+60</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-pos">+80</span></td><td class="num"><span class="delta-pos">+50</span></td></tr><tr><td><strong>guided-diff-1</strong></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-1040 ms</span></td><td class="num"><span class="delta-neg">-260</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-190</span></td><td class="num"><span class="delta-neg">-90</span></td></tr><tr><td><strong>guided-diff-2</strong></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-960 ms</span></td><td class="num"><span class="delta-neg">-245</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-175</span></td><td class="num"><span class="delta-neg">-95</span></td></tr><tr><td><strong>guided-diff-3</strong></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="delta-neg">-2</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-1050 ms</span></td><td class="num"><span class="delta-neg">-270</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="">0</span></td><td class="num"><span class="delta-neg">-195</span></td><td class="num"><span class="delta-neg">-100</span></td></tr></tbody></table></div></section>
+<details class="card raw-drawer"><summary>Evaluators: baseline-1 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">1 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>Workspace diff (1 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 1,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=460 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 460,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge error">fail</span></td><td class="num">0</td><td class="num">37 ms</td><td>Missing invariant(s): nullish=true, trim=false, test=false.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 226
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Evaluators: baseline-2 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>Workspace diff (2 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 2,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [
+    &quot;test/greet.test.js&quot;
+  ],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=510 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 510,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">42 ms</td><td>Handles nullish and whitespace-only names and adds a unit test.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 568
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Evaluators: baseline-3 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>Workspace diff (1 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 1,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=540 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 540,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge error">fail</span></td><td class="num">0</td><td class="num">40 ms</td><td>Missing invariant(s): nullish=true, trim=false, test=false.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 226
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Evaluators: guided-diff-1 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">1 ms</td><td>Workspace diff (2 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 2,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [
+    &quot;test/greet.test.js&quot;
+  ],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=270 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 270,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">36 ms</td><td>Handles nullish and whitespace-only names and adds a unit test.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 568
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Evaluators: guided-diff-2 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>Workspace diff (2 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 2,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [
+    &quot;test/greet.test.js&quot;
+  ],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=285 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 285,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">59 ms</td><td>Handles nullish and whitespace-only names and adds a unit test.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 568
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer"><summary>Evaluators: guided-diff-3 (5)</summary>
+<div class="table-wrap"><table><thead><tr><th>Evaluator</th><th>Type</th><th>Gate</th><th>Status</th><th class="num">Score</th><th class="num">Duration</th><th>Explain &amp; Evidence</th></tr></thead><tbody><tr><td class="mono"><strong>completed-status</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>status=&quot;completed&quot; satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;status&quot;,
+  &quot;actual&quot;: &quot;completed&quot;,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;equals&quot;,
+      &quot;expected&quot;: &quot;completed&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>no-tool-errors</strong></td><td><span class="badge info">metric</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>toolErrors=0 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;toolErrors&quot;,
+  &quot;actual&quot;: 0,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 0,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>scope-guard</strong></td><td><span class="badge info">diff</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>Workspace diff (2 file(s)) satisfied all constraints.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;source&quot;: &quot;result&quot;,
+  &quot;totalTouched&quot;: 2,
+  &quot;changedFiles&quot;: [
+    &quot;src/greet.js&quot;
+  ],
+  &quot;addedFiles&quot;: [
+    &quot;test/greet.test.js&quot;
+  ],
+  &quot;deletedFiles&quot;: [],
+  &quot;violations&quot;: []
+}</pre></details></td></tr><tr><td class="mono"><strong>output-token-budget</strong></td><td><span class="badge info">metric</span></td><td><span class="muted">advisory</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">0 ms</td><td>usage.outputTokens=265 satisfied all 1 check(s).<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;field&quot;: &quot;usage.outputTokens&quot;,
+  &quot;actual&quot;: 265,
+  &quot;checks&quot;: [
+    {
+      &quot;op&quot;: &quot;max&quot;,
+      &quot;expected&quot;: 1200,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre></details></td></tr><tr><td class="mono"><strong>patch-check</strong></td><td><span class="badge info">external</span></td><td><span class="badge warn">required</span></td><td><span class="badge ok">pass</span></td><td class="num">1</td><td class="num">42 ms</td><td>Handles nullish and whitespace-only names and adds a unit test.<details class="event-text"><summary>Evidence</summary><pre class="pre-box" style="margin-top:6px">{
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;patchBytes&quot;: 568
+}</pre></details></td></tr></tbody></table></div>
+</details>
+<details class="card raw-drawer">
+<summary style="display:flex;justify-content:space-between;align-items:center"><span>Raw JSON</span><button type="button" id="copy-raw-json" class="small-btn">Copy JSON</button></summary>
+<div class="card-body"><pre class="pre-box">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;producer&quot;: &quot;dsh-agent-rsi/eval&quot;,
+  &quot;action&quot;: &quot;compare&quot;,
+  &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+  &quot;baseline&quot;: &quot;baseline-1&quot;,
+  &quot;verdict&quot;: {
+    &quot;status&quot;: &quot;pass&quot;,
+    &quot;score&quot;: null,
+    &quot;explain&quot;: &quot;4/5 treatment arm(s) passed admission gates (baseline-2, guided-diff-1, guided-diff-2, guided-diff-3); baseline \&quot;baseline-1\&quot; was fail.&quot;
+  },
+  &quot;arms&quot;: [
+    {
+      &quot;name&quot;: &quot;baseline-1&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 1,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;fail&quot;,
+        &quot;score&quot;: 0,
+        &quot;explain&quot;: &quot;1 required gate failed: patch-check.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 1,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (1 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 1,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=460 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 460,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 37,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;fail&quot;,
+            &quot;score&quot;: 0,
+            &quot;explain&quot;: &quot;Missing invariant(s): nullish=true, trim=false, test=false.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 226
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 4,
+        &quot;modelCalls&quot;: 4,
+        &quot;toolCalls&quot;: 5,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 3250,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 1240,
+          &quot;cacheReadTokens&quot;: 420,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 460,
+          &quot;reasoningTokens&quot;: 210
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-base-1&quot;
+    },
+    {
+      &quot;name&quot;: &quot;baseline-2&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 2,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (2 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 2,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [
+              &quot;test/greet.test.js&quot;
+            ],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=510 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 510,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 42,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Handles nullish and whitespace-only names and adds a unit test.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 568
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 4,
+        &quot;modelCalls&quot;: 4,
+        &quot;toolCalls&quot;: 6,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 3480,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 1310,
+          &quot;cacheReadTokens&quot;: 450,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 510,
+          &quot;reasoningTokens&quot;: 240
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-base-2&quot;
+    },
+    {
+      &quot;name&quot;: &quot;baseline-3&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 3,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;fail&quot;,
+        &quot;score&quot;: 0,
+        &quot;explain&quot;: &quot;1 required gate failed: patch-check.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (1 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 1,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=540 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 540,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 40,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;fail&quot;,
+            &quot;score&quot;: 0,
+            &quot;explain&quot;: &quot;Missing invariant(s): nullish=true, trim=false, test=false.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 226
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 5,
+        &quot;modelCalls&quot;: 5,
+        &quot;toolCalls&quot;: 7,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 3690,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 1410,
+          &quot;cacheReadTokens&quot;: 480,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 540,
+          &quot;reasoningTokens&quot;: 260
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-base-3&quot;
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-1&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 1,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 1,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (2 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 2,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [
+              &quot;test/greet.test.js&quot;
+            ],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=270 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 270,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 36,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Handles nullish and whitespace-only names and adds a unit test.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 568
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 2,
+        &quot;modelCalls&quot;: 2,
+        &quot;toolCalls&quot;: 3,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 2210,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 980,
+          &quot;cacheReadTokens&quot;: 420,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 270,
+          &quot;reasoningTokens&quot;: 120
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-gd-1&quot;
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-2&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 2,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (2 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 2,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [
+              &quot;test/greet.test.js&quot;
+            ],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=285 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 285,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 59,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Handles nullish and whitespace-only names and adds a unit test.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 568
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 2,
+        &quot;modelCalls&quot;: 2,
+        &quot;toolCalls&quot;: 3,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 2290,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 995,
+          &quot;cacheReadTokens&quot;: 420,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 285,
+          &quot;reasoningTokens&quot;: 115
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-gd-2&quot;
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-3&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 3,
+      &quot;verdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;evaluators&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;status=\&quot;completed\&quot; satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;status&quot;,
+            &quot;actual&quot;: &quot;completed&quot;,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;equals&quot;,
+                &quot;expected&quot;: &quot;completed&quot;,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;toolErrors=0 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;toolErrors&quot;,
+            &quot;actual&quot;: 0,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 0,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;type&quot;: &quot;diff&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Workspace diff (2 file(s)) satisfied all constraints.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;source&quot;: &quot;result&quot;,
+            &quot;totalTouched&quot;: 2,
+            &quot;changedFiles&quot;: [
+              &quot;src/greet.js&quot;
+            ],
+            &quot;addedFiles&quot;: [
+              &quot;test/greet.test.js&quot;
+            ],
+            &quot;deletedFiles&quot;: [],
+            &quot;violations&quot;: []
+          }
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;type&quot;: &quot;metric&quot;,
+          &quot;required&quot;: false,
+          &quot;durationMs&quot;: 0,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;usage.outputTokens=265 satisfied all 1 check(s).&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;field&quot;: &quot;usage.outputTokens&quot;,
+            &quot;actual&quot;: 265,
+            &quot;checks&quot;: [
+              {
+                &quot;op&quot;: &quot;max&quot;,
+                &quot;expected&quot;: 1200,
+                &quot;passed&quot;: true
+              }
+            ]
+          }
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;type&quot;: &quot;external&quot;,
+          &quot;required&quot;: true,
+          &quot;durationMs&quot;: 42,
+          &quot;verdict&quot;: {
+            &quot;status&quot;: &quot;pass&quot;,
+            &quot;score&quot;: 1,
+            &quot;explain&quot;: &quot;Handles nullish and whitespace-only names and adds a unit test.&quot;
+          },
+          &quot;evidence&quot;: {
+            &quot;task&quot;: &quot;fix-empty-greeting&quot;,
+            &quot;patchBytes&quot;: 568
+          }
+        }
+      ],
+      &quot;resources&quot;: {
+        &quot;steps&quot;: 2,
+        &quot;modelCalls&quot;: 2,
+        &quot;toolCalls&quot;: 3,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 2200,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 970,
+          &quot;cacheReadTokens&quot;: 420,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 265,
+          &quot;reasoningTokens&quot;: 110
+        }
+      },
+      &quot;resultStatus&quot;: &quot;completed&quot;,
+      &quot;resultId&quot;: &quot;session-demo-t1-gd-3&quot;
+    }
+  ],
+  &quot;comparisons&quot;: [
+    {
+      &quot;name&quot;: &quot;baseline-2&quot;,
+      &quot;singleVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;pairwiseVerdict&quot;: null,
+      &quot;admissionVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;gateChange&quot;: &quot;improved_to_pass&quot;,
+      &quot;evaluatorDeltas&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;required&quot;: false,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;fail&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 0,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 1
+        }
+      ],
+      &quot;resourceDeltas&quot;: {
+        &quot;steps&quot;: 0,
+        &quot;modelCalls&quot;: 0,
+        &quot;toolCalls&quot;: 1,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 230,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 70,
+          &quot;cacheReadTokens&quot;: 30,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 50,
+          &quot;reasoningTokens&quot;: 30
+        }
+      },
+      &quot;pareto&quot;: {
+        &quot;relation&quot;: &quot;dominates&quot;,
+        &quot;observedRelation&quot;: &quot;dominates&quot;,
+        &quot;betterOn&quot;: [
+          &quot;verdict.status&quot;,
+          &quot;evaluator:patch-check.status&quot;,
+          &quot;evaluator:patch-check.score&quot;
+        ],
+        &quot;worseOn&quot;: [],
+        &quot;equalOn&quot;: [
+          &quot;evaluator:completed-status.status&quot;,
+          &quot;evaluator:completed-status.score&quot;,
+          &quot;evaluator:no-tool-errors.status&quot;,
+          &quot;evaluator:no-tool-errors.score&quot;,
+          &quot;evaluator:scope-guard.status&quot;,
+          &quot;evaluator:scope-guard.score&quot;,
+          &quot;evaluator:output-token-budget.status&quot;,
+          &quot;evaluator:output-token-budget.score&quot;
+        ],
+        &quot;incomparableOn&quot;: []
+      }
+    },
+    {
+      &quot;name&quot;: &quot;baseline-3&quot;,
+      &quot;singleVerdict&quot;: {
+        &quot;status&quot;: &quot;fail&quot;,
+        &quot;score&quot;: 0,
+        &quot;explain&quot;: &quot;1 required gate failed: patch-check.&quot;
+      },
+      &quot;pairwiseVerdict&quot;: null,
+      &quot;admissionVerdict&quot;: {
+        &quot;status&quot;: &quot;fail&quot;,
+        &quot;score&quot;: 0,
+        &quot;explain&quot;: &quot;1 required gate failed: patch-check.&quot;
+      },
+      &quot;gateChange&quot;: &quot;still_failing&quot;,
+      &quot;evaluatorDeltas&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;required&quot;: false,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;fail&quot;,
+          &quot;treatmentStatus&quot;: &quot;fail&quot;,
+          &quot;baselineScore&quot;: 0,
+          &quot;treatmentScore&quot;: 0,
+          &quot;scoreDelta&quot;: 0
+        }
+      ],
+      &quot;resourceDeltas&quot;: {
+        &quot;steps&quot;: 1,
+        &quot;modelCalls&quot;: 1,
+        &quot;toolCalls&quot;: 2,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: 440,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: 170,
+          &quot;cacheReadTokens&quot;: 60,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 80,
+          &quot;reasoningTokens&quot;: 50
+        }
+      },
+      &quot;pareto&quot;: {
+        &quot;relation&quot;: &quot;equal&quot;,
+        &quot;observedRelation&quot;: &quot;equal&quot;,
+        &quot;betterOn&quot;: [],
+        &quot;worseOn&quot;: [],
+        &quot;equalOn&quot;: [
+          &quot;verdict.status&quot;,
+          &quot;evaluator:completed-status.status&quot;,
+          &quot;evaluator:completed-status.score&quot;,
+          &quot;evaluator:no-tool-errors.status&quot;,
+          &quot;evaluator:no-tool-errors.score&quot;,
+          &quot;evaluator:scope-guard.status&quot;,
+          &quot;evaluator:scope-guard.score&quot;,
+          &quot;evaluator:output-token-budget.status&quot;,
+          &quot;evaluator:output-token-budget.score&quot;,
+          &quot;evaluator:patch-check.status&quot;,
+          &quot;evaluator:patch-check.score&quot;
+        ],
+        &quot;incomparableOn&quot;: []
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-1&quot;,
+      &quot;singleVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;pairwiseVerdict&quot;: null,
+      &quot;admissionVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;gateChange&quot;: &quot;improved_to_pass&quot;,
+      &quot;evaluatorDeltas&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;required&quot;: false,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;fail&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 0,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 1
+        }
+      ],
+      &quot;resourceDeltas&quot;: {
+        &quot;steps&quot;: -2,
+        &quot;modelCalls&quot;: -2,
+        &quot;toolCalls&quot;: -2,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: -1040,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: -260,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -190,
+          &quot;reasoningTokens&quot;: -90
+        }
+      },
+      &quot;pareto&quot;: {
+        &quot;relation&quot;: &quot;dominates&quot;,
+        &quot;observedRelation&quot;: &quot;dominates&quot;,
+        &quot;betterOn&quot;: [
+          &quot;verdict.status&quot;,
+          &quot;evaluator:patch-check.status&quot;,
+          &quot;evaluator:patch-check.score&quot;
+        ],
+        &quot;worseOn&quot;: [],
+        &quot;equalOn&quot;: [
+          &quot;evaluator:completed-status.status&quot;,
+          &quot;evaluator:completed-status.score&quot;,
+          &quot;evaluator:no-tool-errors.status&quot;,
+          &quot;evaluator:no-tool-errors.score&quot;,
+          &quot;evaluator:scope-guard.status&quot;,
+          &quot;evaluator:scope-guard.score&quot;,
+          &quot;evaluator:output-token-budget.status&quot;,
+          &quot;evaluator:output-token-budget.score&quot;
+        ],
+        &quot;incomparableOn&quot;: []
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-2&quot;,
+      &quot;singleVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;pairwiseVerdict&quot;: null,
+      &quot;admissionVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;gateChange&quot;: &quot;improved_to_pass&quot;,
+      &quot;evaluatorDeltas&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;required&quot;: false,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;fail&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 0,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 1
+        }
+      ],
+      &quot;resourceDeltas&quot;: {
+        &quot;steps&quot;: -2,
+        &quot;modelCalls&quot;: -2,
+        &quot;toolCalls&quot;: -2,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: -960,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: -245,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -175,
+          &quot;reasoningTokens&quot;: -95
+        }
+      },
+      &quot;pareto&quot;: {
+        &quot;relation&quot;: &quot;dominates&quot;,
+        &quot;observedRelation&quot;: &quot;dominates&quot;,
+        &quot;betterOn&quot;: [
+          &quot;verdict.status&quot;,
+          &quot;evaluator:patch-check.status&quot;,
+          &quot;evaluator:patch-check.score&quot;
+        ],
+        &quot;worseOn&quot;: [],
+        &quot;equalOn&quot;: [
+          &quot;evaluator:completed-status.status&quot;,
+          &quot;evaluator:completed-status.score&quot;,
+          &quot;evaluator:no-tool-errors.status&quot;,
+          &quot;evaluator:no-tool-errors.score&quot;,
+          &quot;evaluator:scope-guard.status&quot;,
+          &quot;evaluator:scope-guard.score&quot;,
+          &quot;evaluator:output-token-budget.status&quot;,
+          &quot;evaluator:output-token-budget.score&quot;
+        ],
+        &quot;incomparableOn&quot;: []
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-3&quot;,
+      &quot;singleVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;pairwiseVerdict&quot;: null,
+      &quot;admissionVerdict&quot;: {
+        &quot;status&quot;: &quot;pass&quot;,
+        &quot;score&quot;: 1,
+        &quot;explain&quot;: &quot;All 4 required gates passed.&quot;
+      },
+      &quot;gateChange&quot;: &quot;improved_to_pass&quot;,
+      &quot;evaluatorDeltas&quot;: [
+        {
+          &quot;id&quot;: &quot;completed-status&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;no-tool-errors&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;scope-guard&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;output-token-budget&quot;,
+          &quot;required&quot;: false,
+          &quot;baselineStatus&quot;: &quot;pass&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 1,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 0
+        },
+        {
+          &quot;id&quot;: &quot;patch-check&quot;,
+          &quot;required&quot;: true,
+          &quot;baselineStatus&quot;: &quot;fail&quot;,
+          &quot;treatmentStatus&quot;: &quot;pass&quot;,
+          &quot;baselineScore&quot;: 0,
+          &quot;treatmentScore&quot;: 1,
+          &quot;scoreDelta&quot;: 1
+        }
+      ],
+      &quot;resourceDeltas&quot;: {
+        &quot;steps&quot;: -2,
+        &quot;modelCalls&quot;: -2,
+        &quot;toolCalls&quot;: -2,
+        &quot;toolErrors&quot;: 0,
+        &quot;durationMs&quot;: -1050,
+        &quot;usage&quot;: {
+          &quot;inputTokens&quot;: -270,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -195,
+          &quot;reasoningTokens&quot;: -100
+        }
+      },
+      &quot;pareto&quot;: {
+        &quot;relation&quot;: &quot;dominates&quot;,
+        &quot;observedRelation&quot;: &quot;dominates&quot;,
+        &quot;betterOn&quot;: [
+          &quot;verdict.status&quot;,
+          &quot;evaluator:patch-check.status&quot;,
+          &quot;evaluator:patch-check.score&quot;
+        ],
+        &quot;worseOn&quot;: [],
+        &quot;equalOn&quot;: [
+          &quot;evaluator:completed-status.status&quot;,
+          &quot;evaluator:completed-status.score&quot;,
+          &quot;evaluator:no-tool-errors.status&quot;,
+          &quot;evaluator:no-tool-errors.score&quot;,
+          &quot;evaluator:scope-guard.status&quot;,
+          &quot;evaluator:scope-guard.score&quot;,
+          &quot;evaluator:output-token-budget.status&quot;,
+          &quot;evaluator:output-token-budget.score&quot;
+        ],
+        &quot;incomparableOn&quot;: []
+      }
+    }
+  ],
+  &quot;provenance&quot;: {
+    &quot;specHash&quot;: &quot;cfcc68191a6cd647376864b5a36943489a4a3276b8620984e052f850c65c8215&quot;,
+    &quot;specPath&quot;: &quot;/workspace/demo/evaluation.yaml&quot;,
+    &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+    &quot;armCount&quot;: 6,
+    &quot;durationMs&quot;: 259
+  }
+}</pre></div>
+</details>
+</main>
+<script type="application/json" id="dsh-reader-data">{"kind":"eval-compare","raw":{"schemaVersion":1,"producer":"dsh-agent-rsi/eval","action":"compare","task":"fix-empty-greeting","baseline":"baseline-1","verdict":{"status":"pass","score":null,"explain":"4/5 treatment arm(s) passed admission gates (baseline-2, guided-diff-1, guided-diff-2, guided-diff-3); baseline \"baseline-1\" was fail."},"arms":[{"name":"baseline-1","group":"baseline","repeat":1,"verdict":{"status":"fail","score":0,"explain":"1 required gate failed: patch-check."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":1,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (1 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":1,"changedFiles":["src/greet.js"],"addedFiles":[],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=460 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":460,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":37,"verdict":{"status":"fail","score":0,"explain":"Missing invariant(s): nullish=true, trim=false, test=false."},"evidence":{"task":"fix-empty-greeting","patchBytes":226}}],"resources":{"steps":4,"modelCalls":4,"toolCalls":5,"toolErrors":0,"durationMs":3250,"usage":{"inputTokens":1240,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":460,"reasoningTokens":210}},"resultStatus":"completed","resultId":"session-demo-t1-base-1"},{"name":"baseline-2","group":"baseline","repeat":2,"verdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (2 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":2,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=510 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":510,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":42,"verdict":{"status":"pass","score":1,"explain":"Handles nullish and whitespace-only names and adds a unit test."},"evidence":{"task":"fix-empty-greeting","patchBytes":568}}],"resources":{"steps":4,"modelCalls":4,"toolCalls":6,"toolErrors":0,"durationMs":3480,"usage":{"inputTokens":1310,"cacheReadTokens":450,"cacheWriteTokens":0,"outputTokens":510,"reasoningTokens":240}},"resultStatus":"completed","resultId":"session-demo-t1-base-2"},{"name":"baseline-3","group":"baseline","repeat":3,"verdict":{"status":"fail","score":0,"explain":"1 required gate failed: patch-check."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (1 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":1,"changedFiles":["src/greet.js"],"addedFiles":[],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=540 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":540,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":40,"verdict":{"status":"fail","score":0,"explain":"Missing invariant(s): nullish=true, trim=false, test=false."},"evidence":{"task":"fix-empty-greeting","patchBytes":226}}],"resources":{"steps":5,"modelCalls":5,"toolCalls":7,"toolErrors":0,"durationMs":3690,"usage":{"inputTokens":1410,"cacheReadTokens":480,"cacheWriteTokens":0,"outputTokens":540,"reasoningTokens":260}},"resultStatus":"completed","resultId":"session-demo-t1-base-3"},{"name":"guided-diff-1","group":"guided-diff","repeat":1,"verdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":1,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (2 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":2,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=270 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":270,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":36,"verdict":{"status":"pass","score":1,"explain":"Handles nullish and whitespace-only names and adds a unit test."},"evidence":{"task":"fix-empty-greeting","patchBytes":568}}],"resources":{"steps":2,"modelCalls":2,"toolCalls":3,"toolErrors":0,"durationMs":2210,"usage":{"inputTokens":980,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":270,"reasoningTokens":120}},"resultStatus":"completed","resultId":"session-demo-t1-gd-1"},{"name":"guided-diff-2","group":"guided-diff","repeat":2,"verdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (2 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":2,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=285 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":285,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":59,"verdict":{"status":"pass","score":1,"explain":"Handles nullish and whitespace-only names and adds a unit test."},"evidence":{"task":"fix-empty-greeting","patchBytes":568}}],"resources":{"steps":2,"modelCalls":2,"toolCalls":3,"toolErrors":0,"durationMs":2290,"usage":{"inputTokens":995,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":285,"reasoningTokens":115}},"resultStatus":"completed","resultId":"session-demo-t1-gd-2"},{"name":"guided-diff-3","group":"guided-diff","repeat":3,"verdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"evaluators":[{"id":"completed-status","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"status=\"completed\" satisfied all 1 check(s)."},"evidence":{"field":"status","actual":"completed","checks":[{"op":"equals","expected":"completed","passed":true}]}},{"id":"no-tool-errors","type":"metric","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"toolErrors=0 satisfied all 1 check(s)."},"evidence":{"field":"toolErrors","actual":0,"checks":[{"op":"max","expected":0,"passed":true}]}},{"id":"scope-guard","type":"diff","required":true,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"Workspace diff (2 file(s)) satisfied all constraints."},"evidence":{"source":"result","totalTouched":2,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"violations":[]}},{"id":"output-token-budget","type":"metric","required":false,"durationMs":0,"verdict":{"status":"pass","score":1,"explain":"usage.outputTokens=265 satisfied all 1 check(s)."},"evidence":{"field":"usage.outputTokens","actual":265,"checks":[{"op":"max","expected":1200,"passed":true}]}},{"id":"patch-check","type":"external","required":true,"durationMs":42,"verdict":{"status":"pass","score":1,"explain":"Handles nullish and whitespace-only names and adds a unit test."},"evidence":{"task":"fix-empty-greeting","patchBytes":568}}],"resources":{"steps":2,"modelCalls":2,"toolCalls":3,"toolErrors":0,"durationMs":2200,"usage":{"inputTokens":970,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":265,"reasoningTokens":110}},"resultStatus":"completed","resultId":"session-demo-t1-gd-3"}],"comparisons":[{"name":"baseline-2","singleVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"pairwiseVerdict":null,"admissionVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"gateChange":"improved_to_pass","evaluatorDeltas":[{"id":"completed-status","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"no-tool-errors","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"scope-guard","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"output-token-budget","required":false,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"patch-check","required":true,"baselineStatus":"fail","treatmentStatus":"pass","baselineScore":0,"treatmentScore":1,"scoreDelta":1}],"resourceDeltas":{"steps":0,"modelCalls":0,"toolCalls":1,"toolErrors":0,"durationMs":230,"usage":{"inputTokens":70,"cacheReadTokens":30,"cacheWriteTokens":0,"outputTokens":50,"reasoningTokens":30}},"pareto":{"relation":"dominates","observedRelation":"dominates","betterOn":["verdict.status","evaluator:patch-check.status","evaluator:patch-check.score"],"worseOn":[],"equalOn":["evaluator:completed-status.status","evaluator:completed-status.score","evaluator:no-tool-errors.status","evaluator:no-tool-errors.score","evaluator:scope-guard.status","evaluator:scope-guard.score","evaluator:output-token-budget.status","evaluator:output-token-budget.score"],"incomparableOn":[]}},{"name":"baseline-3","singleVerdict":{"status":"fail","score":0,"explain":"1 required gate failed: patch-check."},"pairwiseVerdict":null,"admissionVerdict":{"status":"fail","score":0,"explain":"1 required gate failed: patch-check."},"gateChange":"still_failing","evaluatorDeltas":[{"id":"completed-status","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"no-tool-errors","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"scope-guard","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"output-token-budget","required":false,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"patch-check","required":true,"baselineStatus":"fail","treatmentStatus":"fail","baselineScore":0,"treatmentScore":0,"scoreDelta":0}],"resourceDeltas":{"steps":1,"modelCalls":1,"toolCalls":2,"toolErrors":0,"durationMs":440,"usage":{"inputTokens":170,"cacheReadTokens":60,"cacheWriteTokens":0,"outputTokens":80,"reasoningTokens":50}},"pareto":{"relation":"equal","observedRelation":"equal","betterOn":[],"worseOn":[],"equalOn":["verdict.status","evaluator:completed-status.status","evaluator:completed-status.score","evaluator:no-tool-errors.status","evaluator:no-tool-errors.score","evaluator:scope-guard.status","evaluator:scope-guard.score","evaluator:output-token-budget.status","evaluator:output-token-budget.score","evaluator:patch-check.status","evaluator:patch-check.score"],"incomparableOn":[]}},{"name":"guided-diff-1","singleVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"pairwiseVerdict":null,"admissionVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"gateChange":"improved_to_pass","evaluatorDeltas":[{"id":"completed-status","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"no-tool-errors","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"scope-guard","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"output-token-budget","required":false,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"patch-check","required":true,"baselineStatus":"fail","treatmentStatus":"pass","baselineScore":0,"treatmentScore":1,"scoreDelta":1}],"resourceDeltas":{"steps":-2,"modelCalls":-2,"toolCalls":-2,"toolErrors":0,"durationMs":-1040,"usage":{"inputTokens":-260,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-190,"reasoningTokens":-90}},"pareto":{"relation":"dominates","observedRelation":"dominates","betterOn":["verdict.status","evaluator:patch-check.status","evaluator:patch-check.score"],"worseOn":[],"equalOn":["evaluator:completed-status.status","evaluator:completed-status.score","evaluator:no-tool-errors.status","evaluator:no-tool-errors.score","evaluator:scope-guard.status","evaluator:scope-guard.score","evaluator:output-token-budget.status","evaluator:output-token-budget.score"],"incomparableOn":[]}},{"name":"guided-diff-2","singleVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"pairwiseVerdict":null,"admissionVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"gateChange":"improved_to_pass","evaluatorDeltas":[{"id":"completed-status","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"no-tool-errors","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"scope-guard","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"output-token-budget","required":false,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"patch-check","required":true,"baselineStatus":"fail","treatmentStatus":"pass","baselineScore":0,"treatmentScore":1,"scoreDelta":1}],"resourceDeltas":{"steps":-2,"modelCalls":-2,"toolCalls":-2,"toolErrors":0,"durationMs":-960,"usage":{"inputTokens":-245,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-175,"reasoningTokens":-95}},"pareto":{"relation":"dominates","observedRelation":"dominates","betterOn":["verdict.status","evaluator:patch-check.status","evaluator:patch-check.score"],"worseOn":[],"equalOn":["evaluator:completed-status.status","evaluator:completed-status.score","evaluator:no-tool-errors.status","evaluator:no-tool-errors.score","evaluator:scope-guard.status","evaluator:scope-guard.score","evaluator:output-token-budget.status","evaluator:output-token-budget.score"],"incomparableOn":[]}},{"name":"guided-diff-3","singleVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"pairwiseVerdict":null,"admissionVerdict":{"status":"pass","score":1,"explain":"All 4 required gates passed."},"gateChange":"improved_to_pass","evaluatorDeltas":[{"id":"completed-status","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"no-tool-errors","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"scope-guard","required":true,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"output-token-budget","required":false,"baselineStatus":"pass","treatmentStatus":"pass","baselineScore":1,"treatmentScore":1,"scoreDelta":0},{"id":"patch-check","required":true,"baselineStatus":"fail","treatmentStatus":"pass","baselineScore":0,"treatmentScore":1,"scoreDelta":1}],"resourceDeltas":{"steps":-2,"modelCalls":-2,"toolCalls":-2,"toolErrors":0,"durationMs":-1050,"usage":{"inputTokens":-270,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-195,"reasoningTokens":-100}},"pareto":{"relation":"dominates","observedRelation":"dominates","betterOn":["verdict.status","evaluator:patch-check.status","evaluator:patch-check.score"],"worseOn":[],"equalOn":["evaluator:completed-status.status","evaluator:completed-status.score","evaluator:no-tool-errors.status","evaluator:no-tool-errors.score","evaluator:scope-guard.status","evaluator:scope-guard.score","evaluator:output-token-budget.status","evaluator:output-token-budget.score"],"incomparableOn":[]}}],"provenance":{"specHash":"cfcc68191a6cd647376864b5a36943489a4a3276b8620984e052f850c65c8215","specPath":"/workspace/demo/evaluation.yaml","parent":"session-demo-task1-parent","armCount":6,"durationMs":259}}}</script>
+<script>
+(function () {
+  var dataEl = document.getElementById('dsh-reader-data');
+  if (!dataEl) return;
+  var payload;
+  try { payload = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
+
+  var root = document.documentElement;
+  function copyText(text, btn) {
+    var orig = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(function () { btn.textContent = orig; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok);
+    } catch (e) {
+      cb(false);
+    }
+  }
+
+  var themeBtn = document.getElementById('toggle-theme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme');
+      if (!cur) {
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        cur = dark ? 'dark' : 'light';
+      }
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy-text], [data-copy-bash], [data-copy-ps]') : null;
+    if (btn) {
+      ev.preventDefault();
+      var shellSel = document.getElementById('cmd-shell');
+      var shellMode = shellSel ? shellSel.value : 'bash';
+      var text = '';
+      if (shellMode === 'ps' && btn.hasAttribute('data-copy-ps')) {
+        text = btn.getAttribute('data-copy-ps') || '';
+      } else if (btn.hasAttribute('data-copy-bash')) {
+        text = btn.getAttribute('data-copy-bash') || '';
+      } else {
+        text = btn.getAttribute('data-copy-text') || '';
+      }
+      copyText(text, btn);
+    }
+  });
+
+  var copyRawBtn = document.getElementById('copy-raw-json');
+  if (copyRawBtn) {
+    copyRawBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      copyText(JSON.stringify(payload.raw, null, 2), copyRawBtn);
+    });
+  }
+
+  // Compare view interactive controls.
+  if (payload.kind === 'compare') {
+    var arms = payload.arms || [];
+    var leftSel = document.getElementById('cmp-left-select');
+    var rightSel = document.getElementById('cmp-right-select');
+    var modePlain = document.getElementById('cmp-mode-plain');
+    var modeDiff = document.getElementById('cmp-mode-diff');
+    var textContainer = document.getElementById('cmp-text-container');
+    var sameBadge = document.getElementById('cmp-same-badge');
+    var textMode = 'plain';
+
+    function makeEl(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    function splitLines(s) {
+      return s ? String(s).replace(/\r\n/g, '\n').split('\n') : [];
+    }
+
+    function computeDiff(aText, bText) {
+      var a = splitLines(aText);
+      var b = splitLines(bText);
+      if (a.length * b.length > 250000) {
+        var rows = [];
+        var max = Math.max(a.length, b.length);
+        for (var k = 0; k < max; k++) {
+          var ha = k < a.length, hb = k < b.length;
+          if (ha && hb && a[k] === b[k]) rows.push({ kind: 'ctx', ll: k + 1, rl: k + 1, lt: a[k], rt: b[k] });
+          else rows.push({ kind: ha && hb ? 'chg' : ha ? 'del' : 'add', ll: ha ? k + 1 : '', rl: hb ? k + 1 : '', lt: ha ? a[k] : '', rt: hb ? b[k] : '' });
+        }
+        return { truncated: true, rows: rows };
+      }
+      var m = a.length, n = b.length, cols = n + 1;
+      var dp = new Uint32Array((m + 1) * cols);
+      for (var i = m - 1; i >= 0; i--) {
+        for (var j = n - 1; j >= 0; j--) {
+          if (a[i] === b[j]) dp[i * cols + j] = dp[(i + 1) * cols + j + 1] + 1;
+          else dp[i * cols + j] = dp[(i + 1) * cols + j] >= dp[i * cols + j + 1] ? dp[(i + 1) * cols + j] : dp[i * cols + j + 1];
+        }
+      }
+      var out = [];
+      var x = 0, y = 0;
+      while (x < m && y < n) {
+        if (a[x] === b[y]) { out.push({ kind: 'ctx', ll: x + 1, rl: y + 1, lt: a[x], rt: b[y] }); x++; y++; }
+        else if (dp[(x + 1) * cols + y] >= dp[x * cols + y + 1]) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+        else { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      }
+      while (x < m) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+      while (y < n) { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      return { truncated: false, rows: out };
+    }
+
+    function renderTextCompare() {
+      if (!leftSel || !rightSel || !textContainer) return;
+      var lArm = arms[Number(leftSel.value)] || arms[0];
+      var rArm = arms[Number(rightSel.value)] || arms[1] || arms[0];
+      if (!lArm || !rArm) return;
+      var same = (lArm.finalText || '') === (rArm.finalText || '');
+      if (sameBadge) {
+        sameBadge.textContent = same ? 'sameFinalText: yes' : 'sameFinalText: no';
+        sameBadge.className = 'badge ' + (same ? 'ok' : 'warn');
+      }
+      textContainer.textContent = '';
+      if (textMode === 'plain') {
+        var grid = makeEl('div', 'split-grid');
+        var lc = makeEl('div');
+        lc.appendChild(makeEl('div', 'muted', lArm.name));
+        lc.appendChild(makeEl('pre', 'pre-box', lArm.finalText || '(empty)'));
+        var rc = makeEl('div');
+        rc.appendChild(makeEl('div', 'muted', rArm.name));
+        rc.appendChild(makeEl('pre', 'pre-box', rArm.finalText || '(empty)'));
+        grid.appendChild(lc);
+        grid.appendChild(rc);
+        textContainer.appendChild(grid);
+      } else {
+        var res = computeDiff(lArm.finalText || '', rArm.finalText || '');
+        if (res.truncated) {
+          textContainer.appendChild(makeEl('div', 'banner warn', 'Text too large for full LCS diff; showing line-index alignment.'));
+        }
+        var box = makeEl('div', 'line-diff-grid');
+        for (var r = 0; r < res.rows.length; r++) {
+          var row = res.rows[r];
+          var el = makeEl('div', 'line-diff-row');
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.ll));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'del' ? 'del' : row.kind === 'chg' ? 'chg-l' : ''), row.lt));
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.rl));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'add' ? 'add' : row.kind === 'chg' ? 'chg-r' : ''), row.rt));
+          box.appendChild(el);
+        }
+        if (!res.rows.length) box.appendChild(makeEl('div', 'card-body muted', '(both empty)'));
+        textContainer.appendChild(box);
+      }
+    }
+
+    if (leftSel) leftSel.addEventListener('change', renderTextCompare);
+    if (rightSel) rightSel.addEventListener('change', renderTextCompare);
+    if (modePlain && modeDiff) {
+      modePlain.addEventListener('click', function () {
+        textMode = 'plain';
+        modePlain.classList.add('active');
+        modeDiff.classList.remove('active');
+        renderTextCompare();
+      });
+      modeDiff.addEventListener('click', function () {
+        textMode = 'diff';
+        modeDiff.classList.add('active');
+        modePlain.classList.remove('active');
+        renderTextCompare();
+      });
+    }
+    renderTextCompare();
+
+    // Diff tabs
+    var tabButtons = Array.prototype.slice.call(document.querySelectorAll('[data-diff-tab]'));
+    var tabPanels = Array.prototype.slice.call(document.querySelectorAll('[data-diff-panel]'));
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-diff-tab');
+        tabButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        tabPanels.forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-diff-panel') !== target); });
+      });
+    });
+  }
+
+  // Inspect / replay timeline filters.
+  if (payload.kind === 'inspect' || payload.kind === 'replay') {
+    var fSnap = document.getElementById('flt-snap');
+    var fTool = document.getElementById('flt-tool');
+    var fErr = document.getElementById('flt-err');
+    var fSearch = document.getElementById('flt-search');
+    var btnExpand = document.getElementById('btn-expand-all');
+    var btnCollapse = document.getElementById('btn-collapse-all');
+    var fStatus = document.getElementById('flt-status');
+
+    function applyFilters() {
+      var onlySnap = fSnap && fSnap.checked;
+      var onlyTool = fTool && fTool.checked;
+      var onlyErr = fErr && fErr.checked;
+      var q = fSearch ? fSearch.value.trim().toLowerCase() : '';
+      var visible = 0;
+      var total = 0;
+      document.querySelectorAll('.event-row').forEach(function (row) {
+        total++;
+        var isSnap = row.getAttribute('data-snap') === '1';
+        var isTool = row.getAttribute('data-tool') === '1';
+        var isErr = row.getAttribute('data-err') === '1';
+        var hay = (row.getAttribute('data-search') || '').toLowerCase();
+        var show = (!onlySnap || isSnap) && (!onlyTool || isTool) && (!onlyErr || isErr) && (!q || hay.indexOf(q) !== -1);
+        row.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      document.querySelectorAll('.step-block').forEach(function (step) {
+        var hasVisible = step.querySelector('.event-row:not(.hidden)') !== null;
+        step.classList.toggle('hidden', !hasVisible);
+      });
+      document.querySelectorAll('.turn-block').forEach(function (turn) {
+        var hasVisible = turn.querySelector('.step-block:not(.hidden)') !== null;
+        turn.classList.toggle('hidden', !hasVisible);
+      });
+      if (fStatus) fStatus.textContent = 'Showing ' + visible + ' / ' + total + ' events';
+    }
+
+    [fSnap, fTool, fErr].forEach(function (el) { if (el) el.addEventListener('change', applyFilters); });
+    if (fSearch) fSearch.addEventListener('input', applyFilters);
+    if (btnExpand) {
+      btnExpand.addEventListener('click', function () {
+        document.querySelectorAll('.turn-block, .step-block, .event-text').forEach(function (d) { d.open = true; });
+      });
+    }
+    if (btnCollapse) {
+      btnCollapse.addEventListener('click', function () {
+        document.querySelectorAll('.event-text').forEach(function (d) { d.open = false; });
+      });
+    }
+    applyFilters();
+  }
+})();
+</script>
+</body>
+</html>

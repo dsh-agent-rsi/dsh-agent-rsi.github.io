@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+<title>Offline Demo · Replay Compare (fix-empty-greeting)</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #d9dee6;
+  --text: #17202a;
+  --muted: #5a6675;
+  --accent: #2f54eb;
+  --accent-bg: #eef2ff;
+  --ok: #137333;
+  --ok-bg: #e6f4ea;
+  --warn: #b06000;
+  --warn-bg: #fef7e0;
+  --err: #c5221f;
+  --err-bg: #fce8e6;
+  --info: #1967d2;
+  --info-bg: #e8f0fe;
+  --add-bg: #e6ffec;
+  --add-fg: #116329;
+  --del-bg: #ffebe9;
+  --del-fg: #82071e;
+  --hunk-bg: #eef2ff;
+  --hunk-fg: #364fc7;
+  --snap-bg: #e8f0fe;
+  --snap-border: #8ab4f8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7aa2ff;
+    --accent-bg: #1a2440;
+    --ok: #56d364;
+    --ok-bg: #12261a;
+    --warn: #e3b341;
+    --warn-bg: #2b210e;
+    --err: #ff7b72;
+    --err-bg: #2e1619;
+    --info: #79c0ff;
+    --info-bg: #13253a;
+    --add-bg: #122a1b;
+    --add-fg: #7ee787;
+    --del-bg: #321619;
+    --del-fg: #ffa198;
+    --hunk-bg: #1c233a;
+    --hunk-fg: #a5b4fc;
+    --snap-bg: #15253d;
+    --snap-border: #3b6ea5;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #161b22;
+  --surface-2: #1f2630;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #7aa2ff;
+  --accent-bg: #1a2440;
+  --ok: #56d364;
+  --ok-bg: #12261a;
+  --warn: #e3b341;
+  --warn-bg: #2b210e;
+  --err: #ff7b72;
+  --err-bg: #2e1619;
+  --info: #79c0ff;
+  --info-bg: #13253a;
+  --add-bg: #122a1b;
+  --add-fg: #7ee787;
+  --del-bg: #321619;
+  --del-fg: #ffa198;
+  --hunk-bg: #1c233a;
+  --hunk-fg: #a5b4fc;
+  --snap-bg: #15253d;
+  --snap-border: #3b6ea5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+code, pre, .mono { font-family: var(--mono); }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-left, .topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.error { background: var(--err-bg); color: var(--err); border-color: transparent; }
+.badge.info { background: var(--info-bg); color: var(--info); border-color: transparent; }
+.badge.snap { background: var(--snap-bg); color: var(--info); border-color: var(--snap-border); }
+.meta-pill {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+button, select, input[type="search"] {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.banner.warn { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.banner.error { background: var(--err-bg); color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.banner.info { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, transparent); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+}
+.card-body { padding: 14px; }
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 16px;
+}
+.kv-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.kv-value { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.stability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.stability-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.delta-tag {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.delta-pos { color: var(--warn); }
+.delta-neg { color: var(--ok); }
+.na { color: var(--muted); font-style: italic; }
+.variant-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 280px;
+  word-break: break-word;
+}
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .split-grid { grid-template-columns: 1fr; }
+}
+.pre-box {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.diff-file {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.diff-file > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  list-style: none;
+}
+.diff-file > summary::-webkit-details-marker { display: none; }
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.diff-table td {
+  border: none;
+  padding: 0 8px;
+  white-space: pre;
+}
+.diff-ln {
+  width: 48px;
+  min-width: 48px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.diff-sign { width: 18px; user-select: none; text-align: center; }
+.diff-line-add { background: var(--add-bg); color: var(--add-fg); }
+.diff-line-del { background: var(--del-bg); color: var(--del-fg); }
+.diff-line-hunk { background: var(--hunk-bg); color: var(--hunk-fg); font-weight: 600; }
+.diff-line-meta { color: var(--muted); font-style: italic; }
+.line-diff-grid {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 460px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.line-diff-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px 1fr;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.line-diff-row:last-child { border-bottom: none; }
+.line-diff-cell { padding: 1px 8px; white-space: pre-wrap; word-break: break-word; }
+.line-diff-cell.ln { color: var(--muted); text-align: right; background: var(--surface-2); border-right: 1px solid var(--border); user-select: none; }
+.line-diff-cell.del { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.add { background: var(--add-bg); color: var(--add-fg); }
+.line-diff-cell.chg-l { background: var(--del-bg); color: var(--del-fg); }
+.line-diff-cell.chg-r { background: var(--add-bg); color: var(--add-fg); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.turn-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.turn-block > summary {
+  padding: 9px 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.turn-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.step-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.step-block > summary {
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.event-row {
+  border-top: 1px solid var(--border);
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.event-row.is-snap { background: color-mix(in srgb, var(--snap-bg) 55%, var(--surface)); }
+.event-row.is-failed { background: color-mix(in srgb, var(--err-bg) 65%, var(--surface)); }
+.seq-gutter {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+  padding-top: 2px;
+}
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.event-type { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+.event-text { margin-top: 6px; }
+.event-text summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+.file-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.file-chip {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.file-chip.add { background: var(--add-bg); color: var(--add-fg); border-color: transparent; }
+.file-chip.del { background: var(--del-bg); color: var(--del-fg); border-color: transparent; }
+.raw-drawer summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--surface-2);
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 12px; }
+.small-btn { padding: 2px 7px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+<div class="topbar-left">
+<span class="brand">Offline Demo · Replay Compare (fix-empty-greeting)</span>
+<span class="badge info">compare</span>
+<span class="badge ok">completed</span>
+<span class="meta-pill">session-demo-task1-parent</span><button type="button" class="small-btn" data-copy-text="session-demo-task1-parent">Copy ID</button>
+<span class="meta-pill">v0.1.5</span>
+</div>
+<div class="topbar-right">
+<span class="meta-pill">2026-12-20T09:00:00.000Z → 2026-12-20T09:00:18.400Z</span>
+<button type="button" id="toggle-theme">Toggle theme</button>
+</div>
+</header>
+<main class="container">
+<div class="banner warn"><strong>Not restored by Git snapshots:</strong> <code>gitignored_files</code>, <code>env_vars</code>, <code>external_side_effects</code></div>
+<section class="card">
+<div class="card-header"><span>Experiment Metadata</span></div>
+<div class="card-body">
+<div class="kv-grid"><div><div class="kv-label">Parent Session</div><div class="kv-value">session-demo-task1-parent</div></div><div><div class="kv-label">Cut-point</div><div class="kv-value">seq 5 (step/end)</div></div><div><div class="kv-label">Turn / Step</div><div class="kv-value">1 / 1</div></div><div><div class="kv-label">Repeats</div><div class="kv-value">3</div></div><div><div class="kv-label">Baseline</div><div class="kv-value">baseline-1</div></div><div><div class="kv-label">Timing</div><div class="kv-value">fork 640 ms · run 17.12 s · diff 640 ms · total 18.40 s</div></div><div><div class="kv-label">Store</div><div class="kv-value">/workspace/demo/.dsh/replay-stores/task1-synthetic</div></div><div><div class="kv-label">Out</div><div class="kv-value">—</div></div></div>
+</div></section>
+<section class="card">
+<div class="card-header"><span>Repeat Stability</span></div>
+<div class="card-body"><div class="stability-grid"><div class="stability-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong class="mono">baseline</strong><span class="badge info">3 runs</span></div><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="badge ok">status: same</span><span class="badge warn">finalText: varies</span><span class="badge warn">workspace: varies</span></div></div><div class="stability-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong class="mono">guided-diff</strong><span class="badge info">3 runs</span></div><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="badge ok">status: same</span><span class="badge ok">finalText: same</span><span class="badge ok">workspace: same</span></div></div></div></div></section>
+<section class="card">
+<div class="card-header"><span>Arms &amp; Metrics</span><span class="muted">Token columns kept strictly separate (reasoning is never summed into output).</span></div>
+<div class="table-wrap"><table><thead><tr>
+<th>Arm</th><th>Status</th><th>Variant</th><th class="num">Steps</th><th class="num">Model Calls</th><th class="num">Tools / Err</th><th class="num">Duration</th>
+<th class="num">input</th><th class="num">cacheRead</th><th class="num">cacheWrite</th><th class="num">output</th><th class="num">reasoning</th>
+</tr></thead><tbody><tr><td><strong>baseline-1</strong> <span class="badge info">baseline</span><div class="muted mono">baseline #1</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >baseline</div></td><td class="num">4</td><td class="num">4</td><td class="num">5 / 0</td><td class="num">3.25 s</td><td class="num">1240</td><td class="num">420</td><td class="num">0</td><td class="num">460</td><td class="num">210</td></tr><tr><td><strong>baseline-2</strong><div class="muted mono">baseline #2</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >baseline</div></td><td class="num">4<span class="delta-tag ">0</span></td><td class="num">4<span class="delta-tag ">0</span></td><td class="num">6<span class="delta-tag delta-pos">+1</span> / 0<span class="delta-tag ">0</span></td><td class="num">3.48 s<span class="delta-tag delta-pos">+230 ms</span></td><td class="num">1310<span class="delta-tag delta-pos">+70</span></td><td class="num">450<span class="delta-tag delta-pos">+30</span></td><td class="num">0<span class="delta-tag ">0</span></td><td class="num">510<span class="delta-tag delta-pos">+50</span></td><td class="num">240<span class="delta-tag delta-pos">+30</span></td></tr><tr><td><strong>baseline-3</strong><div class="muted mono">baseline #3</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >baseline</div></td><td class="num">5<span class="delta-tag delta-pos">+1</span></td><td class="num">5<span class="delta-tag delta-pos">+1</span></td><td class="num">7<span class="delta-tag delta-pos">+2</span> / 0<span class="delta-tag ">0</span></td><td class="num">3.69 s<span class="delta-tag delta-pos">+440 ms</span></td><td class="num">1410<span class="delta-tag delta-pos">+170</span></td><td class="num">480<span class="delta-tag delta-pos">+60</span></td><td class="num">0<span class="delta-tag ">0</span></td><td class="num">540<span class="delta-tag delta-pos">+80</span></td><td class="num">260<span class="delta-tag delta-pos">+50</span></td></tr><tr><td><strong>guided-diff-1</strong><div class="muted mono">guided-diff #1</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >system: Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.</div></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">3<span class="delta-tag delta-neg">-2</span> / 0<span class="delta-tag ">0</span></td><td class="num">2.21 s<span class="delta-tag delta-neg">-1040 ms</span></td><td class="num">980<span class="delta-tag delta-neg">-260</span></td><td class="num">420<span class="delta-tag ">0</span></td><td class="num">0<span class="delta-tag ">0</span></td><td class="num">270<span class="delta-tag delta-neg">-190</span></td><td class="num">120<span class="delta-tag delta-neg">-90</span></td></tr><tr><td><strong>guided-diff-2</strong><div class="muted mono">guided-diff #2</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >system: Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.</div></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">3<span class="delta-tag delta-neg">-2</span> / 0<span class="delta-tag ">0</span></td><td class="num">2.29 s<span class="delta-tag delta-neg">-960 ms</span></td><td class="num">995<span class="delta-tag delta-neg">-245</span></td><td class="num">420<span class="delta-tag ">0</span></td><td class="num">0<span class="delta-tag ">0</span></td><td class="num">285<span class="delta-tag delta-neg">-175</span></td><td class="num">115<span class="delta-tag delta-neg">-95</span></td></tr><tr><td><strong>guided-diff-3</strong><div class="muted mono">guided-diff #3</div></td><td><span class="badge ok">completed</span></td><td><div class="variant-chip" >system: Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.</div></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">2<span class="delta-tag delta-neg">-2</span></td><td class="num">3<span class="delta-tag delta-neg">-2</span> / 0<span class="delta-tag ">0</span></td><td class="num">2.20 s<span class="delta-tag delta-neg">-1050 ms</span></td><td class="num">970<span class="delta-tag delta-neg">-270</span></td><td class="num">420<span class="delta-tag ">0</span></td><td class="num">0<span class="delta-tag ">0</span></td><td class="num">265<span class="delta-tag delta-neg">-195</span></td><td class="num">110<span class="delta-tag delta-neg">-100</span></td></tr></tbody></table></div></section>
+<section class="card">
+<div class="card-header">
+<span>Final Text Comparison</span>
+<div class="toolbar">
+<label>Left <select id="cmp-left-select"><option value="0" selected>baseline-1</option><option value="1">baseline-2</option><option value="2">baseline-3</option><option value="3">guided-diff-1</option><option value="4">guided-diff-2</option><option value="5">guided-diff-3</option></select></label>
+<label>Right <select id="cmp-right-select"><option value="0">baseline-1</option><option value="1" selected>baseline-2</option><option value="2">baseline-3</option><option value="3">guided-diff-1</option><option value="4">guided-diff-2</option><option value="5">guided-diff-3</option></select></label>
+<span id="cmp-same-badge" class="badge"></span>
+<button type="button" id="cmp-mode-plain" class="active">Plain</button>
+<button type="button" id="cmp-mode-diff">Line diff</button>
+</div></div>
+<div class="card-body"><div id="cmp-text-container"></div></div></section>
+<section class="card">
+<div class="card-header"><span>Diff Viewer</span><div class="tabs"><button type="button" data-diff-tab="ws-0" class="active">workspace: baseline-1</button><button type="button" data-diff-tab="ws-1" class="">workspace: baseline-2</button><button type="button" data-diff-tab="ws-2" class="">workspace: baseline-3</button><button type="button" data-diff-tab="ws-3" class="">workspace: guided-diff-1</button><button type="button" data-diff-tab="ws-4" class="">workspace: guided-diff-2</button><button type="button" data-diff-tab="ws-5" class="">workspace: guided-diff-3</button><button type="button" data-diff-tab="cross-0">cross: baseline-2 vs baseline-1</button><button type="button" data-diff-tab="cross-1">cross: baseline-3 vs baseline-1</button><button type="button" data-diff-tab="cross-2">cross: guided-diff-1 vs baseline-1</button><button type="button" data-diff-tab="cross-3">cross: guided-diff-2 vs baseline-1</button><button type="button" data-diff-tab="cross-4">cross: guided-diff-3 vs baseline-1</button></div></div>
+<div class="card-body"><div data-diff-panel="ws-0" class=""><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details></div><div data-diff-panel="ws-1" class="hidden"><div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js       | 2 +-
+ test/greet.test.js | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="ws-2" class="hidden"><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (name ?? &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details></div><div data-diff-panel="ws-3" class="hidden"><div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js       | 2 +-
+ test/greet.test.js | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="ws-4" class="hidden"><div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js       | 2 +-
+ test/greet.test.js | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="ws-5" class="hidden"><div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div><div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div><pre class="pre-box" style="margin-top:8px"> src/greet.js       | 2 +-
+ test/greet.test.js | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)</pre><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + name</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="cross-0" class="hidden"><div><span class="badge warn">sameWorkspace: no</span> <span class="muted">2 file(s) different</span></div><div class="muted" style="margin-top:6px">Only in variant: <div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div></div><div class="muted" style="margin-top:6px">In both: <div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div></div><div class="muted" style="margin-top:6px">Different final content: <div class="file-chip-list"><span class="file-chip del">src/greet.js</span><span class="file-chip del">test/greet.test.js</span></div></div><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details></div><div data-diff-panel="cross-1" class="hidden"><div><span class="badge warn">sameWorkspace: no</span> <span class="muted">1 file(s) different</span></div><div class="muted" style="margin-top:6px">In both: <div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div></div><div class="muted" style="margin-top:6px">Different final content: <div class="file-chip-list"><span class="file-chip del">src/greet.js</span></div></div><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (name ?? &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details></div><div data-diff-panel="cross-2" class="hidden"><div><span class="badge warn">sameWorkspace: no</span> <span class="muted">2 file(s) different</span></div><div class="muted" style="margin-top:6px">Only in variant: <div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div></div><div class="muted" style="margin-top:6px">In both: <div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div></div><div class="muted" style="margin-top:6px">Different final content: <div class="file-chip-list"><span class="file-chip del">src/greet.js</span><span class="file-chip del">test/greet.test.js</span></div></div><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="cross-3" class="hidden"><div><span class="badge warn">sameWorkspace: no</span> <span class="muted">2 file(s) different</span></div><div class="muted" style="margin-top:6px">Only in variant: <div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div></div><div class="muted" style="margin-top:6px">In both: <div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div></div><div class="muted" style="margin-top:6px">Different final content: <div class="file-chip-list"><span class="file-chip del">src/greet.js</span><span class="file-chip del">test/greet.test.js</span></div></div><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div><div data-diff-panel="cross-4" class="hidden"><div><span class="badge warn">sameWorkspace: no</span> <span class="muted">2 file(s) different</span></div><div class="muted" style="margin-top:6px">Only in variant: <div class="file-chip-list"><span class="file-chip add">test/greet.test.js</span></div></div><div class="muted" style="margin-top:6px">In both: <div class="file-chip-list"><span class="file-chip ">src/greet.js</span></div></div><div class="muted" style="margin-top:6px">Different final content: <div class="file-chip-list"><span class="file-chip del">src/greet.js</span><span class="file-chip del">test/greet.test.js</span></div></div><details class="diff-file" open><summary><span>src/greet.js <span class="badge info">modified</span></span><span class="mono">+1 -1</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -1,3 +1,3 @@</td></tr><tr class=""><td class="diff-ln">1</td><td class="diff-ln">1</td><td class="diff-sign"> </td><td>export function greet(name) {</td></tr><tr class="diff-line-del"><td class="diff-ln">2</td><td class="diff-ln"></td><td class="diff-sign">-</td><td>  return &#39;Hello, &#39; + (name || &#39;world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)</td></tr><tr class=""><td class="diff-ln">3</td><td class="diff-ln">3</td><td class="diff-sign"> </td><td>}</td></tr></tbody></table></div></details><details class="diff-file" open><summary><span>test/greet.test.js <span class="badge ok">added</span></span><span class="mono">+4 -0</span></summary><div class="table-wrap"><table class="diff-table"><tbody><tr class="diff-line-hunk"><td class="diff-ln"></td><td class="diff-ln"></td><td class="diff-sign"></td><td>@@ -0,0 +1,4 @@</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">1</td><td class="diff-sign">+</td><td>import assert from &#39;node:assert/strict&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">2</td><td class="diff-sign">+</td><td>import { greet } from &#39;../src/greet.js&#39;</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">3</td><td class="diff-sign">+</td><td>assert.equal(greet(null), &#39;Hello, world&#39;)</td></tr><tr class="diff-line-add"><td class="diff-ln"></td><td class="diff-ln">4</td><td class="diff-sign">+</td><td>assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)</td></tr></tbody></table></div></details></div></div></section>
+<details class="card raw-drawer">
+<summary style="display:flex;justify-content:space-between;align-items:center"><span>Raw JSON</span><button type="button" id="copy-raw-json" class="small-btn">Copy JSON</button></summary>
+<div class="card-body"><pre class="pre-box">{
+  &quot;schemaVersion&quot;: 1,
+  &quot;producer&quot;: &quot;dsh-agent-rsi/replay&quot;,
+  &quot;engineVersion&quot;: &quot;0.1.5&quot;,
+  &quot;action&quot;: &quot;compare&quot;,
+  &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+  &quot;at&quot;: 5,
+  &quot;boundary&quot;: &quot;step/end&quot;,
+  &quot;turn&quot;: 1,
+  &quot;step&quot;: 1,
+  &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+  &quot;repeats&quot;: 3,
+  &quot;notRestored&quot;: [
+    &quot;gitignored_files&quot;,
+    &quot;env_vars&quot;,
+    &quot;external_side_effects&quot;
+  ],
+  &quot;startedAt&quot;: &quot;2026-12-20T09:00:00.000Z&quot;,
+  &quot;finishedAt&quot;: &quot;2026-12-20T09:00:18.400Z&quot;,
+  &quot;timing&quot;: {
+    &quot;forkMs&quot;: 640,
+    &quot;runMs&quot;: 17120,
+    &quot;diffMs&quot;: 640,
+    &quot;totalMs&quot;: 18400
+  },
+  &quot;arms&quot;: [
+    {
+      &quot;name&quot;: &quot;baseline-1&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 1,
+      &quot;variant&quot;: null,
+      &quot;id&quot;: &quot;session-demo-t1-base-1&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-base-1&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 4,
+      &quot;modelCalls&quot;: 4,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 5,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 1240,
+        &quot;cacheReadTokens&quot;: 420,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 460,
+        &quot;reasoningTokens&quot;: 210
+      },
+      &quot;durationMs&quot;: 3250,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Updated src/greet.js to fall back to &#39;world&#39; when name is falsy.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..2222221 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n }\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b111111111111111111111111111111111111111&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;baseline-2&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 2,
+      &quot;variant&quot;: null,
+      &quot;id&quot;: &quot;session-demo-t1-base-2&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-base-2&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 4,
+      &quot;modelCalls&quot;: 4,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 6,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 1310,
+        &quot;cacheReadTokens&quot;: 450,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 510,
+        &quot;reasoningTokens&quot;: 240
+      },
+      &quot;durationMs&quot;: 3480,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Trimmed whitespace-only names in src/greet.js and added test/greet.test.js.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b222222222222222222222222222222222222222&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;baseline-3&quot;,
+      &quot;group&quot;: &quot;baseline&quot;,
+      &quot;repeat&quot;: 3,
+      &quot;variant&quot;: null,
+      &quot;id&quot;: &quot;session-demo-t1-base-3&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-base-3&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 5,
+      &quot;modelCalls&quot;: 5,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 7,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 1410,
+        &quot;cacheReadTokens&quot;: 480,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 540,
+        &quot;reasoningTokens&quot;: 260
+      },
+      &quot;durationMs&quot;: 3690,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Handled null and undefined names in src/greet.js.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..2222223 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (name ?? &#39;world&#39;)\n }\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b333333333333333333333333333333333333333&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-1&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 1,
+      &quot;variant&quot;: {
+        &quot;system&quot;: &quot;Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.&quot;
+      },
+      &quot;id&quot;: &quot;session-demo-t1-gd-1&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-gd-1&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 2,
+      &quot;modelCalls&quot;: 2,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 3,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 980,
+        &quot;cacheReadTokens&quot;: 420,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 270,
+        &quot;reasoningTokens&quot;: 120
+      },
+      &quot;durationMs&quot;: 2210,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b222222222222222222222222222222222222222&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-2&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 2,
+      &quot;variant&quot;: {
+        &quot;system&quot;: &quot;Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.&quot;
+      },
+      &quot;id&quot;: &quot;session-demo-t1-gd-2&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-gd-2&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 2,
+      &quot;modelCalls&quot;: 2,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 3,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 995,
+        &quot;cacheReadTokens&quot;: 420,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 285,
+        &quot;reasoningTokens&quot;: 115
+      },
+      &quot;durationMs&quot;: 2290,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b222222222222222222222222222222222222222&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;guided-diff-3&quot;,
+      &quot;group&quot;: &quot;guided-diff&quot;,
+      &quot;repeat&quot;: 3,
+      &quot;variant&quot;: {
+        &quot;system&quot;: &quot;Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal.&quot;
+      },
+      &quot;id&quot;: &quot;session-demo-t1-gd-3&quot;,
+      &quot;parent&quot;: &quot;session-demo-task1-parent&quot;,
+      &quot;cwd&quot;: &quot;/workspace/demo/.dsh/replay-branches/t1-gd-3&quot;,
+      &quot;store&quot;: &quot;/workspace/demo/.dsh/replay-stores/task1-synthetic&quot;,
+      &quot;at&quot;: 5,
+      &quot;boundary&quot;: &quot;step/end&quot;,
+      &quot;turn&quot;: 1,
+      &quot;step&quot;: 1,
+      &quot;inherited&quot;: 6,
+      &quot;snapshot&quot;: {
+        &quot;seq&quot;: 5,
+        &quot;type&quot;: &quot;step/end&quot;,
+        &quot;turn&quot;: 1,
+        &quot;step&quot;: 1,
+        &quot;commit&quot;: &quot;1111111111111111111111111111111111111111&quot;,
+        &quot;tree&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+        &quot;untracked&quot;: 0,
+        &quot;ignored&quot;: 1,
+        &quot;scope&quot;: &quot;worktree-non-ignored&quot;
+      },
+      &quot;notRestored&quot;: [
+        &quot;gitignored_files&quot;,
+        &quot;env_vars&quot;,
+        &quot;external_side_effects&quot;
+      ],
+      &quot;mode&quot;: &quot;branch&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;reason&quot;: &quot;completed&quot;,
+      &quot;replay&quot;: &quot;after_step&quot;,
+      &quot;maxSteps&quot;: 6,
+      &quot;steps&quot;: 2,
+      &quot;modelCalls&quot;: 2,
+      &quot;attemptsWithoutMessage&quot;: 0,
+      &quot;toolCalls&quot;: 3,
+      &quot;toolErrors&quot;: 0,
+      &quot;usage&quot;: {
+        &quot;inputTokens&quot;: 970,
+        &quot;cacheReadTokens&quot;: 420,
+        &quot;cacheWriteTokens&quot;: 0,
+        &quot;outputTokens&quot;: 265,
+        &quot;reasoningTokens&quot;: 110
+      },
+      &quot;durationMs&quot;: 2200,
+      &quot;model&quot;: {
+        &quot;provider&quot;: &quot;deepseek-account&quot;,
+        &quot;model&quot;: &quot;deepseek-flash&quot;
+      },
+      &quot;finalText&quot;: &quot;Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.&quot;,
+      &quot;validity&quot;: &quot;conditional_new_turn&quot;,
+      &quot;scope&quot;: &quot;root_agent&quot;,
+      &quot;workspaceDiff&quot;: {
+        &quot;hasChanges&quot;: true,
+        &quot;changedFiles&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;addedFiles&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;deletedFiles&quot;: [],
+        &quot;stat&quot;: &quot; src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)&quot;,
+        &quot;patch&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + name\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;patchTruncated&quot;: false,
+        &quot;tree&quot;: &quot;b222222222222222222222222222222222222222&quot;
+      }
+    }
+  ],
+  &quot;comparison&quot;: {
+    &quot;baseline&quot;: &quot;baseline-1&quot;,
+    &quot;deltas&quot;: [
+      {
+        &quot;name&quot;: &quot;baseline-2&quot;,
+        &quot;sameStatus&quot;: true,
+        &quot;sameFinalText&quot;: false,
+        &quot;sameWorkspace&quot;: false,
+        &quot;stepsDelta&quot;: 0,
+        &quot;modelCallsDelta&quot;: 0,
+        &quot;toolCallsDelta&quot;: 1,
+        &quot;toolErrorsDelta&quot;: 0,
+        &quot;durationMsDelta&quot;: 230,
+        &quot;usageDelta&quot;: {
+          &quot;inputTokens&quot;: 70,
+          &quot;cacheReadTokens&quot;: 30,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 50,
+          &quot;reasoningTokens&quot;: 30
+        },
+        &quot;changedFilesOnlyInBaseline&quot;: [],
+        &quot;changedFilesOnlyInVariant&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;changedFilesInBoth&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;filesDifferent&quot;: [
+          &quot;src/greet.js&quot;,
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;crossDiff&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\n&quot;,
+        &quot;crossDiffTruncated&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;baseline-3&quot;,
+        &quot;sameStatus&quot;: true,
+        &quot;sameFinalText&quot;: false,
+        &quot;sameWorkspace&quot;: false,
+        &quot;stepsDelta&quot;: 1,
+        &quot;modelCallsDelta&quot;: 1,
+        &quot;toolCallsDelta&quot;: 2,
+        &quot;toolErrorsDelta&quot;: 0,
+        &quot;durationMsDelta&quot;: 440,
+        &quot;usageDelta&quot;: {
+          &quot;inputTokens&quot;: 170,
+          &quot;cacheReadTokens&quot;: 60,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: 80,
+          &quot;reasoningTokens&quot;: 50
+        },
+        &quot;changedFilesOnlyInBaseline&quot;: [],
+        &quot;changedFilesOnlyInVariant&quot;: [],
+        &quot;changedFilesInBoth&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;filesDifferent&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;crossDiff&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n+  return &#39;Hello, &#39; + (name ?? &#39;world&#39;)\n }\n&quot;,
+        &quot;crossDiffTruncated&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;guided-diff-1&quot;,
+        &quot;sameStatus&quot;: true,
+        &quot;sameFinalText&quot;: false,
+        &quot;sameWorkspace&quot;: false,
+        &quot;stepsDelta&quot;: -2,
+        &quot;modelCallsDelta&quot;: -2,
+        &quot;toolCallsDelta&quot;: -2,
+        &quot;toolErrorsDelta&quot;: 0,
+        &quot;durationMsDelta&quot;: -1040,
+        &quot;usageDelta&quot;: {
+          &quot;inputTokens&quot;: -260,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -190,
+          &quot;reasoningTokens&quot;: -90
+        },
+        &quot;changedFilesOnlyInBaseline&quot;: [],
+        &quot;changedFilesOnlyInVariant&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;changedFilesInBoth&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;filesDifferent&quot;: [
+          &quot;src/greet.js&quot;,
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;crossDiff&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;crossDiffTruncated&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;guided-diff-2&quot;,
+        &quot;sameStatus&quot;: true,
+        &quot;sameFinalText&quot;: false,
+        &quot;sameWorkspace&quot;: false,
+        &quot;stepsDelta&quot;: -2,
+        &quot;modelCallsDelta&quot;: -2,
+        &quot;toolCallsDelta&quot;: -2,
+        &quot;toolErrorsDelta&quot;: 0,
+        &quot;durationMsDelta&quot;: -960,
+        &quot;usageDelta&quot;: {
+          &quot;inputTokens&quot;: -245,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -175,
+          &quot;reasoningTokens&quot;: -95
+        },
+        &quot;changedFilesOnlyInBaseline&quot;: [],
+        &quot;changedFilesOnlyInVariant&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;changedFilesInBoth&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;filesDifferent&quot;: [
+          &quot;src/greet.js&quot;,
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;crossDiff&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;crossDiffTruncated&quot;: false
+      },
+      {
+        &quot;name&quot;: &quot;guided-diff-3&quot;,
+        &quot;sameStatus&quot;: true,
+        &quot;sameFinalText&quot;: false,
+        &quot;sameWorkspace&quot;: false,
+        &quot;stepsDelta&quot;: -2,
+        &quot;modelCallsDelta&quot;: -2,
+        &quot;toolCallsDelta&quot;: -2,
+        &quot;toolErrorsDelta&quot;: 0,
+        &quot;durationMsDelta&quot;: -1050,
+        &quot;usageDelta&quot;: {
+          &quot;inputTokens&quot;: -270,
+          &quot;cacheReadTokens&quot;: 0,
+          &quot;cacheWriteTokens&quot;: 0,
+          &quot;outputTokens&quot;: -195,
+          &quot;reasoningTokens&quot;: -100
+        },
+        &quot;changedFilesOnlyInBaseline&quot;: [],
+        &quot;changedFilesOnlyInVariant&quot;: [
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;changedFilesInBoth&quot;: [
+          &quot;src/greet.js&quot;
+        ],
+        &quot;filesDifferent&quot;: [
+          &quot;src/greet.js&quot;,
+          &quot;test/greet.test.js&quot;
+        ],
+        &quot;crossDiff&quot;: &quot;diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return &#39;Hello, &#39; + (name || &#39;world&#39;)\n+  return &#39;Hello, &#39; + (String(name ?? &#39;&#39;).trim() || &#39;world&#39;)\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from &#39;node:assert/strict&#39;\n+import { greet } from &#39;../src/greet.js&#39;\n+assert.equal(greet(null), &#39;Hello, world&#39;)\n+assert.equal(greet(&#39;   &#39;), &#39;Hello, world&#39;)\n&quot;,
+        &quot;crossDiffTruncated&quot;: false
+      }
+    ],
+    &quot;stability&quot;: [
+      {
+        &quot;group&quot;: &quot;baseline&quot;,
+        &quot;runs&quot;: 3,
+        &quot;allSameStatus&quot;: true,
+        &quot;allSameFinalText&quot;: false,
+        &quot;allSameWorkspace&quot;: false
+      },
+      {
+        &quot;group&quot;: &quot;guided-diff&quot;,
+        &quot;runs&quot;: 3,
+        &quot;allSameStatus&quot;: true,
+        &quot;allSameFinalText&quot;: true,
+        &quot;allSameWorkspace&quot;: true
+      }
+    ]
+  }
+}</pre></div>
+</details>
+</main>
+<script type="application/json" id="dsh-reader-data">{"kind":"compare","raw":{"schemaVersion":1,"producer":"dsh-agent-rsi/replay","engineVersion":"0.1.5","action":"compare","parent":"session-demo-task1-parent","at":5,"boundary":"step/end","turn":1,"step":1,"store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","repeats":3,"notRestored":["gitignored_files","env_vars","external_side_effects"],"startedAt":"2026-12-20T09:00:00.000Z","finishedAt":"2026-12-20T09:00:18.400Z","timing":{"forkMs":640,"runMs":17120,"diffMs":640,"totalMs":18400},"arms":[{"name":"baseline-1","group":"baseline","repeat":1,"variant":null,"id":"session-demo-t1-base-1","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-base-1","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":4,"modelCalls":4,"attemptsWithoutMessage":0,"toolCalls":5,"toolErrors":0,"usage":{"inputTokens":1240,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":460,"reasoningTokens":210},"durationMs":3250,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Updated src/greet.js to fall back to 'world' when name is falsy.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":[],"deletedFiles":[],"stat":" src/greet.js | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..2222221 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (name || 'world')\n }\n","patchTruncated":false,"tree":"b111111111111111111111111111111111111111"}},{"name":"baseline-2","group":"baseline","repeat":2,"variant":null,"id":"session-demo-t1-base-2","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-base-2","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":4,"modelCalls":4,"attemptsWithoutMessage":0,"toolCalls":6,"toolErrors":0,"usage":{"inputTokens":1310,"cacheReadTokens":450,"cacheWriteTokens":0,"outputTokens":510,"reasoningTokens":240},"durationMs":3480,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Trimmed whitespace-only names in src/greet.js and added test/greet.test.js.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"stat":" src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","patchTruncated":false,"tree":"b222222222222222222222222222222222222222"}},{"name":"baseline-3","group":"baseline","repeat":3,"variant":null,"id":"session-demo-t1-base-3","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-base-3","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":5,"modelCalls":5,"attemptsWithoutMessage":0,"toolCalls":7,"toolErrors":0,"usage":{"inputTokens":1410,"cacheReadTokens":480,"cacheWriteTokens":0,"outputTokens":540,"reasoningTokens":260},"durationMs":3690,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Handled null and undefined names in src/greet.js.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":[],"deletedFiles":[],"stat":" src/greet.js | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..2222223 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (name ?? 'world')\n }\n","patchTruncated":false,"tree":"b333333333333333333333333333333333333333"}},{"name":"guided-diff-1","group":"guided-diff","repeat":1,"variant":{"system":"Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal."},"id":"session-demo-t1-gd-1","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-gd-1","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":2,"modelCalls":2,"attemptsWithoutMessage":0,"toolCalls":3,"toolErrors":0,"usage":{"inputTokens":980,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":270,"reasoningTokens":120},"durationMs":2210,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"stat":" src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","patchTruncated":false,"tree":"b222222222222222222222222222222222222222"}},{"name":"guided-diff-2","group":"guided-diff","repeat":2,"variant":{"system":"Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal."},"id":"session-demo-t1-gd-2","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-gd-2","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":2,"modelCalls":2,"attemptsWithoutMessage":0,"toolCalls":3,"toolErrors":0,"usage":{"inputTokens":995,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":285,"reasoningTokens":115},"durationMs":2290,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"stat":" src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","patchTruncated":false,"tree":"b222222222222222222222222222222222222222"}},{"name":"guided-diff-3","group":"guided-diff","repeat":3,"variant":{"system":"Check edge cases (nullish, empty, whitespace) and add a minimal focused unit test in test/ before finishing. Keep tool calls minimal."},"id":"session-demo-t1-gd-3","parent":"session-demo-task1-parent","cwd":"/workspace/demo/.dsh/replay-branches/t1-gd-3","store":"/workspace/demo/.dsh/replay-stores/task1-synthetic","at":5,"boundary":"step/end","turn":1,"step":1,"inherited":6,"snapshot":{"seq":5,"type":"step/end","turn":1,"step":1,"commit":"1111111111111111111111111111111111111111","tree":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","untracked":0,"ignored":1,"scope":"worktree-non-ignored"},"notRestored":["gitignored_files","env_vars","external_side_effects"],"mode":"branch","status":"completed","reason":"completed","replay":"after_step","maxSteps":6,"steps":2,"modelCalls":2,"attemptsWithoutMessage":0,"toolCalls":3,"toolErrors":0,"usage":{"inputTokens":970,"cacheReadTokens":420,"cacheWriteTokens":0,"outputTokens":265,"reasoningTokens":110},"durationMs":2200,"model":{"provider":"deepseek-account","model":"deepseek-flash"},"finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js.","validity":"conditional_new_turn","scope":"root_agent","workspaceDiff":{"hasChanges":true,"changedFiles":["src/greet.js"],"addedFiles":["test/greet.test.js"],"deletedFiles":[],"stat":" src/greet.js       | 2 +-\n test/greet.test.js | 4 ++++\n 2 files changed, 5 insertions(+), 1 deletion(-)","patch":"diff --git a/src/greet.js b/src/greet.js\nindex 1111111..3333332 100644\n--- a/src/greet.js\n+++ b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + name\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\nindex 0000000..4444442\n--- /dev/null\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","patchTruncated":false,"tree":"b222222222222222222222222222222222222222"}}],"comparison":{"baseline":"baseline-1","deltas":[{"name":"baseline-2","sameStatus":true,"sameFinalText":false,"sameWorkspace":false,"stepsDelta":0,"modelCallsDelta":0,"toolCallsDelta":1,"toolErrorsDelta":0,"durationMsDelta":230,"usageDelta":{"inputTokens":70,"cacheReadTokens":30,"cacheWriteTokens":0,"outputTokens":50,"reasoningTokens":30},"changedFilesOnlyInBaseline":[],"changedFilesOnlyInVariant":["test/greet.test.js"],"changedFilesInBoth":["src/greet.js"],"filesDifferent":["src/greet.js","test/greet.test.js"],"crossDiff":"diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + (name || 'world')\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\n","crossDiffTruncated":false},{"name":"baseline-3","sameStatus":true,"sameFinalText":false,"sameWorkspace":false,"stepsDelta":1,"modelCallsDelta":1,"toolCallsDelta":2,"toolErrorsDelta":0,"durationMsDelta":440,"usageDelta":{"inputTokens":170,"cacheReadTokens":60,"cacheWriteTokens":0,"outputTokens":80,"reasoningTokens":50},"changedFilesOnlyInBaseline":[],"changedFilesOnlyInVariant":[],"changedFilesInBoth":["src/greet.js"],"filesDifferent":["src/greet.js"],"crossDiff":"diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + (name || 'world')\n+  return 'Hello, ' + (name ?? 'world')\n }\n","crossDiffTruncated":false},{"name":"guided-diff-1","sameStatus":true,"sameFinalText":false,"sameWorkspace":false,"stepsDelta":-2,"modelCallsDelta":-2,"toolCallsDelta":-2,"toolErrorsDelta":0,"durationMsDelta":-1040,"usageDelta":{"inputTokens":-260,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-190,"reasoningTokens":-90},"changedFilesOnlyInBaseline":[],"changedFilesOnlyInVariant":["test/greet.test.js"],"changedFilesInBoth":["src/greet.js"],"filesDifferent":["src/greet.js","test/greet.test.js"],"crossDiff":"diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + (name || 'world')\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","crossDiffTruncated":false},{"name":"guided-diff-2","sameStatus":true,"sameFinalText":false,"sameWorkspace":false,"stepsDelta":-2,"modelCallsDelta":-2,"toolCallsDelta":-2,"toolErrorsDelta":0,"durationMsDelta":-960,"usageDelta":{"inputTokens":-245,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-175,"reasoningTokens":-95},"changedFilesOnlyInBaseline":[],"changedFilesOnlyInVariant":["test/greet.test.js"],"changedFilesInBoth":["src/greet.js"],"filesDifferent":["src/greet.js","test/greet.test.js"],"crossDiff":"diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + (name || 'world')\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","crossDiffTruncated":false},{"name":"guided-diff-3","sameStatus":true,"sameFinalText":false,"sameWorkspace":false,"stepsDelta":-2,"modelCallsDelta":-2,"toolCallsDelta":-2,"toolErrorsDelta":0,"durationMsDelta":-1050,"usageDelta":{"inputTokens":-270,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":-195,"reasoningTokens":-100},"changedFilesOnlyInBaseline":[],"changedFilesOnlyInVariant":["test/greet.test.js"],"changedFilesInBoth":["src/greet.js"],"filesDifferent":["src/greet.js","test/greet.test.js"],"crossDiff":"diff --git a/src/greet.js b/src/greet.js\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return 'Hello, ' + (name || 'world')\n+  return 'Hello, ' + (String(name ?? '').trim() || 'world')\n }\ndiff --git a/test/greet.test.js b/test/greet.test.js\nnew file mode 100644\n+++ b/test/greet.test.js\n@@ -0,0 +1,4 @@\n+import assert from 'node:assert/strict'\n+import { greet } from '../src/greet.js'\n+assert.equal(greet(null), 'Hello, world')\n+assert.equal(greet('   '), 'Hello, world')\n","crossDiffTruncated":false}],"stability":[{"group":"baseline","runs":3,"allSameStatus":true,"allSameFinalText":false,"allSameWorkspace":false},{"group":"guided-diff","runs":3,"allSameStatus":true,"allSameFinalText":true,"allSameWorkspace":true}]}},"baselineName":"baseline-1","arms":[{"name":"baseline-1","finalText":"Updated src/greet.js to fall back to 'world' when name is falsy."},{"name":"baseline-2","finalText":"Trimmed whitespace-only names in src/greet.js and added test/greet.test.js."},{"name":"baseline-3","finalText":"Handled null and undefined names in src/greet.js."},{"name":"guided-diff-1","finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js."},{"name":"guided-diff-2","finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js."},{"name":"guided-diff-3","finalText":"Done: trimmed nullish/whitespace names in src/greet.js and added test/greet.test.js."}],"deltas":[{"name":"baseline-2","sameFinalText":false},{"name":"baseline-3","sameFinalText":false},{"name":"guided-diff-1","sameFinalText":false},{"name":"guided-diff-2","sameFinalText":false},{"name":"guided-diff-3","sameFinalText":false}]}</script>
+<script>
+(function () {
+  var dataEl = document.getElementById('dsh-reader-data');
+  if (!dataEl) return;
+  var payload;
+  try { payload = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
+
+  var root = document.documentElement;
+  function copyText(text, btn) {
+    var orig = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(function () { btn.textContent = orig; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok);
+    } catch (e) {
+      cb(false);
+    }
+  }
+
+  var themeBtn = document.getElementById('toggle-theme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme');
+      if (!cur) {
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        cur = dark ? 'dark' : 'light';
+      }
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy-text], [data-copy-bash], [data-copy-ps]') : null;
+    if (btn) {
+      ev.preventDefault();
+      var shellSel = document.getElementById('cmd-shell');
+      var shellMode = shellSel ? shellSel.value : 'bash';
+      var text = '';
+      if (shellMode === 'ps' && btn.hasAttribute('data-copy-ps')) {
+        text = btn.getAttribute('data-copy-ps') || '';
+      } else if (btn.hasAttribute('data-copy-bash')) {
+        text = btn.getAttribute('data-copy-bash') || '';
+      } else {
+        text = btn.getAttribute('data-copy-text') || '';
+      }
+      copyText(text, btn);
+    }
+  });
+
+  var copyRawBtn = document.getElementById('copy-raw-json');
+  if (copyRawBtn) {
+    copyRawBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      copyText(JSON.stringify(payload.raw, null, 2), copyRawBtn);
+    });
+  }
+
+  // Compare view interactive controls.
+  if (payload.kind === 'compare') {
+    var arms = payload.arms || [];
+    var leftSel = document.getElementById('cmp-left-select');
+    var rightSel = document.getElementById('cmp-right-select');
+    var modePlain = document.getElementById('cmp-mode-plain');
+    var modeDiff = document.getElementById('cmp-mode-diff');
+    var textContainer = document.getElementById('cmp-text-container');
+    var sameBadge = document.getElementById('cmp-same-badge');
+    var textMode = 'plain';
+
+    function makeEl(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    function splitLines(s) {
+      return s ? String(s).replace(/\r\n/g, '\n').split('\n') : [];
+    }
+
+    function computeDiff(aText, bText) {
+      var a = splitLines(aText);
+      var b = splitLines(bText);
+      if (a.length * b.length > 250000) {
+        var rows = [];
+        var max = Math.max(a.length, b.length);
+        for (var k = 0; k < max; k++) {
+          var ha = k < a.length, hb = k < b.length;
+          if (ha && hb && a[k] === b[k]) rows.push({ kind: 'ctx', ll: k + 1, rl: k + 1, lt: a[k], rt: b[k] });
+          else rows.push({ kind: ha && hb ? 'chg' : ha ? 'del' : 'add', ll: ha ? k + 1 : '', rl: hb ? k + 1 : '', lt: ha ? a[k] : '', rt: hb ? b[k] : '' });
+        }
+        return { truncated: true, rows: rows };
+      }
+      var m = a.length, n = b.length, cols = n + 1;
+      var dp = new Uint32Array((m + 1) * cols);
+      for (var i = m - 1; i >= 0; i--) {
+        for (var j = n - 1; j >= 0; j--) {
+          if (a[i] === b[j]) dp[i * cols + j] = dp[(i + 1) * cols + j + 1] + 1;
+          else dp[i * cols + j] = dp[(i + 1) * cols + j] >= dp[i * cols + j + 1] ? dp[(i + 1) * cols + j] : dp[i * cols + j + 1];
+        }
+      }
+      var out = [];
+      var x = 0, y = 0;
+      while (x < m && y < n) {
+        if (a[x] === b[y]) { out.push({ kind: 'ctx', ll: x + 1, rl: y + 1, lt: a[x], rt: b[y] }); x++; y++; }
+        else if (dp[(x + 1) * cols + y] >= dp[x * cols + y + 1]) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+        else { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      }
+      while (x < m) { out.push({ kind: 'del', ll: x + 1, rl: '', lt: a[x], rt: '' }); x++; }
+      while (y < n) { out.push({ kind: 'add', ll: '', rl: y + 1, lt: '', rt: b[y] }); y++; }
+      return { truncated: false, rows: out };
+    }
+
+    function renderTextCompare() {
+      if (!leftSel || !rightSel || !textContainer) return;
+      var lArm = arms[Number(leftSel.value)] || arms[0];
+      var rArm = arms[Number(rightSel.value)] || arms[1] || arms[0];
+      if (!lArm || !rArm) return;
+      var same = (lArm.finalText || '') === (rArm.finalText || '');
+      if (sameBadge) {
+        sameBadge.textContent = same ? 'sameFinalText: yes' : 'sameFinalText: no';
+        sameBadge.className = 'badge ' + (same ? 'ok' : 'warn');
+      }
+      textContainer.textContent = '';
+      if (textMode === 'plain') {
+        var grid = makeEl('div', 'split-grid');
+        var lc = makeEl('div');
+        lc.appendChild(makeEl('div', 'muted', lArm.name));
+        lc.appendChild(makeEl('pre', 'pre-box', lArm.finalText || '(empty)'));
+        var rc = makeEl('div');
+        rc.appendChild(makeEl('div', 'muted', rArm.name));
+        rc.appendChild(makeEl('pre', 'pre-box', rArm.finalText || '(empty)'));
+        grid.appendChild(lc);
+        grid.appendChild(rc);
+        textContainer.appendChild(grid);
+      } else {
+        var res = computeDiff(lArm.finalText || '', rArm.finalText || '');
+        if (res.truncated) {
+          textContainer.appendChild(makeEl('div', 'banner warn', 'Text too large for full LCS diff; showing line-index alignment.'));
+        }
+        var box = makeEl('div', 'line-diff-grid');
+        for (var r = 0; r < res.rows.length; r++) {
+          var row = res.rows[r];
+          var el = makeEl('div', 'line-diff-row');
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.ll));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'del' ? 'del' : row.kind === 'chg' ? 'chg-l' : ''), row.lt));
+          el.appendChild(makeEl('div', 'line-diff-cell ln', row.rl));
+          el.appendChild(makeEl('div', 'line-diff-cell ' + (row.kind === 'add' ? 'add' : row.kind === 'chg' ? 'chg-r' : ''), row.rt));
+          box.appendChild(el);
+        }
+        if (!res.rows.length) box.appendChild(makeEl('div', 'card-body muted', '(both empty)'));
+        textContainer.appendChild(box);
+      }
+    }
+
+    if (leftSel) leftSel.addEventListener('change', renderTextCompare);
+    if (rightSel) rightSel.addEventListener('change', renderTextCompare);
+    if (modePlain && modeDiff) {
+      modePlain.addEventListener('click', function () {
+        textMode = 'plain';
+        modePlain.classList.add('active');
+        modeDiff.classList.remove('active');
+        renderTextCompare();
+      });
+      modeDiff.addEventListener('click', function () {
+        textMode = 'diff';
+        modeDiff.classList.add('active');
+        modePlain.classList.remove('active');
+        renderTextCompare();
+      });
+    }
+    renderTextCompare();
+
+    // Diff tabs
+    var tabButtons = Array.prototype.slice.call(document.querySelectorAll('[data-diff-tab]'));
+    var tabPanels = Array.prototype.slice.call(document.querySelectorAll('[data-diff-panel]'));
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-diff-tab');
+        tabButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        tabPanels.forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-diff-panel') !== target); });
+      });
+    });
+  }
+
+  // Inspect / replay timeline filters.
+  if (payload.kind === 'inspect' || payload.kind === 'replay') {
+    var fSnap = document.getElementById('flt-snap');
+    var fTool = document.getElementById('flt-tool');
+    var fErr = document.getElementById('flt-err');
+    var fSearch = document.getElementById('flt-search');
+    var btnExpand = document.getElementById('btn-expand-all');
+    var btnCollapse = document.getElementById('btn-collapse-all');
+    var fStatus = document.getElementById('flt-status');
+
+    function applyFilters() {
+      var onlySnap = fSnap && fSnap.checked;
+      var onlyTool = fTool && fTool.checked;
+      var onlyErr = fErr && fErr.checked;
+      var q = fSearch ? fSearch.value.trim().toLowerCase() : '';
+      var visible = 0;
+      var total = 0;
+      document.querySelectorAll('.event-row').forEach(function (row) {
+        total++;
+        var isSnap = row.getAttribute('data-snap') === '1';
+        var isTool = row.getAttribute('data-tool') === '1';
+        var isErr = row.getAttribute('data-err') === '1';
+        var hay = (row.getAttribute('data-search') || '').toLowerCase();
+        var show = (!onlySnap || isSnap) && (!onlyTool || isTool) && (!onlyErr || isErr) && (!q || hay.indexOf(q) !== -1);
+        row.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      document.querySelectorAll('.step-block').forEach(function (step) {
+        var hasVisible = step.querySelector('.event-row:not(.hidden)') !== null;
+        step.classList.toggle('hidden', !hasVisible);
+      });
+      document.querySelectorAll('.turn-block').forEach(function (turn) {
+        var hasVisible = turn.querySelector('.step-block:not(.hidden)') !== null;
+        turn.classList.toggle('hidden', !hasVisible);
+      });
+      if (fStatus) fStatus.textContent = 'Showing ' + visible + ' / ' + total + ' events';
+    }
+
+    [fSnap, fTool, fErr].forEach(function (el) { if (el) el.addEventListener('change', applyFilters); });
+    if (fSearch) fSearch.addEventListener('input', applyFilters);
+    if (btnExpand) {
+      btnExpand.addEventListener('click', function () {
+        document.querySelectorAll('.turn-block, .step-block, .event-text').forEach(function (d) { d.open = true; });
+      });
+    }
+    if (btnCollapse) {
+      btnCollapse.addEventListener('click', function () {
+        document.querySelectorAll('.event-text').forEach(function (d) { d.open = false; });
+      });
+    }
+    applyFilters();
+  }
+})();
+</script>
+</body>
+</html>

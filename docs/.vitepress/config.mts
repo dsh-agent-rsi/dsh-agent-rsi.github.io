@@ -1,0 +1,172 @@
+import { defineConfig } from 'vitepress'
+
+export default defineConfig({
+  title: 'DSH Agent RSI',
+  description: 'Measurable Harness Recursive Self-Improvement toolkit: Replay, Eval, and Reader.',
+  base: '/docs/',
+  cleanUrls: false,
+  lastUpdated: true,
+  ignoreDeadLinks: false,
+
+  head: [
+    ['meta', { name: 'theme-color', content: '#4D6BFE' }]
+  ],
+
+  themeConfig: {
+    siteTitle: 'DSH Agent RSI',
+    search: {
+      provider: 'local',
+      options: {
+        locales: {
+          'zh-CN': {
+            translations: {
+              button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+              modal: {
+                noResultsText: '未找到相关结果',
+                resetButtonTitle: '清除查询条件',
+                footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+              }
+            }
+          }
+        }
+      }
+    },
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/dsh-agent-rsi' }
+    ],
+    editLink: {
+      pattern: 'https://github.com/dsh-agent-rsi/docs/edit/main/docs/:path',
+      text: 'Edit this page on GitHub'
+    }
+  },
+
+  locales: {
+    root: {
+      label: 'English',
+      lang: 'en-US',
+      themeConfig: {
+        nav: [
+          { text: 'Guide', link: '/getting-started/first-rsi-experiment' },
+          { text: 'Concepts', link: '/concepts/core-concepts' },
+          { text: 'Components', link: '/components/replay' },
+          { text: 'For Agents', link: '/agent-integration/overview' },
+          { text: 'Reference', link: '/reference/cli-and-protocol' }
+        ],
+        sidebar: [
+          {
+            text: 'Introduction',
+            items: [
+              { text: 'What is DSH Agent RSI?', link: '/introduction/what-is-dsh-agent-rsi' },
+              { text: 'Architecture & Philosophy', link: '/introduction/architecture' }
+            ]
+          },
+          {
+            text: 'Getting Started',
+            items: [
+              { text: 'Installation', link: '/getting-started/installation' },
+              { text: 'Quick Start', link: '/getting-started/quick-start' },
+              { text: 'Your First RSI Experiment', link: '/getting-started/first-rsi-experiment' }
+            ]
+          },
+          {
+            text: 'Core Concepts',
+            items: [
+              { text: 'Core Concepts', link: '/concepts/core-concepts' }
+            ]
+          },
+          {
+            text: 'Components',
+            items: [
+              { text: 'Replay', link: '/components/replay' },
+              { text: 'Eval', link: '/components/eval' },
+              { text: 'Reader', link: '/components/reader' }
+            ]
+          },
+          {
+            text: 'Agent Integration',
+            items: [
+              { text: 'Codex, Claude Code & Custom Agents', link: '/agent-integration/overview' }
+            ]
+          },
+          {
+            text: 'Research & Reference',
+            items: [
+              { text: 'Validity, Limitations & Roadmap', link: '/research/validity-and-limitations' },
+              { text: 'CLI & Protocol Reference', link: '/reference/cli-and-protocol' }
+            ]
+          }
+        ]
+      }
+    },
+
+    'zh-CN': {
+      label: '简体中文',
+      lang: 'zh-CN',
+      title: 'DSH Agent RSI',
+      description: '面向 DeepSeek Harness 的可度量 Harness 递归自改进工具链：Replay、Eval 与 Reader。',
+      themeConfig: {
+        nav: [
+          { text: '快速实验', link: '/zh-CN/getting-started/first-rsi-experiment' },
+          { text: '核心概念', link: '/zh-CN/concepts/core-concepts' },
+          { text: '组件说明', link: '/zh-CN/components/replay' },
+          { text: 'Agent 集成', link: '/zh-CN/agent-integration/overview' },
+          { text: '参考手册', link: '/zh-CN/reference/cli-and-protocol' }
+        ],
+        sidebar: [
+          {
+            text: '简介',
+            items: [
+              { text: '什么是 DSH Agent RSI？', link: '/zh-CN/introduction/what-is-dsh-agent-rsi' },
+              { text: '架构与设计理念', link: '/zh-CN/introduction/architecture' }
+            ]
+          },
+          {
+            text: '快速上手',
+            items: [
+              { text: '安装指南', link: '/zh-CN/getting-started/installation' },
+              { text: '快速开始', link: '/zh-CN/getting-started/quick-start' },
+              { text: '第一次 RSI 实验教程', link: '/zh-CN/getting-started/first-rsi-experiment' }
+            ]
+          },
+          {
+            text: '核心概念',
+            items: [
+              { text: '核心概念', link: '/zh-CN/concepts/core-concepts' }
+            ]
+          },
+          {
+            text: '组件说明',
+            items: [
+              { text: 'Replay', link: '/zh-CN/components/replay' },
+              { text: 'Eval', link: '/zh-CN/components/eval' },
+              { text: 'Reader', link: '/zh-CN/components/reader' }
+            ]
+          },
+          {
+            text: 'Agent 集成',
+            items: [
+              { text: 'Codex、Claude Code 与自定义 Agent', link: '/zh-CN/agent-integration/overview' }
+            ]
+          },
+          {
+            text: '研究与参考',
+            items: [
+              { text: '可信度、已知限制与路线图', link: '/zh-CN/research/validity-and-limitations' },
+              { text: 'CLI 与协议参考', link: '/zh-CN/reference/cli-and-protocol' }
+            ]
+          }
+        ],
+        editLink: {
+          pattern: 'https://github.com/dsh-agent-rsi/docs/edit/main/docs/:path',
+          text: '在 GitHub 上编辑此页'
+        },
+        outline: { label: '本页目录' },
+        docFooter: { prev: '上一页', next: '下一页' },
+        lastUpdated: { text: '最后更新' },
+        returnToTopLabel: '回到顶部',
+        sidebarMenuLabel: '菜单',
+        darkModeSwitchLabel: '外观'
+      }
+    }
+  }
+})

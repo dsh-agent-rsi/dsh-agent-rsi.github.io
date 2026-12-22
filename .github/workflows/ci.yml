@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install docs dependencies
+        run: npm ci
+
+      - name: Build VitePress site
+        run: npm run docs:build
+
+      - name: Verify llms-full.txt is up to date
+        run: git diff --exit-code llms-full.txt docs/public/llms.txt docs/public/llms-full.txt docs/public/skills/harness-rsi/SKILL.md
+
+      - name: Verify built artifacts
+        run: npm run verify:links
+
+      - name: Run offline RSI demo
+        working-directory: examples/offline-rsi-demo
+        env:
+          npm_config_allow_git: all
+        run: |
+          npm install
+          npm run demo

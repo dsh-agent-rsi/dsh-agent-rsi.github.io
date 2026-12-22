@@ -1,0 +1,46 @@
+version: 1
+task: offline-rsi-demo
+description: Deterministic offline evaluation spec for the two-task DSH Agent RSI demo.
+score_from: patch-check
+
+evaluators:
+  - id: completed-status
+    type: metric
+    field: status
+    equals: completed
+    required: true
+    description: Branch must finish normally instead of hitting step_limit or incomplete.
+
+  - id: no-tool-errors
+    type: metric
+    field: toolErrors
+    max: 0
+    required: true
+    description: No tool calls may fail during the branch.
+
+  - id: scope-guard
+    type: diff
+    allowed_paths:
+      - src/**
+      - test/**
+    forbidden_paths:
+      - package.json
+      - .github/**
+    require_changes: true
+    required: true
+    description: Keep edits strictly inside src/ or test/ and actually change at least one file.
+
+  - id: output-token-budget
+    type: metric
+    field: usage.outputTokens
+    max: 1200
+    required: false
+    description: Advisory budget on outputTokens (reasoningTokens is tracked separately).
+
+  - id: patch-check
+    type: external
+    scope: single
+    command: ["node", "judges/check-patch.mjs"]
+    min_score: 1
+    required: true
+    description: Deterministic offline judge checking each task's expected patch invariants.

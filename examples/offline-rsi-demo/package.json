@@ -1,0 +1,18 @@
+{
+  "name": "offline-rsi-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-contained, zero-API-key offline RSI experiment demo for dsh-agent-rsi.",
+  "dependencies": {
+    "@dsh-agent-rsi/eval": "0.1.0",
+    "@dsh-agent-rsi/reader": "git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95"
+  },
+  "scripts": {
+    "validate": "dsh-eval validate --spec evaluation.yaml",
+    "demo": "node run-demo.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

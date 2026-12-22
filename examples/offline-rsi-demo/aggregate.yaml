@@ -1,0 +1,34 @@
+version: 1
+baseline: baseline
+task_pass_rule: majority
+
+mcnemar:
+  alpha: 0.05
+  required: false
+
+noise_gates:
+  - id: quality-gain
+    metric: passRate
+    direction: higher
+    estimator: mad
+    multiplier: 2
+    min_delta: 0.2
+    min_repeats: 3
+    required: true
+
+  - id: token-reduction
+    metric: resources.usage.outputTokens
+    direction: lower
+    estimator: mad
+    multiplier: 2
+    min_delta: 50
+    min_repeats: 3
+    required: false
+
+reliability_gates:
+  - id: stability
+    min_pass_rate: 0.8
+    min_wilson_low: 0.4
+    require_no_flaky: true
+    min_repeats: 3
+    required: true

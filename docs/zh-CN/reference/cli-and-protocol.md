@@ -1,0 +1,59 @@
+# CLI 与协议参考
+
+精确的机器接口规范请始终以各仓库内的 `PROTOCOL.md` / `PROTOCOL.zh-CN.md` 为唯一权威来源。
+
+## 权威规范入口
+
+| 组件 | 版本 / 来源 | CLI 命令 | 协议文档 |
+| --- | --- | --- | --- |
+| `@dsh-agent-rsi/replay` | `0.1.5` (npm) | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/eval` | `0.1.0` (npm) | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` *（待发 npm）* | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+
+## 兼容性矩阵
+
+| 项目 | Replay `0.1.5` | Eval `0.1.0` | Reader (`18bce68`) |
+| --- | --- | --- | --- |
+| Node.js | `>= 22` | `>= 22` | `>= 22` |
+| Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 |
+| DeepSeek Harness (`dsh`) | 在线运行需 `0.3.x`（`0.3.0-rc.4`） | 不需要 | 可选（Web/Desktop 插件） |
+| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |
+| 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 |
+| JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval |
+
+## CLI 速查
+
+```bash
+# Replay
+dsh-replay record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
+dsh-replay recorder --out PATCH.yml [--store DIR] [--account]
+dsh-replay inspect --id ID [--event N] [--store DIR] [--text]
+dsh-replay replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
+dsh-replay fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
+dsh-replay run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] \
+  [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
+dsh-replay compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N] \
+  (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
+dsh-replay --json
+
+# Eval
+dsh-eval validate --spec <FILE>
+dsh-eval evaluate --result (<FILE> | -) --spec <FILE>
+dsh-eval compare --result (<FILE> | -) --spec <FILE>
+dsh-eval aggregate --result (<FILE> | -) [--config <FILE>]
+dsh-eval --json
+
+# Reader
+dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]
+```
+
+## 常见问题排查
+
+| 现象 | 原因 | 解决方法 |
+| --- | --- | --- |
+| 安装 `reader` 报 `EALLOWGIT` | npm 12+ 默认禁用 Git 依赖拉取 | 添加 `--allow-git=all`（或环境变量 `npm_config_allow_git=all`） |
+| `fork` / `run` / `compare` 报 `Missing snapshot` | 所选事件无 `hasSnapshot: true`，或 `--store` / `$DSH_HOME` 不一致 | 使用同一 `$DSH_HOME` 执行 `dsh-replay inspect --id "$ID"` 选择有效快照 |
+| `aggregate` 报重复 `resultId` 或缺少 `task` | 多任务输入未填写唯一 `task`/`taskId`，或不同臂复用了同一 `id` | 为每项任务写入唯一非空 `task` 字符串，并确保每个 arm 的 `id` 唯一 |
+| `mcnemar.underpowered: true` | `alpha = 0.05` 下不一致任务少于 5 个 | 小样本演示的正常提示；扩充配对任务后再判断统计显著性 |
+| `dsh-reader` 拒绝写入 `--out` | 目标文件已存在但未加 `--force`，或与输入文件指向同一文件 | 更换输出路径或添加 `--force`（输入文件永不允许被覆盖） |
+| `metric` 评测器返回 `inconclusive` | 字段缺失或为 `null`（绝不填 `0`） | 确认 replay 结果中该字段路径存在且非空 |

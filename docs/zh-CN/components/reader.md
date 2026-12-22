@@ -1,0 +1,57 @@
+# Reader (`@dsh-agent-rsi/reader`)
+
+[代码仓库](https://github.com/dsh-agent-rsi/reader) · [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md)
+
+`dsh-reader`（别名 `dsh-rsi-reader`）是一个**零运行时依赖、严格只读**的人类审阅器与报告生成器，用于渲染 `dsh-agent-rsi/replay` 与 `dsh-agent-rsi/eval` JSON v1 产物。
+
+::: info 安装提示
+`@dsh-agent-rsi/reader` 暂未发布至 npm，请固定安装已核对的提交：
+`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95`（npm 12+ 请加 `--allow-git=all`）。
+:::
+
+## CLI 用法
+
+```bash
+# 生成离线单文件 HTML 报告
+dsh-reader compare.replay.json --out replay-compare.html --force
+
+# 直接接收 dsh-replay 管道输出
+dsh-replay compare --id "$ID" --event "$CUT" --name concise --inject "Be concise." \
+  | dsh-reader --out compare.html --force
+
+# 生成 Markdown 摘要（自动识别 .md 后缀或 --format md）
+dsh-reader aggregate.eval.json --out eval-aggregate.md --force
+
+# 自定义报告标题
+dsh-reader compare.eval.json --title "Sprint 12 Gate Check" --out eval-compare.html --force
+```
+
+输出安全保护：
+- 拒绝覆盖输入文件（即使传入 `--force`，也会检测符号链接与硬链接别名）。
+- 覆盖已有 `--out` 文件时必须显式传入 `--force` / `-f`。
+- 通过同目录临时文件原子写入。
+
+## 在线示例报告
+
+以下报告直接由 [`examples/offline-rsi-demo/`](https://github.com/dsh-agent-rsi/docs/tree/main/examples/offline-rsi-demo) 运行生成：
+- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
+- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
+- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
+
+## DSH Web/Desktop 插件
+
+```bash
+dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+```
+
+- 自动接管会话工作区中的 `*.replay.json` 与 `*.eval.json`（不劫持普通 `*.json`）。
+- 在右侧边栏提供 **DSH Reader** 引导卡片，支持拖拽、选择或粘贴任意 `.json` 产物。
+
+## 安全模型
+
+JSON 产物中的全部文本（`finalText`、事件、diff、变体提示词、错误、路径、ID）均按不可信输入处理：
+- HTML 严格实体转义 + `<script>` 内 JSON 安全转义（`<` → `\u003c`、`\u2028`、`\u2029`）。
+- 严格 CSP（`default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;`）。
+- DSH 插件使用不含 `allow-same-origin` 的 `<iframe sandbox="allow-scripts" srcdoc="...">`。
+- Markdown 渲染使用动态反引号围栏并转义表格管道符与换行。
+- 5 个 Token 字段分列展示，`null` 始终显示为 `N/A`。

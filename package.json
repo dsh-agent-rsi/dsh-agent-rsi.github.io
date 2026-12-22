@@ -1,0 +1,21 @@
+{
+  "name": "@dsh-agent-rsi/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bilingual VitePress documentation, offline demo, and AI agent instructions for DSH Agent RSI.",
+  "scripts": {
+    "sync:public": "node scripts/sync-public-assets.mjs",
+    "docs:dev": "node scripts/sync-public-assets.mjs && vitepress dev docs",
+    "docs:build": "node scripts/sync-public-assets.mjs && vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "verify:links": "node scripts/verify-dist.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

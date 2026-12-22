@@ -1,0 +1,53 @@
+# Replay (`@dsh-agent-rsi/replay`)
+
+[Repository](https://github.com/dsh-agent-rsi/replay) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
+
+`dsh-replay` (alias `dsh-rsi-replay`, npm `0.1.5`) records Git worktree checkpoints during DeepSeek Harness sessions, lets you inspect history offline, and runs controlled A/A or A/B branches from the exact same boundary.
+
+## Actions Overview
+
+| Action | Model calls? | Purpose |
+| --- | --- | --- |
+| `record` | Yes | Run `dsh headless` with checkpoint recording enabled; returns session `id`, `store`, `checkpoints`, `missingCheckpoints` |
+| `recorder` | No | Emit a standalone Cordis patch YAML for manual `dsh headless --patch ...` recording |
+| `inspect` | No | List event prefix through inclusive endpoint with `hasSnapshot` markers |
+| `replay` | No | Read a window of recorded events or turns (`--text` exposes message/tool output) |
+| `fork` | No | Restore a Git checkout and create a persisted child session |
+| `run` | Yes | Fork and run a bounded branch (`--max-steps`, defaults to `1`) with optional variant overrides |
+| `compare` | Yes | Run baseline + variant arms (2–10 variants, 1–20 repeats, max 50 expanded arms) interleaved by repeat, with `workspaceDiff`, `crossDiff`, `deltas`, and `stability` |
+
+## Variant & A/B Flags
+
+Apply controlled overrides to `run` or `compare`:
+
+- `--inject TEXT`: Append to original prompt at `step/start`, or inject a steering user message at `step/end` (mutually exclusive with `--prompt`).
+- `--prompt TEXT`: Replace the branch input.
+- `--system TEXT`: Register an agent-scoped `replay:variant-system` system prompt section (`interpolate: false`).
+- `--provider P`, `--model M`, `--reasoning-effort E`: Override model settings via `agent.model.select(...)` even mid-turn.
+- `--patch FILE`: Pass an extra Cordis patch file (frozen and pre-validated once at start; SHA-256 recorded in `variant.patchSha256`).
+- `--account`: Use saved DeepSeek account services (`deepseek-flash`) without writing tokens to disk.
+- `--variants FILE`: JSON array of 2–10 arm definitions (or `{ "variants": [...] }`).
+- `--repeats N`: Repeat each arm `N` times (`1–20`, total expanded arms `2–50`).
+
+## Example
+
+```bash
+# Inspect checkpoints (offline)
+dsh-replay inspect --id "$ID"
+
+# Pure A/A test to measure baseline variance
+dsh-replay compare --id "$ID" --event "$CUT" --repeats 3
+
+# Controlled A/B test with inline system override
+dsh-replay compare --id "$ID" --event "$CUT" \
+  --name concise \
+  --system "Minimize tool calls and keep edits focused." \
+  --max-steps 6 --repeats 3 > compare.replay.json
+```
+
+## Token Accounting & Safety Notes
+
+- `usage` keeps **5 separate fields**: `inputTokens` (excludes cache reads/writes), `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens`. Missing counters are `null`. Never add `reasoningTokens` into `outputTokens`.
+- `--max-steps` applies to the **root agent only**.
+- Every `fork`/`run`/`compare` result includes `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`.
+- If `compare` fails mid-batch after preflight, it exits nonzero with `partial: true`, `completedArms`, `failedArm`, `pendingArms`, and writes `.replay-progress.json` under `--out` if specified.
