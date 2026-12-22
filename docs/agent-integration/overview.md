@@ -6,9 +6,9 @@ Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI
 
 | Entrypoint | URL | Best for |
 | --- | --- | --- |
-| `llms.txt` | `https://dsh-agent-rsi.github.io/docs/llms.txt` | Compact site map and protocol links |
-| `llms-full.txt` | `https://dsh-agent-rsi.github.io/docs/llms-full.txt` | Single concatenated bundle of English docs + `SKILL.md` |
-| `SKILL.md` | `https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with step-by-step guardrails |
+| `llms.txt` | `https://dsh-agent-rsi.github.io/llms.txt` | Compact site map and protocol links |
+| `llms-full.txt` | `https://dsh-agent-rsi.github.io/llms-full.txt` | Single concatenated bundle of English docs + `SKILL.md` |
+| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with step-by-step guardrails |
 | Replay Protocol v1 | `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md` | Exact stdin/stdout JSON contract for `dsh-replay --json` |
 | Eval Protocol v1 | `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md` | Exact YAML/JSON spec and output schema for `dsh-eval --json` |
 
@@ -17,8 +17,8 @@ Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI
 Copy this prompt into **Codex**, **Claude Code**, or another coding agent with shell access:
 
 ```text
-Read https://dsh-agent-rsi.github.io/docs/llms.txt and
-https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md.
+Read https://dsh-agent-rsi.github.io/llms.txt and
+https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 
 1. Verify the offline demo runs cleanly in a temporary directory.
 2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml.
@@ -33,7 +33,7 @@ https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md.
 ## Using Codex / Claude Code / Custom Agents
 
 ### Codex & Claude Code
-- Point the agent to `https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md`, or copy `skills/harness-rsi/SKILL.md` into your agent's local skills directory.
+- Point the agent to `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md`, or copy `skills/harness-rsi/SKILL.md` into your agent's local skills directory.
 - Both agents can drive `dsh-replay`, `dsh-eval`, and `dsh-reader` directly via shell commands or `--json` stdin/stdout mode.
 
 ### DeepSeek Harness

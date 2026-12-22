@@ -5,9 +5,11 @@
   "type": "module",
   "description": "Bilingual VitePress documentation, offline demo, and AI agent instructions for DSH Agent RSI.",
   "scripts": {
+    "sync:upstream": "node scripts/sync-ecosystem.mjs",
+    "render:docs": "node scripts/render-generated-docs.mjs",
     "sync:public": "node scripts/sync-public-assets.mjs",
-    "docs:dev": "node scripts/sync-public-assets.mjs && vitepress dev docs",
-    "docs:build": "node scripts/sync-public-assets.mjs && vitepress build docs",
+    "docs:dev": "node scripts/render-generated-docs.mjs && vitepress dev docs",
+    "docs:build": "node scripts/render-generated-docs.mjs && vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "verify:links": "node scripts/verify-dist.mjs"
   },

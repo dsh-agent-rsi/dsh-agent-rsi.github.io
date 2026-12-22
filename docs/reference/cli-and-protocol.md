@@ -4,11 +4,13 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 
 ## Canonical Specs
 
+<!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | Component | Version / Source | CLI Binaries | Protocol |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `0.1.5` (npm) | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/eval` | `0.1.0` (npm) | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` *(npm pending)* | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+<!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
@@ -21,31 +23,71 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |
 | JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |
 
-## Quick CLI Reference
+## Auto-Synced CLI `--help` Output
 
-```bash
-# Replay
-dsh-replay record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
-dsh-replay recorder --out PATCH.yml [--store DIR] [--account]
-dsh-replay inspect --id ID [--event N] [--store DIR] [--text]
-dsh-replay replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
-dsh-replay fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
-dsh-replay run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] \
-  [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
-dsh-replay compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N] \
-  (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
-dsh-replay --json
+Captured verbatim from the currently pinned package versions during `npm run sync:upstream`.
 
-# Eval
-dsh-eval validate --spec <FILE>
-dsh-eval evaluate --result (<FILE> | -) --spec <FILE>
-dsh-eval compare --result (<FILE> | -) --spec <FILE>
-dsh-eval aggregate --result (<FILE> | -) [--config <FILE>]
-dsh-eval --json
+<!-- BEGIN:AUTO:CLI_HELP -->
+### `dsh-replay --help` (`0.1.5`)
 
-# Reader
-dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]
+```text
+dsh-replay (dsh-rsi-replay) 0.1.5
+  record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
+  recorder --out PATCH.yml [--store DIR] [--account]
+  inspect --id ID [--event N] [--store DIR] [--text]
+  replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
+  fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
+  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account]
+      [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
+  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N]
+      (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
+  --json    Read one request from stdin. See PROTOCOL.md.
+  --version Print version.
+Store defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash>.
+Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.
+Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
+
+### `dsh-eval --help` (`0.1.0`)
+
+```text
+dsh-eval (dsh-rsi-eval) 0.1.0
+  evaluate --result (<FILE> | -) --spec <FILE>
+  compare --result (<FILE> | -) --spec <FILE>
+  aggregate --result (<FILE> | -) [--config <FILE>]
+  validate --spec <FILE>
+  --json    Read one request from stdin. See PROTOCOL.md.
+  --version Print version.
+Default evaluators (metric, diff, command) are deterministic and require no model SDK.
+Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
+```
+
+### `dsh-reader --help` (`18bce68`)
+
+```text
+dsh-reader (dsh-rsi-reader) 0.1.0
+Read-only viewer and report generator for DeepSeek Harness replay JSON artifacts.
+
+Usage:
+  dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]
+  dsh-reader --help
+  dsh-reader --version
+
+Examples:
+  dsh-replay compare --id "$ID" --event "$CUT" --name concise --inject "Be concise." | dsh-reader --out compare.html
+  dsh-reader trace.replay.json --out trace.md
+  dsh-replay inspect --id "$ID" --text | dsh-reader --format md
+
+Format resolution:
+  1. Explicit --format (html | md | markdown)
+  2. Inferred from --out extension (.md / .markdown -> md)
+  3. Default: html
+
+Output safety:
+  Refuses to overwrite the input file (even with --force).
+  Refuses to overwrite an existing --out file unless --force / -f is passed.
+```
+<!-- END:AUTO:CLI_HELP -->
 
 ## Troubleshooting
 

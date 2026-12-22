@@ -33,10 +33,10 @@ dsh-reader compare.eval.json --title "Sprint 12 Gate Check" --out eval-compare.h
 
 ## 在线示例报告
 
-以下报告直接由 [`examples/offline-rsi-demo/`](https://github.com/dsh-agent-rsi/docs/tree/main/examples/offline-rsi-demo) 运行生成：
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
+以下报告直接由 [`examples/offline-rsi-demo/`](https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/tree/main/examples/offline-rsi-demo) 运行生成：
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
 
 ## DSH Web/Desktop 插件
 

@@ -4,23 +4,24 @@
 
 ## Primary Entrypoints
 
-- [Documentation Site (English)](https://dsh-agent-rsi.github.io/docs/): Full bilingual guide, architecture, concepts, and tutorials.
-- [文档网站 (简体中文)](https://dsh-agent-rsi.github.io/docs/zh-CN/): Complete Simplified Chinese documentation.
-- [Agent Skill (`SKILL.md`)](https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md): Step-by-step workflow and safety guardrails for Codex, Claude Code, DeepSeek Harness, and custom agents.
-- [Full English Documentation Bundle (`llms-full.txt`)](https://dsh-agent-rsi.github.io/docs/llms-full.txt): Single concatenated text file of all core English pages plus `SKILL.md`.
+- [Documentation Site (English)](https://dsh-agent-rsi.github.io/): Full bilingual guide, architecture, concepts, and tutorials.
+- [文档网站 (简体中文)](https://dsh-agent-rsi.github.io/zh-CN/): Complete Simplified Chinese documentation.
+- [Agent Skill (`SKILL.md`)](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md): Step-by-step workflow and safety guardrails for Codex, Claude Code, DeepSeek Harness, and custom agents.
+- [Full English Documentation Bundle (`llms-full.txt`)](https://dsh-agent-rsi.github.io/llms-full.txt): Single concatenated text file of all core English pages plus `SKILL.md`.
 - [Organization Profile](https://github.com/dsh-agent-rsi): Overview and repository index.
 
 ## Core Guides
 
-- [What is DSH Agent RSI?](https://dsh-agent-rsi.github.io/docs/introduction/what-is-dsh-agent-rsi.html): Problem statement, why Harness RSI, scope boundaries.
-- [Architecture](https://dsh-agent-rsi.github.io/docs/introduction/architecture.html): How Replay, Eval, and Reader collaborate over JSON v1.
-- [Installation](https://dsh-agent-rsi.github.io/docs/getting-started/installation.html): Pinned install commands (`@dsh-agent-rsi/replay@0.1.5`, `@dsh-agent-rsi/eval@0.1.0`, pinned `reader` commit, npm 12+ note).
-- [Quick Start](https://dsh-agent-rsi.github.io/docs/getting-started/quick-start.html): 2-minute offline demo and command cheatsheet.
-- [Your First RSI Experiment](https://dsh-agent-rsi.github.io/docs/getting-started/first-rsi-experiment.html): Flagship 8-step tutorial with Route A (free offline demo) and Route B (live experiment).
-- [Core Concepts](https://dsh-agent-rsi.github.io/docs/concepts/core-concepts.html): Sessions, turns/steps/events, checkpoints, counterfactual replay, admission verdicts, A/A & A/B testing, statistical reliability.
-- [Agent Integration](https://dsh-agent-rsi.github.io/docs/agent-integration/overview.html): Integrating Codex, Claude Code, DeepSeek Harness, and custom agents.
-- [Validity & Known Limitations](https://dsh-agent-rsi.github.io/docs/research/validity-and-limitations.html): Reproducibility boundaries, statistical power, token accounting, and roadmap.
-- [CLI & Protocol Reference](https://dsh-agent-rsi.github.io/docs/reference/cli-and-protocol.html): Unified CLI summary, compatibility matrix, and troubleshooting.
+- [What is DSH Agent RSI?](https://dsh-agent-rsi.github.io/introduction/what-is-dsh-agent-rsi.html): Problem statement, why Harness RSI, scope boundaries.
+- [Architecture](https://dsh-agent-rsi.github.io/introduction/architecture.html): How Replay, Eval, and Reader collaborate over JSON v1.
+- [Installation](https://dsh-agent-rsi.github.io/getting-started/installation.html): Pinned install commands (`@dsh-agent-rsi/replay@0.1.5`, `@dsh-agent-rsi/eval@0.1.0`, pinned `reader` commit, npm 12+ note).
+- [Quick Start](https://dsh-agent-rsi.github.io/getting-started/quick-start.html): 2-minute offline demo and command cheatsheet.
+- [Your First RSI Experiment](https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html): Flagship 8-step tutorial with Route A (free offline demo) and Route B (live experiment).
+- [Core Concepts](https://dsh-agent-rsi.github.io/concepts/core-concepts.html): Sessions, turns/steps/events, checkpoints, counterfactual replay, admission verdicts, A/A & A/B testing, statistical reliability.
+- [Agent Integration](https://dsh-agent-rsi.github.io/agent-integration/overview.html): Integrating Codex, Claude Code, DeepSeek Harness, and custom agents.
+- [Validity & Known Limitations](https://dsh-agent-rsi.github.io/research/validity-and-limitations.html): Reproducibility boundaries, statistical power, token accounting, and roadmap.
+- [CLI & Protocol Reference](https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html): Unified CLI summary, compatibility matrix, and troubleshooting.
+- [Upstream Releases & Sync](https://dsh-agent-rsi.github.io/reference/releases.html): Auto-synced package versions, commit SHAs, and recent changelogs.
 
 ## Component Repositories & Protocols
 
@@ -30,7 +31,7 @@
 
 ## Runnable Offline Demo & Interactive Reports
 
-- [Offline RSI Demo Source](https://github.com/dsh-agent-rsi/docs/tree/main/examples/offline-rsi-demo)
-- [Replay Compare HTML Report](https://dsh-agent-rsi.github.io/docs/demos/replay-compare.html)
-- [Eval Compare HTML Report](https://dsh-agent-rsi.github.io/docs/demos/eval-compare.html)
-- [Eval Aggregate HTML Report](https://dsh-agent-rsi.github.io/docs/demos/eval-aggregate.html)
+- [Offline RSI Demo Source](https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/tree/main/examples/offline-rsi-demo)
+- [Replay Compare HTML Report](https://dsh-agent-rsi.github.io/demos/replay-compare.html)
+- [Eval Compare HTML Report](https://dsh-agent-rsi.github.io/demos/eval-compare.html)
+- [Eval Aggregate HTML Report](https://dsh-agent-rsi.github.io/demos/eval-aggregate.html)

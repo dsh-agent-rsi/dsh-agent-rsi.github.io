@@ -9,19 +9,20 @@ const publicSkillDir = join(publicDir, 'skills', 'harness-rsi')
 const publicDemoDir = join(publicDir, 'demos')
 
 const fullDocSources = [
-  { title: 'Skill: harness-rsi', path: 'skills/harness-rsi/SKILL.md', url: 'https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md' },
-  { title: 'What is DSH Agent RSI?', path: 'docs/introduction/what-is-dsh-agent-rsi.md', url: 'https://dsh-agent-rsi.github.io/docs/introduction/what-is-dsh-agent-rsi.html' },
-  { title: 'Architecture & Design Philosophy', path: 'docs/introduction/architecture.md', url: 'https://dsh-agent-rsi.github.io/docs/introduction/architecture.html' },
-  { title: 'Installation', path: 'docs/getting-started/installation.md', url: 'https://dsh-agent-rsi.github.io/docs/getting-started/installation.html' },
-  { title: 'Quick Start', path: 'docs/getting-started/quick-start.md', url: 'https://dsh-agent-rsi.github.io/docs/getting-started/quick-start.html' },
-  { title: 'Your First RSI Experiment', path: 'docs/getting-started/first-rsi-experiment.md', url: 'https://dsh-agent-rsi.github.io/docs/getting-started/first-rsi-experiment.html' },
-  { title: 'Core Concepts', path: 'docs/concepts/core-concepts.md', url: 'https://dsh-agent-rsi.github.io/docs/concepts/core-concepts.html' },
-  { title: 'Component: Replay', path: 'docs/components/replay.md', url: 'https://dsh-agent-rsi.github.io/docs/components/replay.html' },
-  { title: 'Component: Eval', path: 'docs/components/eval.md', url: 'https://dsh-agent-rsi.github.io/docs/components/eval.html' },
-  { title: 'Component: Reader', path: 'docs/components/reader.md', url: 'https://dsh-agent-rsi.github.io/docs/components/reader.html' },
-  { title: 'Agent Integration', path: 'docs/agent-integration/overview.md', url: 'https://dsh-agent-rsi.github.io/docs/agent-integration/overview.html' },
-  { title: 'Evaluation Validity & Known Limitations', path: 'docs/research/validity-and-limitations.md', url: 'https://dsh-agent-rsi.github.io/docs/research/validity-and-limitations.html' },
-  { title: 'CLI & Protocol Reference', path: 'docs/reference/cli-and-protocol.md', url: 'https://dsh-agent-rsi.github.io/docs/reference/cli-and-protocol.html' }
+  { title: 'Skill: harness-rsi', path: 'skills/harness-rsi/SKILL.md', url: 'https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md' },
+  { title: 'What is DSH Agent RSI?', path: 'docs/introduction/what-is-dsh-agent-rsi.md', url: 'https://dsh-agent-rsi.github.io/introduction/what-is-dsh-agent-rsi.html' },
+  { title: 'Architecture & Design Philosophy', path: 'docs/introduction/architecture.md', url: 'https://dsh-agent-rsi.github.io/introduction/architecture.html' },
+  { title: 'Installation', path: 'docs/getting-started/installation.md', url: 'https://dsh-agent-rsi.github.io/getting-started/installation.html' },
+  { title: 'Quick Start', path: 'docs/getting-started/quick-start.md', url: 'https://dsh-agent-rsi.github.io/getting-started/quick-start.html' },
+  { title: 'Your First RSI Experiment', path: 'docs/getting-started/first-rsi-experiment.md', url: 'https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html' },
+  { title: 'Core Concepts', path: 'docs/concepts/core-concepts.md', url: 'https://dsh-agent-rsi.github.io/concepts/core-concepts.html' },
+  { title: 'Component: Replay', path: 'docs/components/replay.md', url: 'https://dsh-agent-rsi.github.io/components/replay.html' },
+  { title: 'Component: Eval', path: 'docs/components/eval.md', url: 'https://dsh-agent-rsi.github.io/components/eval.html' },
+  { title: 'Component: Reader', path: 'docs/components/reader.md', url: 'https://dsh-agent-rsi.github.io/components/reader.html' },
+  { title: 'Agent Integration', path: 'docs/agent-integration/overview.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/overview.html' },
+  { title: 'Evaluation Validity & Known Limitations', path: 'docs/research/validity-and-limitations.md', url: 'https://dsh-agent-rsi.github.io/research/validity-and-limitations.html' },
+  { title: 'CLI & Protocol Reference', path: 'docs/reference/cli-and-protocol.md', url: 'https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html' },
+  { title: 'Upstream Releases & Sync', path: 'docs/reference/releases.md', url: 'https://dsh-agent-rsi.github.io/reference/releases.html' }
 ]
 
 const requiredDemos = ['replay-compare.html', 'eval-compare.html', 'eval-aggregate.html']
@@ -42,7 +43,7 @@ const sections = [
   '# DSH Agent RSI — Full English Documentation Bundle',
   '',
   'Generated automatically from dsh-agent-rsi/docs.',
-  'Index: https://dsh-agent-rsi.github.io/docs/llms.txt',
+  'Index: https://dsh-agent-rsi.github.io/llms.txt',
   ''
 ]
 

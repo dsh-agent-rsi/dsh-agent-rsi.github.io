@@ -7,8 +7,8 @@ Want to see the full `eval → aggregate → reader` workflow in under two minut
 Requires Node.js `>= 22` and Git:
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/docs.git
-cd docs/examples/offline-rsi-demo
+git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
+cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
 npm install   # On npm 12+, run: npm install --allow-git=all
 npm run demo
 ```
@@ -18,9 +18,9 @@ This validates `evaluation.yaml`, evaluates 2 synthetic tasks × 3 repeats (`bas
 ## 2. Inspect the Reports
 
 Open `./out/eval-aggregate.html` in your browser, or view the pre-generated copies directly on this site:
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare (HTML)</a>
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare (HTML)</a>
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate (HTML)</a>
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare (HTML)</a>
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare (HTML)</a>
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate (HTML)</a>
 
 ## 3. Command Cheatsheet (Live Pipeline)
 

@@ -2,9 +2,9 @@
 
 Bilingual (English / 简体中文) documentation, runnable offline demo, and AI agent instructions for [DSH Agent RSI](https://github.com/dsh-agent-rsi).
 
-- **Live site (EN)**: https://dsh-agent-rsi.github.io/docs/
-- **在线文档（中文）**: https://dsh-agent-rsi.github.io/docs/zh-CN/
-- **AI index**: [`llms.txt`](https://dsh-agent-rsi.github.io/docs/llms.txt) · [`llms-full.txt`](https://dsh-agent-rsi.github.io/docs/llms-full.txt) · [`skills/harness-rsi/SKILL.md`](https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md)
+- **Live site (EN)**: https://dsh-agent-rsi.github.io/
+- **在线文档（中文）**: https://dsh-agent-rsi.github.io/zh-CN/
+- **AI index**: [`llms.txt`](https://dsh-agent-rsi.github.io/llms.txt) · [`llms-full.txt`](https://dsh-agent-rsi.github.io/llms-full.txt) · [`skills/harness-rsi/SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md)
 - **Offline demo**: [`examples/offline-rsi-demo/`](examples/offline-rsi-demo/)
 
 ## Local development

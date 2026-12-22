@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'DSH Agent RSI',
   description: 'Measurable Harness Recursive Self-Improvement toolkit: Replay, Eval, and Reader.',
-  base: '/docs/',
+  base: '/',
   cleanUrls: false,
   lastUpdated: true,
   ignoreDeadLinks: false,
@@ -35,7 +35,7 @@ export default defineConfig({
       { icon: 'github', link: 'https://github.com/dsh-agent-rsi' }
     ],
     editLink: {
-      pattern: 'https://github.com/dsh-agent-rsi/docs/edit/main/docs/:path',
+      pattern: 'https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/edit/main/docs/:path',
       text: 'Edit this page on GitHub'
     }
   },
@@ -50,6 +50,7 @@ export default defineConfig({
           { text: 'Concepts', link: '/concepts/core-concepts' },
           { text: 'Components', link: '/components/replay' },
           { text: 'For Agents', link: '/agent-integration/overview' },
+          { text: 'Releases', link: '/reference/releases' },
           { text: 'Reference', link: '/reference/cli-and-protocol' }
         ],
         sidebar: [
@@ -92,7 +93,8 @@ export default defineConfig({
             text: 'Research & Reference',
             items: [
               { text: 'Validity, Limitations & Roadmap', link: '/research/validity-and-limitations' },
-              { text: 'CLI & Protocol Reference', link: '/reference/cli-and-protocol' }
+              { text: 'CLI & Protocol Reference', link: '/reference/cli-and-protocol' },
+              { text: 'Upstream Releases & Sync', link: '/reference/releases' }
             ]
           }
         ]
@@ -110,6 +112,7 @@ export default defineConfig({
           { text: '核心概念', link: '/zh-CN/concepts/core-concepts' },
           { text: '组件说明', link: '/zh-CN/components/replay' },
           { text: 'Agent 集成', link: '/zh-CN/agent-integration/overview' },
+          { text: '版本动态', link: '/zh-CN/reference/releases' },
           { text: '参考手册', link: '/zh-CN/reference/cli-and-protocol' }
         ],
         sidebar: [
@@ -152,12 +155,13 @@ export default defineConfig({
             text: '研究与参考',
             items: [
               { text: '可信度、已知限制与路线图', link: '/zh-CN/research/validity-and-limitations' },
-              { text: 'CLI 与协议参考', link: '/zh-CN/reference/cli-and-protocol' }
+              { text: 'CLI 与协议参考', link: '/zh-CN/reference/cli-and-protocol' },
+              { text: '版本动态与自动同步', link: '/zh-CN/reference/releases' }
             ]
           }
         ],
         editLink: {
-          pattern: 'https://github.com/dsh-agent-rsi/docs/edit/main/docs/:path',
+          pattern: 'https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/edit/main/docs/:path',
           text: '在 GitHub 上编辑此页'
         },
         outline: { label: '本页目录' },

@@ -2,11 +2,13 @@
 
 DSH Agent RSI 三个核心包均要求 **Node.js >= 22**。
 
+<!-- BEGIN:AUTO:INSTALL_TABLE -->
 | 组件 | npm 发布状态 | 已核对的安装来源 |
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | 已发布（`0.1.5`） | `@dsh-agent-rsi/replay@0.1.5` |
 | `@dsh-agent-rsi/eval` | 已发布（`0.1.0`） | `@dsh-agent-rsi/eval@0.1.0` |
 | `@dsh-agent-rsi/reader` | **待发布** | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+<!-- END:AUTO:INSTALL_TABLE -->
 
 ## 前置依赖
 
@@ -16,11 +18,12 @@ DSH Agent RSI 三个核心包均要求 **Node.js >= 22**。
 
 ## 安装独立 CLI
 
+<!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
-# 1. 从 npm 安装 Replay 与 Eval
+# 从 npm 安装
 npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
 
-# 2. Reader 尚未发布至 npm，固定安装已核对的 Git 提交
+# 尚未发布至 npm，固定安装已核对的 Git 提交
 npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
 ```
 
@@ -31,6 +34,7 @@ npm 12 起默认禁用 Git 依赖拉取（报错 `EALLOWGIT`）。如果遇到 `
 npm install -g --allow-git=all git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
 ```
 :::
+<!-- END:AUTO:INSTALL_COMMANDS -->
 
 验证安装：
 

@@ -29,8 +29,8 @@ jobs:
       - name: Build VitePress site
         run: npm run docs:build
 
-      - name: Verify llms-full.txt is up to date
-        run: git diff --exit-code llms-full.txt docs/public/llms.txt docs/public/llms-full.txt docs/public/skills/harness-rsi/SKILL.md
+      - name: Verify generated docs and AI bundles are up to date
+        run: git diff --exit-code data/ docs/ llms-full.txt skills/
 
       - name: Verify built artifacts
         run: npm run verify:links

@@ -1,0 +1,85 @@
+name: Sync Upstream Docs
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  repository_dispatch:
+    types: [upstream-release]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream-docs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync upstream metadata, CLI help, changelogs, and offline demo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_allow_git: all
+        run: npm run sync:upstream
+
+      - name: Build and verify site
+        run: |
+          npm run docs:build
+          npm run verify:links
+
+      - name: Open or update sync pull request if anything changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Upstream documentation is already up to date."
+            exit 0
+          fi
+
+          BRANCH="chore/sync-ecosystem"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${BRANCH}"
+          git add -A
+          git commit -m "chore(docs): sync upstream releases and generated docs"
+          git push --force-with-lease origin "${BRANCH}"
+
+          SUMMARY="$(node -e '
+            const fs = require("fs");
+            const eco = JSON.parse(fs.readFileSync("data/ecosystem.json", "utf8"));
+            const lines = Object.entries(eco.packages).map(([k, p]) =>
+              `- **${p.npmName}**: \`${p.npmPublished ? `npm ${p.npmVersion}` : `git #${p.shortCommit}`}\` (\`${p.installSpec}\`)`
+            );
+            console.log(lines.join("\n"));
+          ')"
+
+          BODY="$(printf "Automated upstream documentation sync.\n\n%s\n\nUpdated artifacts (only when changed):\n- \`data/ecosystem.json\`, \`data/cli-help.json\`, \`data/upstream-changelogs.json\`\n- Managed install/CLI blocks and \`reference/releases.md\` (EN + zh-CN)\n- \`examples/offline-rsi-demo/package.json\` & \`docs/public/demos/*.html\`\n- \`llms-full.txt\` & public AI bundles\n" "${SUMMARY}")"
+
+          EXISTING_PR="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "${EXISTING_PR}" ]]; then
+            gh pr edit "${EXISTING_PR}" --body "${BODY}"
+            echo "Updated existing PR #${EXISTING_PR}"
+          else
+            gh pr create \
+              --base main \
+              --head "${BRANCH}" \
+              --title "chore(docs): sync upstream releases" \
+              --body "${BODY}"
+          fi

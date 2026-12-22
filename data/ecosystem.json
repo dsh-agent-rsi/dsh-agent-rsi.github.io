@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "dshTestedVersion": "0.3.0-rc.4",
+  "nodeMinimum": ">= 22",
+  "packages": {
+    "replay": {
+      "repo": "dsh-agent-rsi/replay",
+      "npmName": "@dsh-agent-rsi/replay",
+      "bin": "dsh-replay",
+      "npmPublished": true,
+      "npmVersion": "0.1.5",
+      "version": "0.1.5",
+      "latestTag": "v0.1.5",
+      "commit": "461238d72a53f384e291fb655a4e742ea2c1fc55",
+      "shortCommit": "461238d",
+      "commitDate": "2026-12-22T10:11:34Z",
+      "installSpec": "@dsh-agent-rsi/replay@0.1.5",
+      "requiresAllowGit": false,
+      "protocolUrl": "https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md",
+      "protocolZhUrl": "https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md",
+      "changelogUrl": "https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md",
+      "repoUrl": "https://github.com/dsh-agent-rsi/replay"
+    },
+    "eval": {
+      "repo": "dsh-agent-rsi/eval",
+      "npmName": "@dsh-agent-rsi/eval",
+      "bin": "dsh-eval",
+      "npmPublished": true,
+      "npmVersion": "0.1.0",
+      "version": "0.1.0",
+      "latestTag": "v0.1.0",
+      "commit": "9c8948d6c127ee87785add46edbe508eeddeeac1",
+      "shortCommit": "9c8948d",
+      "commitDate": "2026-12-22T09:36:10Z",
+      "installSpec": "@dsh-agent-rsi/eval@0.1.0",
+      "requiresAllowGit": false,
+      "protocolUrl": "https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md",
+      "protocolZhUrl": "https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md",
+      "changelogUrl": "https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md",
+      "repoUrl": "https://github.com/dsh-agent-rsi/eval"
+    },
+    "reader": {
+      "repo": "dsh-agent-rsi/reader",
+      "npmName": "@dsh-agent-rsi/reader",
+      "bin": "dsh-reader",
+      "npmPublished": false,
+      "npmVersion": null,
+      "version": "18bce68",
+      "latestTag": null,
+      "commit": "18bce68bb5bb39a4cd02de5af4e09704ee02ac95",
+      "shortCommit": "18bce68",
+      "commitDate": "2026-12-22T09:36:54Z",
+      "installSpec": "git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95",
+      "requiresAllowGit": true,
+      "protocolUrl": "https://github.com/dsh-agent-rsi/reader/blob/main/README.md",
+      "protocolZhUrl": "https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md",
+      "changelogUrl": null,
+      "repoUrl": "https://github.com/dsh-agent-rsi/reader"
+    }
+  },
+  "demo": {
+    "verdict": {
+      "status": "pass",
+      "score": null,
+      "explain": "1/1 treatment group(s) passed aggregate gates (guided-diff)."
+    },
+    "baseline": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "inconclusive": 0,
+      "error": 0,
+      "skipped": 0,
+      "decisive": 6,
+      "passRate": 0.3333333333333333,
+      "strictPassRate": 0.3333333333333333,
+      "passAll": false,
+      "flaky": true,
+      "wilson95": {
+        "low": 0.09677141110578041,
+        "high": 0.700006684861608
+      }
+    },
+    "treatment": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "inconclusive": 0,
+      "error": 0,
+      "skipped": 0,
+      "decisive": 6,
+      "passRate": 1,
+      "strictPassRate": 1,
+      "passAll": true,
+      "flaky": false,
+      "wilson95": {
+        "low": 0.6096657120978346,
+        "high": 1
+      }
+    },
+    "mcnemar": {
+      "pairedTasks": 2,
+      "excludedTasks": 0,
+      "unpairedBaselineTasks": 0,
+      "unpairedTreatmentTasks": 0,
+      "bothPass": 0,
+      "bothFail": 0,
+      "b": 2,
+      "c": 0,
+      "discordant": 2,
+      "pValue": 0.25,
+      "alpha": 0.05,
+      "minDiscordantForAlpha": 5,
+      "underpowered": true,
+      "significant": false,
+      "status": "inconclusive"
+    },
+    "gates": [
+      {
+        "id": "mcnemar",
+        "type": "mcnemar",
+        "required": false,
+        "verdict": {
+          "status": "inconclusive",
+          "score": null,
+          "explain": "One-sided McNemar underpowered (b=2, c=0, discordant=2 < 5 needed for alpha=0.05, p=0.2500)."
+        },
+        "evidence": {
+          "pairedTasks": 2,
+          "excludedTasks": 0,
+          "unpairedBaselineTasks": 0,
+          "unpairedTreatmentTasks": 0,
+          "bothPass": 0,
+          "bothFail": 0,
+          "b": 2,
+          "c": 0,
+          "discordant": 2,
+          "pValue": 0.25,
+          "alpha": 0.05,
+          "minDiscordantForAlpha": 5,
+          "underpowered": true,
+          "significant": false,
+          "status": "inconclusive"
+        }
+      },
+      {
+        "id": "quality-gain",
+        "type": "noise_gate",
+        "required": true,
+        "verdict": {
+          "status": "pass",
+          "score": 1,
+          "explain": "passRate improved by 0.6667 >= threshold 0.2 (noise=0, mad×2)."
+        },
+        "evidence": {
+          "metric": "passRate",
+          "direction": "higher",
+          "estimator": "mad",
+          "baselineMean": 0.3333333333333333,
+          "treatmentMean": 1,
+          "rawDelta": 0.6666666666666667,
+          "improvement": 0.6666666666666667,
+          "noise": 0,
+          "multiplier": 2,
+          "minDelta": 0.2,
+          "threshold": 0.2,
+          "snr": null,
+          "baselineN": 6,
+          "treatmentN": 6,
+          "minRepeats": 3,
+          "pairedTasks": 2,
+          "unpairedBaselineTasks": 0,
+          "unpairedTreatmentTasks": 0
+        }
+      },
+      {
+        "id": "token-reduction",
+        "type": "noise_gate",
+        "required": false,
+        "verdict": {
+          "status": "pass",
+          "score": 1,
+          "explain": "resources.usage.outputTokens improved by 275 >= threshold 177.9 (noise=88.96, mad×2)."
+        },
+        "evidence": {
+          "metric": "resources.usage.outputTokens",
+          "direction": "lower",
+          "estimator": "mad",
+          "baselineMean": 563.3333333333334,
+          "treatmentMean": 288.3333333333333,
+          "rawDelta": -275.00000000000006,
+          "improvement": 275.00000000000006,
+          "noise": 88.95599999999999,
+          "multiplier": 2,
+          "minDelta": 50,
+          "threshold": 177.91199999999998,
+          "snr": 3.0914159809343955,
+          "baselineN": 6,
+          "treatmentN": 6,
+          "minRepeats": 3,
+          "pairedTasks": 2,
+          "unpairedBaselineTasks": 0,
+          "unpairedTreatmentTasks": 0
+        }
+      },
+      {
+        "id": "stability",
+        "type": "reliability_gate",
+        "required": true,
+        "verdict": {
+          "status": "pass",
+          "score": 1,
+          "explain": "Reliability satisfied (6/6 passed, wilson95.low=0.610)."
+        },
+        "evidence": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "decisive": 6,
+          "passRate": 1,
+          "wilson95": {
+            "low": 0.6096657120978346,
+            "high": 1
+          },
+          "flaky": false,
+          "flakyTasks": 0
+        }
+      }
+    ]
+  },
+  "syncedAt": "2026-12-22T12:06:43.891Z"
+}

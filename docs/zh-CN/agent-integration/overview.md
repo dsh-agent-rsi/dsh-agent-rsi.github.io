@@ -6,9 +6,9 @@
 
 | 入口 | 地址 | 用途 |
 | --- | --- | --- |
-| `llms.txt` | `https://dsh-agent-rsi.github.io/docs/llms.txt` | 精简文档地图与协议索引 |
-| `llms-full.txt` | `https://dsh-agent-rsi.github.io/docs/llms-full.txt` | 英文核心文档与 `SKILL.md` 合并全文 |
-| `SKILL.md` | `https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md` | 面向外部 Agent 的分步工作流与安全护栏 |
+| `llms.txt` | `https://dsh-agent-rsi.github.io/llms.txt` | 精简文档地图与协议索引 |
+| `llms-full.txt` | `https://dsh-agent-rsi.github.io/llms-full.txt` | 英文核心文档与 `SKILL.md` 合并全文 |
+| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | 面向外部 Agent 的分步工作流与安全护栏 |
 | Replay 协议 v1 | `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md` | `dsh-replay --json` 精确输入输出规范 |
 | Eval 协议 v1 | `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md` | `dsh-eval --json` 与 YAML/JSON 规则规范 |
 
@@ -17,8 +17,8 @@
 可以直接把下面这段提示词交给 **Codex**、**Claude Code** 或任意带终端权限的 Agent：
 
 ```text
-请先阅读 https://dsh-agent-rsi.github.io/docs/llms.txt 和
-https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md。
+请先阅读 https://dsh-agent-rsi.github.io/llms.txt 和
+https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md。
 
 1. 先在临时目录跑通 offline-rsi-demo 验证工具链。
 2. 检查我的仓库，在 evaluation.yaml 中编写确定性评测硬门禁。
@@ -33,7 +33,7 @@ https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md。
 ## 不同 Agent 的接入方式
 
 ### Codex / Claude Code
-- 直接在提示词中引用 `https://dsh-agent-rsi.github.io/docs/skills/harness-rsi/SKILL.md`，或将仓库中的 `skills/harness-rsi/SKILL.md` 复制到本地 skills 目录。
+- 直接在提示词中引用 `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md`，或将仓库中的 `skills/harness-rsi/SKILL.md` 复制到本地 skills 目录。
 - 两者均可直接通过命令行或 `--json` stdin/stdout 模式驱动 `dsh-replay`、`dsh-eval` 和 `dsh-reader`。
 
 ### DeepSeek Harness

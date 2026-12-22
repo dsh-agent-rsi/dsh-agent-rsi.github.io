@@ -33,10 +33,10 @@ Safety guarantees:
 
 ## Live Demo Reports
 
-Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-agent-rsi/docs/tree/main/examples/offline-rsi-demo):
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare (HTML)</a>
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare (HTML)</a>
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate (HTML)</a>
+Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/tree/main/examples/offline-rsi-demo):
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare (HTML)</a>
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare (HTML)</a>
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate (HTML)</a>
 
 ## DSH Web/Desktop Plugin
 

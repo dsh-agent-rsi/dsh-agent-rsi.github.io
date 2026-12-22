@@ -24,8 +24,8 @@ This route runs `dsh-eval@0.1.0` and pinned `@dsh-agent-rsi/reader` locally agai
 ### Step 1: Install & run
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/docs.git
-cd docs/examples/offline-rsi-demo
+git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
+cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
 npm install   # On npm 12+, run: npm install --allow-git=all
 npm run demo
 ```
@@ -71,9 +71,9 @@ Notice two important signals in the output above:
 
 ### Step 5: Open the interactive reports
 
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare HTML</a> — side-by-side diffs, token table, and stability matrix
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare HTML</a> — hard gates, `admissionVerdict`, and Pareto relation
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate HTML</a> — Wilson 95% CIs, McNemar, and noise gates
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare HTML</a> — side-by-side diffs, token table, and stability matrix
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare HTML</a> — hard gates, `admissionVerdict`, and Pareto relation
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate HTML</a> — Wilson 95% CIs, McNemar, and noise gates
 
 ---
 

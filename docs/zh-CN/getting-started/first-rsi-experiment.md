@@ -24,8 +24,8 @@
 ### 第一步：安装并运行
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/docs.git
-cd docs/examples/offline-rsi-demo
+git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
+cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
 npm install   # npm 12+ 请运行: npm install --allow-git=all
 npm run demo
 ```
@@ -71,9 +71,9 @@ Gates             :
 
 ### 第五步：打开交互式报告
 
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare HTML</a> —— 并排 diff、Token 对比表与稳定性矩阵
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare HTML</a> —— 硬门禁结果、`admissionVerdict` 与 Pareto 关系
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate HTML</a> —— Wilson 95% CI、McNemar 与噪声门禁
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare HTML</a> —— 并排 diff、Token 对比表与稳定性矩阵
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare HTML</a> —— 硬门禁结果、`admissionVerdict` 与 Pareto 关系
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate HTML</a> —— Wilson 95% CI、McNemar 与噪声门禁
 
 ---
 

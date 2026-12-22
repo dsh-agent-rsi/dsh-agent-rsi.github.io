@@ -2,11 +2,13 @@
 
 All three DSH Agent RSI packages require **Node.js >= 22**.
 
+<!-- BEGIN:AUTO:INSTALL_TABLE -->
 | Component | Published on npm? | Verified install source |
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | Yes (`0.1.5`) | `@dsh-agent-rsi/replay@0.1.5` |
 | `@dsh-agent-rsi/eval` | Yes (`0.1.0`) | `@dsh-agent-rsi/eval@0.1.0` |
 | `@dsh-agent-rsi/reader` | **Pending** | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+<!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
 
@@ -16,11 +18,12 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 
 ## Install Standalone CLIs
 
+<!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
-# 1. Replay and Eval from npm
+# From npm
 npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
 
-# 2. Reader pinned to verified GitHub commit (npm publish pending)
+# Pinned to verified GitHub commit (npm publish pending)
 npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
 ```
 
@@ -31,6 +34,7 @@ Starting with npm 12, fetching Git dependencies is disabled by default (`EALLOWG
 npm install -g --allow-git=all git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
 ```
 :::
+<!-- END:AUTO:INSTALL_COMMANDS -->
 
 Verify installation:
 

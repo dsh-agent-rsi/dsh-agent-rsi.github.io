@@ -7,8 +7,8 @@
 需要 Node.js `>= 22` 和 Git：
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/docs.git
-cd docs/examples/offline-rsi-demo
+git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
+cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
 npm install   # npm 12+ 请运行: npm install --allow-git=all
 npm run demo
 ```
@@ -18,9 +18,9 @@ npm run demo
 ## 2. 查看报告
 
 直接用浏览器打开 `./out/eval-aggregate.html`，也可以在线查看预先生成的同款报告：
-- <a href="/docs/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
-- <a href="/docs/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
-- <a href="/docs/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
+- <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
+- <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
+- <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
 
 ## 3. 在线流程速查命令
 
