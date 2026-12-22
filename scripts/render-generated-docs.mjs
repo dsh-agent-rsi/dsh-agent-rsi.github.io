@@ -129,6 +129,68 @@ if (anyGit) {
 replaceBlock('docs/zh-CN/getting-started/installation.md', 'INSTALL_TABLE', installTableZh)
 replaceBlock('docs/zh-CN/getting-started/installation.md', 'INSTALL_COMMANDS', installCmdLinesZh.join('\n'))
 
+// 2b. Optional DSH plugin blocks & Reader page blocks
+const dshPluginsEn = [
+  '### Ambient recording plugin (`replay`)',
+  '',
+  'If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):',
+  '',
+  '```bash',
+  `dsh plugin --profile headless add ${replay.installSpec}`,
+  '```',
+  '',
+  '### Web/Desktop viewer plugin (`reader`)',
+  '',
+  'Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:',
+  '',
+  '```bash',
+  `dsh plugin --profile web add ${reader.installSpec}`,
+  '```'
+].join('\n')
+
+const dshPluginsZh = [
+  '### 环境录制插件（`replay`）',
+  '',
+  '如果你希望直接运行 `dsh headless` 时也能随时录制检查点（未设置绝对路径 `DSH_REPLAY_STORE` 时保持静默）：',
+  '',
+  '```bash',
+  `dsh plugin --profile headless add ${replay.installSpec}`,
+  '```',
+  '',
+  '### Web/Desktop 查看器插件（`reader`）',
+  '',
+  '自动接管会话工作区中的 `*.replay.json` 与 `*.eval.json`，并在右侧边栏提供 **DSH Reader** 标签页：',
+  '',
+  '```bash',
+  `dsh plugin --profile web add ${reader.installSpec}`,
+  '```'
+].join('\n')
+
+replaceBlock('docs/getting-started/installation.md', 'DSH_PLUGINS', dshPluginsEn)
+replaceBlock('docs/zh-CN/getting-started/installation.md', 'DSH_PLUGINS', dshPluginsZh)
+
+const readerInstallNoteEn = reader.npmPublished
+  ? `::: info Install note\nInstall from npm: \`npm install -g ${reader.installSpec}\`.\n:::`
+  : `::: info Install note\n\`${reader.npmName}\` is not yet published to npm. Pin the verified commit:\n\`${reader.installSpec}\` (pass \`--allow-git=all\` on npm 12+).\n:::`
+
+const readerInstallNoteZh = reader.npmPublished
+  ? `::: info 安装提示\n从 npm 安装：\`npm install -g ${reader.installSpec}\`。\n:::`
+  : `::: info 安装提示\n\`${reader.npmName}\` 暂未发布至 npm，请固定安装已核对的提交：\n\`${reader.installSpec}\`（npm 12+ 请加 \`--allow-git=all\`）。\n:::`
+
+const readerPluginCmd = ['```bash', `dsh plugin --profile web add ${reader.installSpec}`, '```'].join('\n')
+
+replaceBlock('docs/components/reader.md', 'READER_INSTALL_NOTE', readerInstallNoteEn)
+replaceBlock('docs/components/reader.md', 'READER_PLUGIN_CMD', readerPluginCmd)
+replaceBlock('docs/zh-CN/components/reader.md', 'READER_INSTALL_NOTE', readerInstallNoteZh)
+replaceBlock('docs/zh-CN/components/reader.md', 'READER_PLUGIN_CMD', readerPluginCmd)
+
+// 2c. Offline demo dependency pinning block
+const demoDepsMd = [
+  `- \`${evalPkg.npmName}\`: \`${evalPkg.npmPublished ? evalPkg.npmVersion : evalPkg.installSpec}\` (${evalPkg.npmPublished ? 'npm' : 'npm publish pending'})`,
+  `- \`${reader.npmName}\`: \`${reader.npmPublished ? reader.npmVersion : reader.installSpec}\` (${reader.npmPublished ? 'npm' : 'npm publish pending'})`
+].join('\n')
+replaceBlock('examples/offline-rsi-demo/README.md', 'DEMO_DEPS', demoDepsMd)
+
 // 3. SKILL.md install block
 const skillInstallLines = ['```bash']
 if (npmPkgs.length) skillInstallLines.push(`npm install -g ${npmPkgs.map(p => p.installSpec).join(' ')}`)
@@ -159,6 +221,32 @@ const canonicalTableZh = [
   `| \`${reader.npmName}\` | \`${reader.installSpec}\` | \`dsh-reader\`、\`dsh-rsi-reader\` | [README](${reader.protocolZhUrl}) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |`
 ].join('\n')
 
+const replayCol = `Replay \`${replay.version}\``
+const evalCol = `Eval \`${evalPkg.version}\``
+const readerCol = reader.npmPublished ? `Reader \`${reader.version}\`` : `Reader (\`${reader.shortCommit}\`)`
+
+const compatMatrixEn = [
+  `| Requirement | ${replayCol} | ${evalCol} | ${readerCol} |`,
+  '| --- | --- | --- | --- |',
+  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` |`,
+  '| Git | Required | Only if no `workspaceDiff` | Not required |',
+  `| DeepSeek Harness (\`dsh\`) | \`0.3.x\` (\`${ecosystem.dshTestedVersion}\`) for live runs | Not required | Optional (Web/Desktop plugin) |`,
+  '| OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |',
+  '| Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |',
+  '| JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |'
+].join('\n')
+
+const compatMatrixZh = [
+  `| 项目 | ${replayCol} | ${evalCol} | ${readerCol} |`,
+  '| --- | --- | --- | --- |',
+  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` |`,
+  '| Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 |',
+  `| DeepSeek Harness (\`dsh\`) | 在线运行需 \`0.3.x\`（\`${ecosystem.dshTestedVersion}\`） | 不需要 | 可选（Web/Desktop 插件） |`,
+  '| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |',
+  '| 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 |',
+  '| JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval |'
+].join('\n')
+
 function buildCliHelpBlock(headingLevel = '###') {
   return ['replay', 'eval', 'reader'].map(key => {
     const entry = cliHelp[key]
@@ -167,8 +255,10 @@ function buildCliHelpBlock(headingLevel = '###') {
 }
 
 replaceBlock('docs/reference/cli-and-protocol.md', 'CANONICAL_SPECS', canonicalTableEn)
+replaceBlock('docs/reference/cli-and-protocol.md', 'COMPAT_MATRIX', compatMatrixEn)
 replaceBlock('docs/reference/cli-and-protocol.md', 'CLI_HELP', buildCliHelpBlock('###'))
 replaceBlock('docs/zh-CN/reference/cli-and-protocol.md', 'CANONICAL_SPECS', canonicalTableZh)
+replaceBlock('docs/zh-CN/reference/cli-and-protocol.md', 'COMPAT_MATRIX', compatMatrixZh)
 replaceBlock('docs/zh-CN/reference/cli-and-protocol.md', 'CLI_HELP', buildCliHelpBlock('###'))
 
 // 5. Generate full Upstream Releases & Sync pages (EN + zh-CN)
@@ -213,7 +303,7 @@ const releasesEn = [
   '',
   formatChangelogSection('replay', replay, 'No CHANGELOG.md published yet.'),
   formatChangelogSection('eval', evalPkg, 'No CHANGELOG.md published yet.'),
-  formatChangelogSection('reader', reader, 'No `CHANGELOG.md` published yet; pinned to the latest verified `main` commit above.')
+  formatChangelogSection('reader', reader, reader.npmPublished ? 'No `CHANGELOG.md` published yet.' : 'No `CHANGELOG.md` published yet; pinned to the latest verified `main` commit above.')
 ].join('\n').trim() + '\n'
 
 const releasesZh = [
@@ -241,7 +331,7 @@ const releasesZh = [
   '',
   formatChangelogSection('replay', replay, '暂未发布 `CHANGELOG.md`。'),
   formatChangelogSection('eval', evalPkg, '暂未发布 `CHANGELOG.md`。'),
-  formatChangelogSection('reader', reader, '暂未发布 `CHANGELOG.md`，当前固定到上方已核对的 `main` 提交。')
+  formatChangelogSection('reader', reader, reader.npmPublished ? '暂未发布 `CHANGELOG.md`。' : '暂未发布 `CHANGELOG.md`，当前固定到上方已核对的 `main` 提交。')
 ].join('\n').trim() + '\n'
 
 writeIfChanged('docs/reference/releases.md', releasesEn)

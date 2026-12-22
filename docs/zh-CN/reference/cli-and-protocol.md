@@ -9,12 +9,13 @@
 | --- | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
 | `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.1.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## 兼容性矩阵
 
-| 项目 | Replay `0.1.5` | Eval `0.1.0` | Reader (`18bce68`) |
+<!-- BEGIN:AUTO:COMPAT_MATRIX -->
+| 项目 | Replay `0.1.5` | Eval `0.1.0` | Reader `0.1.0` |
 | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` |
 | Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 |
@@ -22,6 +23,7 @@
 | 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |
 | 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 |
 | JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval |
+<!-- END:AUTO:COMPAT_MATRIX -->
 
 ## 自动同步的 CLI `--help` 输出
 
@@ -62,7 +64,7 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`18bce68`)
+### `dsh-reader --help` (`0.1.0`)
 
 ```text
 dsh-reader (dsh-rsi-reader) 0.1.0

@@ -40,7 +40,7 @@ DSH Agent RSI 采用**小工具、强契约**的架构：每个仓库均可独�
 | 仓库 | 用途 |
 | --- | --- |
 | `dsh-agent-rsi/.github` | 组织首页 README 与公共标识 |
-| `dsh-agent-rsi/docs` | 本 VitePress 文档站、离线演示、`llms.txt` 与 `harness-rsi` skill |
+| `dsh-agent-rsi/dsh-agent-rsi.github.io` | 官方首页、中英文 VitePress 文档站、离线演示、自动同步流水线、`llms.txt` 与 `harness-rsi` skill |
 | `dsh-agent-rsi/replay` | 检查点录制、历史回放、隔离分叉与 A/B 对比 |
 | `dsh-agent-rsi/eval` | 声明式评测引擎、准入与 Pareto 计算、统计聚合 |
 | `dsh-agent-rsi/reader` | 只读 HTML/Markdown 报告器与 DSH Web/Desktop 插件 |

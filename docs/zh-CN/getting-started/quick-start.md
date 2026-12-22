@@ -9,7 +9,7 @@
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # npm 12+ 请运行: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

@@ -13,8 +13,8 @@
   },
   "reader": {
     "bin": "dsh-reader",
-    "version": "18bce68",
-    "installSpec": "git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95",
+    "version": "0.1.0",
+    "installSpec": "@dsh-agent-rsi/reader@0.1.0",
     "help": "dsh-reader (dsh-rsi-reader) 0.1.0\nRead-only viewer and report generator for DeepSeek Harness replay JSON artifacts.\n\nUsage:\n  dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]\n  dsh-reader --help\n  dsh-reader --version\n\nExamples:\n  dsh-replay compare --id \"$ID\" --event \"$CUT\" --name concise --inject \"Be concise.\" | dsh-reader --out compare.html\n  dsh-reader trace.replay.json --out trace.md\n  dsh-replay inspect --id \"$ID\" --text | dsh-reader --format md\n\nFormat resolution:\n  1. Explicit --format (html | md | markdown)\n  2. Inferred from --out extension (.md / .markdown -> md)\n  3. Default: html\n\nOutput safety:\n  Refuses to overwrite the input file (even with --force).\n  Refuses to overwrite an existing --out file unless --force / -f is passed."
   }
 }

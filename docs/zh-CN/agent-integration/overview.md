@@ -37,7 +37,7 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md。
 - 两者均可直接通过命令行或 `--json` stdin/stdout 模式驱动 `dsh-replay`、`dsh-eval` 和 `dsh-reader`。
 
 ### DeepSeek Harness
-- 可选安装 `dsh-replay` 作为环境录制插件（`dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5`）。
+- 可选安装 `dsh-replay` 作为环境录制插件（`dsh plugin --profile headless add @dsh-agent-rsi/replay`）。
 - 在 `web` profile 安装 `dsh-reader`，即可在右侧边栏直接打开 `*.replay.json` 与 `*.eval.json`。
 
 ### 自定义自动化循环

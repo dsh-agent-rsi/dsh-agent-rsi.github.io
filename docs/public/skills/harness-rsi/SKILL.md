@@ -13,12 +13,8 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
-# Not yet on npm; pin to the verified commit:
-npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
 ```
-
-> On **npm 12+**, `allow-git` defaults to `none`. Pass `--allow-git=all` (or set `npm_config_allow_git=all`) when installing pinned Git dependencies.
 <!-- END:AUTO:SKILL_INSTALL -->
 
 ## 2. Verify the toolchain offline first (zero model cost)
@@ -28,7 +24,7 @@ Before spending live model credits, verify `dsh-eval` and `dsh-reader` against t
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # npm 12+: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

@@ -2,7 +2,7 @@
 
 [代码仓库](https://github.com/dsh-agent-rsi/eval) · [JSON 协议 v1](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-`dsh-eval`（别名 `dsh-rsi-eval`，npm `0.1.0`）负责以声明式 YAML/JSON 规则评测 `dsh-replay run` 单次结果、对比 `dsh-replay compare` 多臂实验，并通过 `aggregate` 执行严谨的多重复/跨任务统计检验。
+`dsh-eval`（别名 `dsh-rsi-eval`）负责以声明式 YAML/JSON 规则评测 `dsh-replay run` 单次结果、对比 `dsh-replay compare` 多臂实验，并通过 `aggregate` 执行严谨的多重复/跨任务统计检验。
 
 ## CLI 动作
 

@@ -14,7 +14,7 @@
 
 ## 已知复现边界
 
-基于 `dsh-replay`（`0.1.5`）与 `dsh-eval`（`0.1.0`）：
+基于当前固定的 `dsh-replay` 与 `dsh-eval` 版本（见[安装指南](/zh-CN/getting-started/installation)与[版本动态](/zh-CN/reference/releases)）：
 
 - **未恢复的环境状态（`notRestored`）**：Git 快照仅覆盖已跟踪文件（含未暂存改动）及未忽略的新建文件（`scope: "worktree-non-ignored"`），**不包含**：
   - `gitignored_files`（如 `node_modules/`、`.env`、构建产物）
@@ -24,16 +24,17 @@
 - **非操作系统沙箱**：独立工作目录不会隔离本机凭证、网络访问、绝对路径或外部服务。
 - **步数上限范围**：`--max-steps` **仅作用于根 Agent**，且单步内可能包含重试与多次工具调用。
 - **Token 统计规则**：`inputTokens` 不含缓存读写；`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens` 独立记录；缺失或未完成统计为 `null`，绝不填 `0`。
-- **分发状态**：`@dsh-agent-rsi/reader` 暂未发布到 npm，当前需固定提交安装（`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95`），npm 12+ 需加 `--allow-git=all`。
+- **分发状态**：若某组件尚未发布至 npm（详见[安装指南](/zh-CN/getting-started/installation)），请通过固定 Git 提交安装，npm 12+ 需加 `--allow-git=all`。
 - **批量对比中途失败**：若 `compare` 在预检后中途失败，会在 `--out` 目录下写入 `.replay-progress.json`，并保留已创建的分支目录与子会话供排查。
 
 ## 路线图
 
 | 优先级 | 事项 | 状态 |
 | --- | --- | --- |
-| P0 | 组织首页（`.github`）与中英文 VitePress 文档站（`docs`） | 已完成 |
+| P0 | 组织首页（`.github`）与中英文 VitePress 官网文档站（`dsh-agent-rsi.github.io`） | 已完成 |
 | P0 | 零 API 费用离线演示与可交互 Reader HTML 报告 | 已完成 |
 | P1 | 外部 Agent 入口（`llms.txt`、`llms-full.txt`、`SKILL.md`） | 已完成 |
+| P1 | 交互式首页与上游版本文档自动同步流水线 | 已完成 |
 | P1 | 将 `@dsh-agent-rsi/reader` 正式发布至 npm | 规划中 |
 | P1 | 在 GitHub Pages 提供纯静态拖拽版 Reader | 规划中 |
 | P2 | 建立标准多任务 `benchmarks` 仓库（`>= 10` 个配对任务，满足 McNemar 统计效力） | 规划中 |

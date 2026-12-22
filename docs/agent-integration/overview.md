@@ -37,7 +37,7 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 - Both agents can drive `dsh-replay`, `dsh-eval`, and `dsh-reader` directly via shell commands or `--json` stdin/stdout mode.
 
 ### DeepSeek Harness
-- Use `dsh-replay` as an optional ambient recorder plugin (`dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5`).
+- Use `dsh-replay` as an optional ambient recorder plugin (`dsh plugin --profile headless add @dsh-agent-rsi/replay`).
 - Install `dsh-reader` in `web` profile to inspect `*.replay.json` and `*.eval.json` directly inside the DSH right sidebar.
 
 ### Custom Orchestration Loops

@@ -9,7 +9,7 @@ Requires Node.js `>= 22` and Git:
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # On npm 12+, run: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

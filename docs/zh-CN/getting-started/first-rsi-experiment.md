@@ -19,14 +19,14 @@
 
 ## 路线 A：免费离线演示
 
-该路线在本地使用 `dsh-eval@0.1.0` 和固定提交的 `@dsh-agent-rsi/reader`，评测两份脱敏合成的 `replay compare` 产物（每任务 3 次重复，`baseline` vs `guided-diff`），所有路径和会话 ID 均为虚构值（`/workspace/demo/...`）。
+该路线在本地使用 `dsh-eval` 和 `@dsh-agent-rsi/reader`，评测两份脱敏合成的 `replay compare` 产物（每任务 3 次重复，`baseline` vs `guided-diff`），所有路径和会话 ID 均为虚构值（`/workspace/demo/...`）。
 
 ### 第一步：安装并运行
 
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # npm 12+ 请运行: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

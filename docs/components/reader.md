@@ -4,10 +4,11 @@
 
 `dsh-reader` (alias `dsh-rsi-reader`) is a **zero-runtime-dependency, strictly read-only** human viewer and report generator for `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts.
 
+<!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
-`@dsh-agent-rsi/reader` is not yet published to npm. Pin the verified commit:
-`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` (pass `--allow-git=all` on npm 12+).
+Install from npm: `npm install -g @dsh-agent-rsi/reader@0.1.0`.
 :::
+<!-- END:AUTO:READER_INSTALL_NOTE -->
 
 ## Usage (CLI)
 
@@ -40,9 +41,11 @@ Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-ag
 
 ## DSH Web/Desktop Plugin
 
+<!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - Automatically claims `*.replay.json` and `*.eval.json` inside the session workspace (leaves generic `*.json` untouched).
 - Adds a **DSH Reader** Guide tab in the right sidebar for dragging, picking, or pasting any `.json` artifact.

@@ -40,7 +40,7 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
 | Repository | Purpose |
 | --- | --- |
 | `dsh-agent-rsi/.github` | Organization profile README and shared community metadata |
-| `dsh-agent-rsi/docs` | This VitePress site, runnable offline demo, `llms.txt`, and `harness-rsi` skill |
+| `dsh-agent-rsi/dsh-agent-rsi.github.io` | Official website, bilingual VitePress wiki, offline demo, auto-sync pipeline, `llms.txt`, and `harness-rsi` skill |
 | `dsh-agent-rsi/replay` | Checkpoint recorder, history inspector, fork/branch runner, A/B comparator |
 | `dsh-agent-rsi/eval` | Declarative evaluation engine, Pareto/admission logic, statistical aggregator |
 | `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer and DSH Web/Desktop plugin |

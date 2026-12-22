@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/dsh-agent-rsi/eval) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-`dsh-eval` (alias `dsh-rsi-eval`, npm `0.1.0`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
+`dsh-eval` (alias `dsh-rsi-eval`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
 
 ## CLI Actions
 

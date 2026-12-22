@@ -1,6 +1,6 @@
 # DSH Agent RSI — Full English Documentation Bundle
 
-Generated automatically from dsh-agent-rsi/docs.
+Generated automatically from dsh-agent-rsi/dsh-agent-rsi.github.io.
 Index: https://dsh-agent-rsi.github.io/llms.txt
 
 ---
@@ -23,12 +23,8 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
-# Not yet on npm; pin to the verified commit:
-npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
 ```
-
-> On **npm 12+**, `allow-git` defaults to `none`. Pass `--allow-git=all` (or set `npm_config_allow_git=all`) when installing pinned Git dependencies.
 <!-- END:AUTO:SKILL_INSTALL -->
 
 ## 2. Verify the toolchain offline first (zero model cost)
@@ -38,7 +34,7 @@ Before spending live model credits, verify `dsh-eval` and `dsh-reader` against t
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # npm 12+: npm install --allow-git=all
+npm install
 npm run demo
 ```
 
@@ -198,7 +194,7 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
 | Repository | Purpose |
 | --- | --- |
 | `dsh-agent-rsi/.github` | Organization profile README and shared community metadata |
-| `dsh-agent-rsi/docs` | This VitePress site, runnable offline demo, `llms.txt`, and `harness-rsi` skill |
+| `dsh-agent-rsi/dsh-agent-rsi.github.io` | Official website, bilingual VitePress wiki, offline demo, auto-sync pipeline, `llms.txt`, and `harness-rsi` skill |
 | `dsh-agent-rsi/replay` | Checkpoint recorder, history inspector, fork/branch runner, A/B comparator |
 | `dsh-agent-rsi/eval` | Declarative evaluation engine, Pareto/admission logic, statistical aggregator |
 | `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer and DSH Web/Desktop plugin |
@@ -217,7 +213,7 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | Yes (`0.1.5`) | `@dsh-agent-rsi/replay@0.1.5` |
 | `@dsh-agent-rsi/eval` | Yes (`0.1.0`) | `@dsh-agent-rsi/eval@0.1.0` |
-| `@dsh-agent-rsi/reader` | **Pending** | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+| `@dsh-agent-rsi/reader` | Yes (`0.1.0`) | `@dsh-agent-rsi/reader@0.1.0` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -231,19 +227,8 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
-
-# Pinned to verified GitHub commit (npm publish pending)
-npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
 ```
-
-::: warning npm 12+ requires `--allow-git=all`
-Starting with npm 12, fetching Git dependencies is disabled by default (`EALLOWGIT`). If you see `Fetching packages of type "git" have been disabled`, pass `--allow-git=all`:
-
-```bash
-npm install -g --allow-git=all git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
-```
-:::
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
 Verify installation:
@@ -258,6 +243,7 @@ Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-read
 
 ## Optional: Install as DeepSeek Harness Plugins
 
+<!-- BEGIN:AUTO:DSH_PLUGINS -->
 ### Ambient recording plugin (`replay`)
 
 If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):
@@ -271,12 +257,13 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5
 Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:
 
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:DSH_PLUGINS -->
 
 ## Choose What to Install
 
-- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + pinned `reader` locally).
+- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + `reader` locally).
 - **Evaluating existing JSON artifacts**: Install `eval` + `reader`.
 - **Running live Harness experiments**: Install all three (`replay`, `eval`, `reader`) plus `dsh` `0.3.x`.
 
@@ -296,7 +283,7 @@ Requires Node.js `>= 22` and Git:
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # On npm 12+, run: npm install --allow-git=all
+npm install
 npm run demo
 ```
 
@@ -360,14 +347,14 @@ Choose either route below:
 
 ## Route A: Free Offline Demo
 
-This route runs `dsh-eval@0.1.0` and pinned `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
+This route runs `dsh-eval` and `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
 
 ### Step 1: Install & run
 
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # On npm 12+, run: npm install --allow-git=all
+npm install
 npm run demo
 ```
 
@@ -568,7 +555,7 @@ Never equate `status: "completed"` with task success. `dsh-eval` separates execu
 
 [Repository](https://github.com/dsh-agent-rsi/replay) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-`dsh-replay` (alias `dsh-rsi-replay`, npm `0.1.5`) records Git worktree checkpoints during DeepSeek Harness sessions, lets you inspect history offline, and runs controlled A/A or A/B branches from the exact same boundary.
+`dsh-replay` (alias `dsh-rsi-replay`) records Git worktree checkpoints during DeepSeek Harness sessions, lets you inspect history offline, and runs controlled A/A or A/B branches from the exact same boundary.
 
 ## Actions Overview
 
@@ -627,7 +614,7 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 
 [Repository](https://github.com/dsh-agent-rsi/eval) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-`dsh-eval` (alias `dsh-rsi-eval`, npm `0.1.0`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
+`dsh-eval` (alias `dsh-rsi-eval`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
 
 ## CLI Actions
 
@@ -686,10 +673,11 @@ See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eva
 
 `dsh-reader` (alias `dsh-rsi-reader`) is a **zero-runtime-dependency, strictly read-only** human viewer and report generator for `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts.
 
+<!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
-`@dsh-agent-rsi/reader` is not yet published to npm. Pin the verified commit:
-`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` (pass `--allow-git=all` on npm 12+).
+Install from npm: `npm install -g @dsh-agent-rsi/reader@0.1.0`.
 :::
+<!-- END:AUTO:READER_INSTALL_NOTE -->
 
 ## Usage (CLI)
 
@@ -722,9 +710,11 @@ Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-ag
 
 ## DSH Web/Desktop Plugin
 
+<!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - Automatically claims `*.replay.json` and `*.eval.json` inside the session workspace (leaves generic `*.json` untouched).
 - Adds a **DSH Reader** Guide tab in the right sidebar for dragging, picking, or pasting any `.json` artifact.
@@ -782,7 +772,7 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 - Both agents can drive `dsh-replay`, `dsh-eval`, and `dsh-reader` directly via shell commands or `--json` stdin/stdout mode.
 
 ### DeepSeek Harness
-- Use `dsh-replay` as an optional ambient recorder plugin (`dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5`).
+- Use `dsh-replay` as an optional ambient recorder plugin (`dsh plugin --profile headless add @dsh-agent-rsi/replay`).
 - Install `dsh-reader` in `web` profile to inspect `*.replay.json` and `*.eval.json` directly inside the DSH right sidebar.
 
 ### Custom Orchestration Loops
@@ -828,7 +818,7 @@ Honest engineering requires documenting what a toolkit **cannot** prove, not onl
 
 ## Known Reproducibility Limitations
 
-From `dsh-replay` (`0.1.5`) and `dsh-eval` (`0.1.0`):
+From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installation](/getting-started/installation) and [Upstream Releases](/reference/releases)):
 
 - **Environment boundaries (`notRestored`)**: Git snapshots restore tracked files (including unstaged edits) and non-ignored untracked files (`scope: "worktree-non-ignored"`). They do **not** restore:
   - `gitignored_files` (e.g. `node_modules/`, `.env`, build caches)
@@ -838,16 +828,17 @@ From `dsh-replay` (`0.1.5`) and `dsh-eval` (`0.1.0`):
 - **No OS sandbox**: Separate working directories do not isolate credentials, network access, absolute paths, or external services.
 - **Step limits**: `--max-steps` applies to the **root agent only**, and a single step may include retries and multiple tool calls.
 - **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt totals are `null` — never coerced to `0`.
-- **Distribution status**: `@dsh-agent-rsi/reader` is not yet published on npm and must be installed via pinned commit (`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95`). On npm 12+, pass `--allow-git=all`.
+- **Distribution status**: If a package is not yet published on npm (see [Installation](/getting-started/installation)), pin it via Git commit and pass `--allow-git=all` on npm 12+.
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
 ## Roadmap
 
 | Priority | Item | Status |
 | --- | --- | --- |
-| P0 | Organization profile (`.github`) & bilingual VitePress wiki (`docs`) | Ready |
+| P0 | Organization profile (`.github`) & bilingual VitePress website & wiki (`dsh-agent-rsi.github.io`) | Ready |
 | P0 | Self-contained offline demo + live Reader HTML reports | Ready |
 | P1 | AI agent entrypoints (`llms.txt`, `llms-full.txt`, `SKILL.md`) | Ready |
+| P1 | Interactive landing page & automated upstream release docs sync | Ready |
 | P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
 | P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |
@@ -869,12 +860,13 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | --- | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
 | `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.1.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
-| Requirement | Replay `0.1.5` | Eval `0.1.0` | Reader (`18bce68`) |
+<!-- BEGIN:AUTO:COMPAT_MATRIX -->
+| Requirement | Replay `0.1.5` | Eval `0.1.0` | Reader `0.1.0` |
 | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` |
 | Git | Required | Only if no `workspaceDiff` | Not required |
@@ -882,6 +874,7 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |
 | Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |
 | JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |
+<!-- END:AUTO:COMPAT_MATRIX -->
 
 ## Auto-Synced CLI `--help` Output
 
@@ -922,7 +915,7 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`18bce68`)
+### `dsh-reader --help` (`0.1.0`)
 
 ```text
 dsh-reader (dsh-rsi-reader) 0.1.0
@@ -969,7 +962,7 @@ Output safety:
 
 This page is **generated automatically** from `data/ecosystem.json`, `data/cli-help.json`, and `data/upstream-changelogs.json`.
 
-- Last semantic sync: `2026-12-22T12:06:43.891Z`
+- Last semantic sync: `2026-12-22T12:17:44.499Z`
 - Tested DeepSeek Harness: `0.3.0-rc.4`
 - Node.js requirement: `>= 22`
 
@@ -977,9 +970,9 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 | Package | Channel | Version / Tag | Main Commit | Install Spec |
 | --- | --- | --- | --- | --- |
-| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.1.5` (`v0.1.5`) | [`461238d`](https://github.com/dsh-agent-rsi/replay/commit/461238d72a53f384e291fb655a4e742ea2c1fc55) | `@dsh-agent-rsi/replay@0.1.5` |
-| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.1.0` (`v0.1.0`) | [`9c8948d`](https://github.com/dsh-agent-rsi/eval/commit/9c8948d6c127ee87785add46edbe508eeddeeac1) | `@dsh-agent-rsi/eval@0.1.0` |
-| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | GitHub commit | `18bce68` | [`18bce68`](https://github.com/dsh-agent-rsi/reader/commit/18bce68bb5bb39a4cd02de5af4e09704ee02ac95) | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.1.5` (`v0.1.5`) | [`59941d6`](https://github.com/dsh-agent-rsi/replay/commit/59941d62da28e8b07d3371752fe91ee85de1c2c6) | `@dsh-agent-rsi/replay@0.1.5` |
+| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.1.0` (`v0.1.0`) | [`d9c6f6d`](https://github.com/dsh-agent-rsi/eval/commit/d9c6f6de0fa383ccfe95df2288dcccac215db0cd) | `@dsh-agent-rsi/eval@0.1.0` |
+| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.1.0` (`v0.1.0`) | [`35d221e`](https://github.com/dsh-agent-rsi/reader/commit/35d221e7f38b8a98284954b47224f95bac02b5c2) | `@dsh-agent-rsi/reader@0.1.0` |
 
 ## How Auto-Sync Works
 
@@ -989,20 +982,15 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 ## dsh-agent-rsi/replay (`0.1.5`)
 
-### [Unreleased]
-
-
-
-
 ### [0.1.5] - 2026-12-22
 
-### Added
+#### Added
 - Top-level `producer: "dsh-agent-rsi/replay"` identifier on all JSON v1 responses and CLI error envelopes for unambiguous cross-tool detection (e.g. by `@dsh-agent-rsi/reader`).
 
-### Changed
+#### Changed
 - Raised `compare --repeats` cap from 10 to 20 (and total expanded arms cap from 10 to 50) and interleaved execution by repeat round (`repeat 1` across variants, then `repeat 2`, etc.) to reduce temporal drift while keeping output `arms` in grouped order.
 
-### Fixed
+#### Fixed
 - Eliminated `--patch` TOCTOU drift between `variant.patchSha256` and executed patch content by freezing each unique patch file once at experiment start (preserving original directory anchoring for relative `./`/`../` plugin paths) and pre-validating it with boot-free `dsh --profile headless --dump-config --patch` before spending any model credits.
 - Preserved completed arm results on mid-batch `compare` failure: the nonzero error JSON now includes `partial: true`, `completedArms`, `failedArm`, `pendingArms`, `timing`, and optional `comparison`, and persists incremental `.replay-progress.json` under `--out` during execution.
 - Prevented `ENOBUFS` crashes on >64 MiB diffs by writing `git diff` patch output to a temporary file descriptor and reading only `maxPatchBytes + 1` bytes into memory.
@@ -1012,24 +1000,28 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 ### [0.1.4] - 2026-12-21
 
-### Added
+#### Added
 - `compare --repeats N` (1–10, capped at 10 total arms) supporting pure A/A variance tests (`compare --id <ID> --turn <T> --repeats 2` with no variant) and repeated multi-arm A/B runs, tagging arms with `group` and `repeat` and reporting per-group `comparison.stability` (`allSameStatus`, `allSameFinalText`, `allSameWorkspace`).
 - Snapshot completeness metadata: `snapshot.ignored` counts top-level gitignored entries skipped at capture time (using `git ls-files --directory`), and `fork`/`run`/`compare` declare `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`.
 - Wall-clock phase timing breakdown (`timing`: `{ totalMs }` on `record`; `{ forkMs, runMs, totalMs }` on `run`; `{ forkMs, runMs, diffMs, totalMs }` on `compare`).
 - Lightweight provenance fields on `record`, `run`, and `compare` responses: `engineVersion`, `startedAt`, `finishedAt`, and `variant.patchSha256` whenever a Cordis `--patch` file is used.
 
+
+### [0.1.3] - 2026-12-21
+
+#### Fixed
+- Fixed `workspaceDiff` and `compareWorkspaces` misreporting `sameWorkspace: true` when an agent executes `git commit` (or `git commit --amend`) inside a replay branch: `workspaceDiff` now diffs against the immutable checkpoint `snapshot.tree` / `snapshot.commit` (with `snapshots.git/objects` attached via `GIT_ALTERNATE_OBJECT_DIRECTORIES`), and `compareWorkspaces` compares final non-ignored Git trees directly across arms instead of relying on `HEAD`-relative changed-file lists.
+- Isolated internal `git diff` calls with `--no-ext-diff --no-color --no-renames` and `-c commit.gpgSign=false` so user global Git settings (`diff.external`, `color.diff=always`, `commit.gpgSign=true`) cannot corrupt replay diffs or break tests.
+- Fixed launching Windows Desktop DSH (Electron) and other `.cmd`/`.bat` wrappers installed under paths containing spaces (e.g. `C:\Users\<user>\AppData\Local\Programs\DeepSeek Harness\dsh.cmd`) by wrapping `cmd.exe /d /s /c` invocations with outer quotes and `windowsVerbatimArguments: true`, tightening `parseWin32Shim` to Node/npm/pnpm shims only, and preferring `.exe`/`.cmd`/`.bat` over extensionless POSIX shims when `DSH_BIN` specifies a path.
+- Added Windows CI integration coverage for spaced Desktop-style `.cmd` wrappers and unit test isolation from global Git signing/hooks configuration.
+
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
 ## dsh-agent-rsi/eval (`0.1.0`)
 
-### [Unreleased]
-
-
-
-
 ### [0.1.0] - 2026-12-22
 
-### Added
+#### Added
 - Pure-Node cross-platform CLI (`dsh-eval` and `dsh-rsi-eval`) and ESM library (`index.mjs`) with JSON v1 protocol (`schemaVersion: 1`, `producer: "dsh-agent-rsi/eval"`), supporting `validate`, `evaluate`, `compare`, `aggregate`, `--result -` piping, and `--json` stdin mode.
 - Declarative YAML/JSON v1 spec validator (`spec.mjs`) with strict schema/key checks, deterministic `specHash`, glob matching, and cross-platform POSIX path validation for command overlays.
 - Uniform `{ status, score, explain }` verdicts with strict gate precedence (`error > fail > inconclusive > pass > skipped`) without forcing a composite score across quality, cost, and latency.
@@ -1048,6 +1040,25 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/reader (`#18bce68`)
+## dsh-agent-rsi/reader (`0.1.0`)
 
-No `CHANGELOG.md` published yet; pinned to the latest verified `main` commit above.
+### [0.1.0] - 2026-12-22
+
+#### Added
+- Zero-dependency ESM core (`src/`, zero `node:*` imports) and dual CLI (`dsh-reader` and `dsh-rsi-reader`) supporting file input, async chunked stdin piping (avoiding non-blocking `EAGAIN`), offline single-file HTML / Markdown output, atomic temp-file writes, and input-overwrite / `--force` protection (including symlink/hardlink checks).
+- `@dsh-agent-rsi/replay` JSON v1 views (`compare`, `inspect`, `replay`, `run`, `record`, `fork`, `recorder`, and error envelope):
+  - Sequential `Turn -> Step` state-machine timeline preserving exact `seq` order even when events omit `turn`/`step` or start mid-step.
+  - 5 strictly separate token fields (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`) with `reasoningTokens` never summed into `outputTokens` and `null` preserved as `N/A`.
+  - Side-by-side `finalText` diff, `workspaceDiff` & `crossDiff` unified diff viewers with truncation alerts, and Bash/PowerShell copyable `dsh-replay` commands preserving custom `--store`.
+- `@dsh-agent-rsi/eval` JSON v1 views (`validate`, `evaluate`, `compare`, `aggregate`, and error envelope):
+  - `compare`: verdict banner, provenance, arms verdicts, treatment comparison matrix (`single` / `pairwise` / `admission` / `gateChange` / `pareto`), `resourceDeltas`, collapsible evaluator evidence, and pairwise `winner` column.
+  - `aggregate`: group reliability table (pass rate, strict pass rate, Wilson 95% CI, `flaky` flag, task-level pass rate), task-level exact one-sided McNemar comparisons, collapsible noise/reliability gates, and numeric dispersion stats (`mean`, `median`, `min`, `max`, `sd`, `se`, `mad`, `iqr`).
+- DSH Web/Desktop plugin (`@dsh-agent-rsi/reader/client`, `cordis.patch.yml`, `lib/client.js`):
+  - Claims dedicated `*.replay.json` / `*.eval.json` workspace files and adds a sidebar Guide tab to drop, pick, or paste any `.json` report.
+  - Renders inside `<iframe sandbox="allow-scripts" srcdoc="...">` (strictly omitting `allow-same-origin`) for XSS isolation.
+  - Supports both Base64 string (`0.3.0-rc.4`) and `Uint8Array` `workspaceFiles.readBytes` payloads with strict Base64 validation, 2 MiB paged reads stitching multi-byte UTF-8 boundaries, and `workspace-file/too-large` retry.
+  - Cross-platform POSIX module ID resolution in `scripts/build-dsh-client.mjs`.
+- Security hardening across HTML and Markdown outputs: strict HTML entity escaping, safe JSON-in-`<script>` escaping (`<` → `\u003c`, `\u2028`, `\u2029`), strict CSP (`default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;`), DOM `textContent`-only client script, dynamic backtick fences (`mdFence`), and complete inline/cell/code Markdown escaping (`mdCell`, `mdInline`, `mdCode`).
+- Automated GitHub Actions CI (`ci.yml`) on `ubuntu-latest` and `windows-latest`, and tag-driven release workflow (`release.yml`) with `CHANGELOG.md`-driven GitHub Release notes, tarball checksums, and npm OIDC Trusted Publishing with provenance.
+
+[View full CHANGELOG.md](https://github.com/dsh-agent-rsi/reader/blob/main/CHANGELOG.md)

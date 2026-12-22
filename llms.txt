@@ -14,7 +14,7 @@
 
 - [What is DSH Agent RSI?](https://dsh-agent-rsi.github.io/introduction/what-is-dsh-agent-rsi.html): Problem statement, why Harness RSI, scope boundaries.
 - [Architecture](https://dsh-agent-rsi.github.io/introduction/architecture.html): How Replay, Eval, and Reader collaborate over JSON v1.
-- [Installation](https://dsh-agent-rsi.github.io/getting-started/installation.html): Pinned install commands (`@dsh-agent-rsi/replay@0.1.5`, `@dsh-agent-rsi/eval@0.1.0`, pinned `reader` commit, npm 12+ note).
+- [Installation](https://dsh-agent-rsi.github.io/getting-started/installation.html): Auto-synced pinned install commands for Replay, Eval, and Reader (plus npm 12+ note).
 - [Quick Start](https://dsh-agent-rsi.github.io/getting-started/quick-start.html): 2-minute offline demo and command cheatsheet.
 - [Your First RSI Experiment](https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html): Flagship 8-step tutorial with Route A (free offline demo) and Route B (live experiment).
 - [Core Concepts](https://dsh-agent-rsi.github.io/concepts/core-concepts.html): Sessions, turns/steps/events, checkpoints, counterfactual replay, admission verdicts, A/A & A/B testing, statistical reliability.

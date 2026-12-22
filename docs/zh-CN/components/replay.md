@@ -2,7 +2,7 @@
 
 [代码仓库](https://github.com/dsh-agent-rsi/replay) · [JSON 协议 v1](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-`dsh-replay`（别名 `dsh-rsi-replay`，npm `0.1.5`）用于在 DeepSeek Harness 会话中记录 Git 工作区检查点、离线回放历史，并从完全相同的边界运行受控 A/A 或 A/B 分支。
+`dsh-replay`（别名 `dsh-rsi-replay`）用于在 DeepSeek Harness 会话中记录 Git 工作区检查点、离线回放历史，并从完全相同的边界运行受控 A/A 或 A/B 分支。
 
 ## 动作总览
 

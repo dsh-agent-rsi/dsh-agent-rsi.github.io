@@ -9,12 +9,13 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | --- | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
 | `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/reader` | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.1.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
-| Requirement | Replay `0.1.5` | Eval `0.1.0` | Reader (`18bce68`) |
+<!-- BEGIN:AUTO:COMPAT_MATRIX -->
+| Requirement | Replay `0.1.5` | Eval `0.1.0` | Reader `0.1.0` |
 | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` |
 | Git | Required | Only if no `workspaceDiff` | Not required |
@@ -22,6 +23,7 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |
 | Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |
 | JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |
+<!-- END:AUTO:COMPAT_MATRIX -->
 
 ## Auto-Synced CLI `--help` Output
 
@@ -62,7 +64,7 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`18bce68`)
+### `dsh-reader --help` (`0.1.0`)
 
 ```text
 dsh-reader (dsh-rsi-reader) 0.1.0

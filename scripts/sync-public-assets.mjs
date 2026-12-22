@@ -42,7 +42,7 @@ copyFileSync(join(rootDir, 'skills', 'harness-rsi', 'SKILL.md'), join(publicSkil
 const sections = [
   '# DSH Agent RSI — Full English Documentation Bundle',
   '',
-  'Generated automatically from dsh-agent-rsi/docs.',
+  'Generated automatically from dsh-agent-rsi/dsh-agent-rsi.github.io.',
   'Index: https://dsh-agent-rsi.github.io/llms.txt',
   ''
 ]

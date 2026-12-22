@@ -19,14 +19,14 @@ Choose either route below:
 
 ## Route A: Free Offline Demo
 
-This route runs `dsh-eval@0.1.0` and pinned `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
+This route runs `dsh-eval` and `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
 
 ### Step 1: Install & run
 
 ```bash
 git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
 cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install   # On npm 12+, run: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

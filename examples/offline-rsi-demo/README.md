@@ -14,15 +14,17 @@ All paths and session IDs are purely synthetic (`/workspace/demo/...`). No model
 
 ## Dependency pinning
 
+<!-- BEGIN:AUTO:DEMO_DEPS -->
 - `@dsh-agent-rsi/eval`: `0.1.0` (npm)
-- `@dsh-agent-rsi/reader`: `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` (npm publish pending)
+- `@dsh-agent-rsi/reader`: `0.1.0` (npm)
+<!-- END:AUTO:DEMO_DEPS -->
 
 ## Run in 2 commands
 
-Requires Node.js >= 22 (and Git so `npm` can fetch the pinned `reader` commit).
+Requires Node.js >= 22.
 
 ```bash
-npm install   # On npm 12+, pass: npm install --allow-git=all
+npm install
 npm run demo
 ```
 

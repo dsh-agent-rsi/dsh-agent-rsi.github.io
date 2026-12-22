@@ -19,6 +19,8 @@ const treatmentPct = computed(() => (demo.treatment.passRate * 100).toFixed(1))
 const baseWilson = computed(() => `[${demo.baseline.wilson95.low.toFixed(3)}, ${demo.baseline.wilson95.high.toFixed(3)}]`)
 const treatWilson = computed(() => `[${demo.treatment.wilson95.low.toFixed(3)}, ${demo.treatment.wilson95.high.toFixed(3)}]`)
 const tokenGate = computed(() => demo.gates.find((g: any) => g.id === 'token-reduction'))
+const tokenImprovement = computed(() => Math.round(tokenGate.value?.evidence?.improvement ?? 0))
+const tokenThreshold = computed(() => Number(tokenGate.value?.evidence?.threshold ?? 0).toFixed(1))
 const qualityGate = computed(() => demo.gates.find((g: any) => g.id === 'quality-gain'))
 
 const heroInstallCmd = computed(() => {
@@ -92,7 +94,7 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   {
     id: 'iterate', num: '08', label: 'Iterate', owner: 'Human / AI', tone: 'slate',
     summary: '仅当硬门禁通过、收益越过噪声阈值且统计效力充足时才保留改动，否则回到第 03 步继续探索。',
-    cmd: 'npm run sync:upstream   # upstream release triggers automated docs PR',
+    cmd: 'dsh-replay compare --id "$ID" --event "$CUT" --variants variants-v2.json --max-steps 6 --repeats 5',
     output: 'Decision: keep candidate only when required gates pass & evidence clears noise.'
   }
 ] : [
@@ -141,7 +143,7 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   {
     id: 'iterate', num: '08', label: 'Iterate', owner: 'Human / AI', tone: 'slate',
     summary: 'Accept changes only when hard gates pass, gains clear noise thresholds, and statistical power supports the claim.',
-    cmd: 'npm run sync:upstream   # upstream release triggers automated docs PR',
+    cmd: 'dsh-replay compare --id "$ID" --event "$CUT" --variants variants-v2.json --max-steps 6 --repeats 5',
     output: 'Decision: keep candidate only when required gates pass & evidence clears noise.'
   }
 ])
@@ -441,11 +443,11 @@ npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run
 
         <article class="rsi-card">
           <div class="rsi-card-eyebrow">{{ isZh ? 'TOKEN 噪声门槛' : 'OUTPUT TOKEN GATE' }}</div>
-          <div class="rsi-kpi">−275</div>
+          <div class="rsi-kpi">−{{ tokenImprovement }}</div>
           <p class="rsi-card-body">
             {{ isZh
-              ? 'outputTokens 平均降低 275（高于 MAD×2 阈值 177.9）；reasoningTokens 单独列示，绝不混入。'
-              : 'outputTokens reduced by 275 (clears MAD×2 threshold 177.9). reasoningTokens stays tracked separately.'
+              ? `outputTokens 平均降低 ${tokenImprovement}（高于 MAD×2 阈值 ${tokenThreshold}）；reasoningTokens 单独列示，绝不混入。`
+              : `outputTokens reduced by ${tokenImprovement} (clears MAD×2 threshold ${tokenThreshold}). reasoningTokens stays tracked separately.`
             }}
           </p>
           <span class="rsi-status is-pass">{{ tokenGate?.verdict?.status ?? 'pass' }}</span>

@@ -7,7 +7,7 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | Yes (`0.1.5`) | `@dsh-agent-rsi/replay@0.1.5` |
 | `@dsh-agent-rsi/eval` | Yes (`0.1.0`) | `@dsh-agent-rsi/eval@0.1.0` |
-| `@dsh-agent-rsi/reader` | **Pending** | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+| `@dsh-agent-rsi/reader` | Yes (`0.1.0`) | `@dsh-agent-rsi/reader@0.1.0` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -21,19 +21,8 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
-
-# Pinned to verified GitHub commit (npm publish pending)
-npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
 ```
-
-::: warning npm 12+ requires `--allow-git=all`
-Starting with npm 12, fetching Git dependencies is disabled by default (`EALLOWGIT`). If you see `Fetching packages of type "git" have been disabled`, pass `--allow-git=all`:
-
-```bash
-npm install -g --allow-git=all git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
-```
-:::
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
 Verify installation:
@@ -48,6 +37,7 @@ Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-read
 
 ## Optional: Install as DeepSeek Harness Plugins
 
+<!-- BEGIN:AUTO:DSH_PLUGINS -->
 ### Ambient recording plugin (`replay`)
 
 If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):
@@ -61,11 +51,12 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5
 Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:
 
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:DSH_PLUGINS -->
 
 ## Choose What to Install
 
-- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + pinned `reader` locally).
+- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + `reader` locally).
 - **Evaluating existing JSON artifacts**: Install `eval` + `reader`.
 - **Running live Harness experiments**: Install all three (`replay`, `eval`, `reader`) plus `dsh` `0.3.x`.

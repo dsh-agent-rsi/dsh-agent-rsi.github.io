@@ -53,20 +53,28 @@ function extractRecentChangelog(markdown, maxSections = 3) {
   const sections = []
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
   let current = null
+  const flushCurrent = () => {
+    if (!current) return
+    const body = current.bodyLines
+      .map(line => (line.startsWith('### ') ? `#${line}` : line))
+      .join('\n')
+      .trim()
+    if (body) {
+      sections.push({ heading: current.heading, body })
+    }
+    current = null
+  }
   for (const line of lines) {
     if (line.startsWith('## ')) {
-      if (current) sections.push(current)
+      flushCurrent()
       if (sections.length >= maxSections) break
       current = { heading: line.slice(3).trim(), bodyLines: [] }
     } else if (current) {
       current.bodyLines.push(line)
     }
   }
-  if (current && sections.length < maxSections) sections.push(current)
-  return sections.map(s => ({
-    heading: s.heading,
-    body: s.bodyLines.join('\n').trim()
-  }))
+  if (sections.length < maxSections) flushCurrent()
+  return sections
 }
 
 async function fetchGitHubJson(path) {

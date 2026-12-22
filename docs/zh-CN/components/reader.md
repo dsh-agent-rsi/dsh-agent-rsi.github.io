@@ -4,10 +4,11 @@
 
 `dsh-reader`（别名 `dsh-rsi-reader`）是一个**零运行时依赖、严格只读**的人类审阅器与报告生成器，用于渲染 `dsh-agent-rsi/replay` 与 `dsh-agent-rsi/eval` JSON v1 产物。
 
+<!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info 安装提示
-`@dsh-agent-rsi/reader` 暂未发布至 npm，请固定安装已核对的提交：
-`git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95`（npm 12+ 请加 `--allow-git=all`）。
+从 npm 安装：`npm install -g @dsh-agent-rsi/reader@0.1.0`。
 :::
+<!-- END:AUTO:READER_INSTALL_NOTE -->
 
 ## CLI 用法
 
@@ -40,9 +41,11 @@ dsh-reader compare.eval.json --title "Sprint 12 Gate Check" --out eval-compare.h
 
 ## DSH Web/Desktop 插件
 
+<!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - 自动接管会话工作区中的 `*.replay.json` 与 `*.eval.json`（不劫持普通 `*.json`）。
 - 在右侧边栏提供 **DSH Reader** 引导卡片，支持拖拽、选择或粘贴任意 `.json` 产物。

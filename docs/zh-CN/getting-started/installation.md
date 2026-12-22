@@ -7,7 +7,7 @@ DSH Agent RSI 三个核心包均要求 **Node.js >= 22**。
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | 已发布（`0.1.5`） | `@dsh-agent-rsi/replay@0.1.5` |
 | `@dsh-agent-rsi/eval` | 已发布（`0.1.0`） | `@dsh-agent-rsi/eval@0.1.0` |
-| `@dsh-agent-rsi/reader` | **待发布** | `git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95` |
+| `@dsh-agent-rsi/reader` | 已发布（`0.1.0`） | `@dsh-agent-rsi/reader@0.1.0` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## 前置依赖
@@ -21,19 +21,8 @@ DSH Agent RSI 三个核心包均要求 **Node.js >= 22**。
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # 从 npm 安装
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0
-
-# 尚未发布至 npm，固定安装已核对的 Git 提交
-npm install -g git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
 ```
-
-::: warning npm 12+ 需要添加 `--allow-git=all`
-npm 12 起默认禁用 Git 依赖拉取（报错 `EALLOWGIT`）。如果遇到 `Fetching packages of type "git" have been disabled`，请显式传入 `--allow-git=all`：
-
-```bash
-npm install -g --allow-git=all git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
-```
-:::
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
 验证安装：
@@ -48,6 +37,7 @@ dsh-reader --version
 
 ## 可选：安装为 DeepSeek Harness 插件
 
+<!-- BEGIN:AUTO:DSH_PLUGINS -->
 ### 环境录制插件（`replay`）
 
 如果你希望直接运行 `dsh headless` 时也能随时录制检查点（未设置绝对路径 `DSH_REPLAY_STORE` 时保持静默）：
@@ -61,11 +51,12 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5
 自动接管会话工作区中的 `*.replay.json` 与 `*.eval.json`，并在右侧边栏提供 **DSH Reader** 标签页：
 
 ```bash
-dsh plugin --profile web add git+https://github.com/dsh-agent-rsi/reader.git#18bce68bb5bb39a4cd02de5af4e09704ee02ac95
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 ```
+<!-- END:AUTO:DSH_PLUGINS -->
 
 ## 我应该安装哪几个组件？
 
-- **首次体验 / 零成本了解**：运行[离线演示](/zh-CN/getting-started/quick-start)（仅本地安装 `eval` 与固定提交的 `reader`）。
+- **首次体验 / 零成本了解**：运行[离线演示](/zh-CN/getting-started/quick-start)（仅本地安装 `eval` 与 `reader`）。
 - **只评测已有 JSON 产物**：安装 `eval` + `reader`。
 - **实际运行 Harness 优化实验**：安装全部三个组件 + `dsh` `0.3.x`。
