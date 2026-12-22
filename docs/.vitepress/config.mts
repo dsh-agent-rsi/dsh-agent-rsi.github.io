@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: 'DSH Agent RSI',
-  description: 'Measurable Harness Recursive Self-Improvement toolkit: Replay, Eval, and Reader.',
+  description: 'Measurable Harness Recursive Self-Improvement toolkit: Replay, Eval, Reader, and Orchestrator.',
   base: '/',
   cleanUrls: false,
   lastUpdated: true,
@@ -80,7 +80,8 @@ export default defineConfig({
             items: [
               { text: 'Replay', link: '/components/replay' },
               { text: 'Eval', link: '/components/eval' },
-              { text: 'Reader', link: '/components/reader' }
+              { text: 'Reader', link: '/components/reader' },
+              { text: 'Orchestrator', link: '/components/orchestrator' }
             ]
           },
           {
@@ -105,7 +106,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       title: 'DSH Agent RSI',
-      description: '面向 DeepSeek Harness 的可度量 Harness 递归自改进工具链：Replay、Eval 与 Reader。',
+      description: '面向 DeepSeek Harness 的可度量 Harness 递归自改进工具链：Replay、Eval、Reader 与 Orchestrator（支持多代理执行树）。',
       themeConfig: {
         nav: [
           { text: '快速实验', link: '/zh-CN/getting-started/first-rsi-experiment' },
@@ -142,7 +143,8 @@ export default defineConfig({
             items: [
               { text: 'Replay', link: '/zh-CN/components/replay' },
               { text: 'Eval', link: '/zh-CN/components/eval' },
-              { text: 'Reader', link: '/zh-CN/components/reader' }
+              { text: 'Reader', link: '/zh-CN/components/reader' },
+              { text: 'Orchestrator', link: '/zh-CN/components/orchestrator' }
             ]
           },
           {

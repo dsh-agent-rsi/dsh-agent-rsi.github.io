@@ -22,9 +22,10 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
   - `external_side_effects` (APIs, databases, remote pushes, background processes)
 - **Git worktree constraints**: Submodules, symlinks, and merge conflicts are rejected. Git filters/attributes can affect checkout. Use small repositories without concurrent writers.
 - **No OS sandbox**: Separate working directories do not isolate credentials, network access, absolute paths, or external services.
-- **Step limits**: `--max-steps` applies to the **root agent only**, and a single step may include retries and multiple tool calls.
-- **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt totals are `null` — never coerced to `0`.
-- **Distribution status**: If a package is not yet published on npm (see [Installation](/getting-started/installation)), pin it via Git commit and pass `--allow-git=all` on npm 12+.
+- **Step limits**: `--max-steps` applies to the **root agent only**. Use `--max-tree-steps N` to bound combined root + in-process local subagent steps (external out-of-process subagents are not intercepted). A single step may include retries and multiple tool calls.
+- **Multi-agent validity & attribution**: Isolated subagent turn-start replays report `validity: "isolated_subagent_start"` because the child runs as a new root session outside its original parent context — validate promising child variants against the full parent tree before final admission. Subagent `workspaceAttribution` fails closed to `ambiguous` / `unknown` for shell/opaque tools, `~/` paths, `workspace-root/change`, or missing logs.
+- **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt/tree totals (`accountingComplete: false`) are `null` — never coerced to `0`.
+- **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
 ## Roadmap
@@ -35,7 +36,9 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 | P0 | Self-contained offline demo + live Reader HTML reports | Ready |
 | P1 | AI agent entrypoints (`llms.txt`, `llms-full.txt`, `SKILL.md`) | Ready |
 | P1 | Interactive landing page & automated upstream release docs sync | Ready |
-| P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Planned |
+| P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Ready |
+| P1 | Multi-agent full-tree accounting, DAG views, workspace attribution & `orchestrator` (`v0.2.0`) | Ready |
+| P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
 | P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |
 | P2 | Applied tutorials (reproducing failures, skill evaluation, plugin A/B, token reduction) | Planned |

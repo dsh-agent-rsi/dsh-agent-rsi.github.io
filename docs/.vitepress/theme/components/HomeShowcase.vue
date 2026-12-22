@@ -12,6 +12,7 @@ const prefix = computed(() => (isZh.value ? '/zh-CN' : ''))
 const replayPkg = ecosystem.packages.replay
 const evalPkg = ecosystem.packages.eval
 const readerPkg = ecosystem.packages.reader
+const orchPkg = (ecosystem.packages as Record<string, any>).orchestrator
 const demo = ecosystem.demo
 
 const baselinePct = computed(() => (demo.baseline.passRate * 100).toFixed(1))
@@ -24,8 +25,9 @@ const tokenThreshold = computed(() => Number(tokenGate.value?.evidence?.threshol
 const qualityGate = computed(() => demo.gates.find((g: any) => g.id === 'quality-gain'))
 
 const heroInstallCmd = computed(() => {
-  const npmSpecs = [replayPkg, evalPkg, readerPkg].filter(p => p.npmPublished).map(p => p.installSpec)
-  const gitSpecs = [replayPkg, evalPkg, readerPkg].filter(p => !p.npmPublished).map(p => p.installSpec)
+  const list = [replayPkg, evalPkg, readerPkg, orchPkg].filter(Boolean)
+  const npmSpecs = list.filter(p => p.npmPublished).map(p => p.installSpec)
+  const gitSpecs = list.filter(p => !p.npmPublished).map(p => p.installSpec)
   const lines = [`npm install -g ${npmSpecs.join(' ')}`]
   if (gitSpecs.length) lines.push(`npm install -g --allow-git=all ${gitSpecs.join(' ')}`)
   return lines.join('\n')
@@ -33,8 +35,8 @@ const heroInstallCmd = computed(() => {
 
 const aiPrompt = computed(() =>
   isZh.value
-    ? `请阅读 https://dsh-agent-rsi.github.io/llms.txt 和 https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md。\n先在临时目录跑通离线演示，然后针对我的仓库设计确定性硬门禁，提出一个单一假设并用 dsh-replay compare --repeats 3 执行交错 A/B 对比，再用 dsh-eval aggregate 和 dsh-reader 输出诚实的报告。`
-    : `Read https://dsh-agent-rsi.github.io/llms.txt and https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.\nVerify the offline demo in a temp directory first, then define deterministic gates in evaluation.yaml, propose one focused harness change, run dsh-replay compare --repeats 3, aggregate with dsh-eval, and generate a dsh-reader HTML report.`
+    ? `请阅读 https://dsh-agent-rsi.github.io/llms.txt 和 https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md。\n先在临时目录跑通离线演示，然后针对我的仓库设计确定性硬门禁，提出一个单一假设并用 dsh-replay compare --repeats 3 执行交错 A/B 对比，再用 dsh-eval aggregate 和 dsh-reader 输出诚实的报告（如需多轮演化与归档，使用 dsh-orchestrator）。`
+    : `Read https://dsh-agent-rsi.github.io/llms.txt and https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.\nVerify the offline demo in a temp directory first, then define deterministic gates in evaluation.yaml, propose one focused harness change, run dsh-replay compare --repeats 3, aggregate with dsh-eval, and generate a dsh-reader HTML report (or orchestrate multi-round campaigns with dsh-orchestrator).`
 )
 
 interface LoopStep {
@@ -42,7 +44,7 @@ interface LoopStep {
   num: string
   label: string
   owner: string
-  tone: 'blue' | 'cyan' | 'emerald' | 'slate'
+  tone: 'blue' | 'cyan' | 'emerald' | 'indigo' | 'slate'
   summary: string
   cmd: string
   output: string
@@ -57,8 +59,8 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   },
   {
     id: 'inspect', num: '02', label: 'Inspect', owner: 'Replay', tone: 'blue',
-    summary: '完全离线查看事件轨迹与可用检查点，挑选 hasSnapshot: true 的分叉序号。',
-    cmd: 'dsh-replay inspect --id "$ID"',
+    summary: '完全离线查看事件轨迹与可用检查点，挑选 hasSnapshot: true 的分叉序号（支持 --tree 多代理树视图）。',
+    cmd: 'dsh-replay inspect --id "$ID" --tree',
     output: 'seq=0 turn/start\nseq=1 step/start  [hasSnapshot: true]\nseq=5 step/end    [hasSnapshot: true]  <-- fork boundary'
   },
   {
@@ -87,15 +89,15 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   },
   {
     id: 'review', num: '07', label: 'Review', owner: 'Reader', tone: 'emerald',
-    summary: '零运行时依赖渲染 XSS 隔离的单文件 HTML 或 Markdown 报告，方便人类审阅 diff 与证据。',
+    summary: '零运行时依赖渲染 XSS 隔离的单文件 HTML 或 Markdown 报告（含多代理 DAG 与全树指标）。',
     cmd: 'dsh-reader aggregate.eval.json --out eval-aggregate.html --force',
     output: 'Wrote html report to ./out/eval-aggregate.html\nCSP: default-src \'none\'; (strictly read-only, zero network calls)'
   },
   {
-    id: 'iterate', num: '08', label: 'Iterate', owner: 'Human / AI', tone: 'slate',
-    summary: '仅当硬门禁通过、收益越过噪声阈值且统计效力充足时才保留改动，否则回到第 03 步继续探索。',
-    cmd: 'dsh-replay compare --id "$ID" --event "$CUT" --variants variants-v2.json --max-steps 6 --repeats 5',
-    output: 'Decision: keep candidate only when required gates pass & evidence clears noise.'
+    id: 'iterate', num: '08', label: 'Iterate', owner: 'Orchestrator', tone: 'indigo',
+    summary: '通过 dsh-orchestrator 编排多轮候选演化、Pareto 前沿追踪、准入门禁与断点续跑归档。',
+    cmd: 'dsh-orchestrator run --config campaign.yaml --archive ./archive',
+    output: 'Decision: admit only when required gates pass & candidate stays Pareto non-dominated.'
   }
 ] : [
   {
@@ -106,8 +108,8 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   },
   {
     id: 'inspect', num: '02', label: 'Inspect', owner: 'Replay', tone: 'blue',
-    summary: 'Inspect recorded history completely offline and pick a valid fork sequence marked hasSnapshot: true.',
-    cmd: 'dsh-replay inspect --id "$ID"',
+    summary: 'Inspect recorded history completely offline and pick a valid fork sequence marked hasSnapshot: true (add --tree for multi-agent DAGs).',
+    cmd: 'dsh-replay inspect --id "$ID" --tree',
     output: 'seq=0 turn/start\nseq=1 step/start  [hasSnapshot: true]\nseq=5 step/end    [hasSnapshot: true]  <-- fork boundary'
   },
   {
@@ -136,15 +138,15 @@ const steps = computed<LoopStep[]>(() => isZh.value ? [
   },
   {
     id: 'review', num: '07', label: 'Review', owner: 'Reader', tone: 'emerald',
-    summary: 'Render any replay or eval JSON v1 artifact into XSS-isolated, offline single-file HTML or Markdown reports.',
+    summary: 'Render any replay or eval JSON v1 artifact — including multi-agent DAGs — into XSS-isolated, offline single-file HTML or Markdown reports.',
     cmd: 'dsh-reader aggregate.eval.json --out eval-aggregate.html --force',
     output: 'Wrote html report to ./out/eval-aggregate.html\nCSP: default-src \'none\'; (strictly read-only, zero network calls)'
   },
   {
-    id: 'iterate', num: '08', label: 'Iterate', owner: 'Human / AI', tone: 'slate',
-    summary: 'Accept changes only when hard gates pass, gains clear noise thresholds, and statistical power supports the claim.',
-    cmd: 'dsh-replay compare --id "$ID" --event "$CUT" --variants variants-v2.json --max-steps 6 --repeats 5',
-    output: 'Decision: keep candidate only when required gates pass & evidence clears noise.'
+    id: 'iterate', num: '08', label: 'Iterate', owner: 'Orchestrator', tone: 'indigo',
+    summary: 'Orchestrate multi-round candidate evolution, Pareto frontier tracking, admission gates, and resumable archiving with dsh-orchestrator.',
+    cmd: 'dsh-orchestrator run --config campaign.yaml --archive ./archive',
+    output: 'Decision: admit only when required gates pass & candidate stays Pareto non-dominated.'
   }
 ])
 
@@ -252,14 +254,26 @@ const components = computed(() => [
     badge: readerPkg.npmPublished ? `npm v${readerPkg.npmVersion}` : `pin #${readerPkg.shortCommit}`,
     tone: 'emerald',
     desc: isZh.value
-      ? '零运行时依赖、严格只读的单文件 HTML/Markdown 报告器与 DSH Web/Desktop 插件。'
-      : 'Zero-dependency, strictly read-only single-file HTML/Markdown reports & DSH Web/Desktop plugin.',
+      ? '零运行时依赖、严格只读的单文件 HTML/Markdown 报告器（含多代理 DAG 视图）与 DSH Web/Desktop 插件。'
+      : 'Zero-dependency, strictly read-only single-file HTML/Markdown reports (with multi-agent DAGs) & DSH Web/Desktop plugin.',
     install: readerPkg.requiresAllowGit
       ? `npm install -g --allow-git=all ${readerPkg.installSpec}`
       : `npm install -g ${readerPkg.installSpec}`,
     docLink: `${prefix.value}/components/reader.html`,
     repoUrl: readerPkg.repoUrl
-  }
+  },
+  ...(orchPkg ? [{
+    key: 'orchestrator',
+    name: 'Orchestrator',
+    badge: orchPkg.npmPublished ? `npm v${orchPkg.npmVersion}` : `#${orchPkg.shortCommit}`,
+    tone: 'indigo',
+    desc: isZh.value
+      ? '闭环演化编排器：安全切点发现（--strategy）、候选血缘、null 安全 Pareto 前沿与可续跑归档。'
+      : 'Evolutionary loop orchestrator: safe checkpoint discovery (--strategy), lineage, null-safe Pareto frontier & resumable archive.',
+    install: `npm install -g ${orchPkg.installSpec}`,
+    docLink: `${prefix.value}/components/orchestrator.html`,
+    repoUrl: orchPkg.repoUrl
+  }] : [])
 ])
 </script>
 
@@ -275,7 +289,7 @@ const components = computed(() => [
           <a :href="`${prefix}/reference/releases.html`" class="rsi-pill">
             <span class="rsi-pill-dot" aria-hidden="true"></span>
             <span>
-              Replay v{{ replayPkg.version }} · Eval v{{ evalPkg.version }} · Reader {{ readerPkg.npmPublished ? `v${readerPkg.version}` : `#${readerPkg.shortCommit}` }}
+              Replay v{{ replayPkg.version }} · Eval v{{ evalPkg.version }} · Reader {{ readerPkg.npmPublished ? `v${readerPkg.version}` : `#${readerPkg.shortCommit}` }}<template v-if="orchPkg"> · Orchestrator v{{ orchPkg.version }}</template>
             </span>
             <span class="rsi-pill-tag">JSON v1</span>
           </a>
@@ -473,9 +487,9 @@ npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run
       </div>
     </section>
 
-    <!-- THREE COMPONENTS -->
+    <!-- FOUR COMPONENTS -->
     <section class="rsi-section">
-      <h2 class="rsi-h2">{{ isZh ? '三个可组合核心组件' : 'Three Composable Components' }}</h2>
+      <h2 class="rsi-h2">{{ isZh ? '四个可组合核心组件' : 'Four Composable Components' }}</h2>
       <div class="rsi-comp-grid">
         <article v-for="comp in components" :key="comp.key" class="rsi-card rsi-comp-card">
           <div class="rsi-comp-head">
@@ -881,11 +895,13 @@ npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run
 .tone-blue { color: #3b5bff; background: rgba(77, 107, 254, 0.12); border-color: rgba(77, 107, 254, 0.3); }
 .tone-cyan { color: #0891b2; background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.3); }
 .tone-emerald { color: #059669; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); }
+.tone-indigo { color: #4338ca; background: rgba(99, 102, 241, 0.12); border-color: rgba(99, 102, 241, 0.32); }
 .tone-slate { color: var(--vp-c-text-2); background: var(--vp-c-bg); }
 
 .dark .tone-blue { color: #93c5fd; }
 .dark .tone-cyan { color: #67e8f9; }
 .dark .tone-emerald { color: #6ee7b7; }
+.dark .tone-indigo { color: #c7d2fe; }
 
 .rsi-bento {
   display: grid;
@@ -1022,7 +1038,7 @@ npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run
 
 .rsi-comp-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }

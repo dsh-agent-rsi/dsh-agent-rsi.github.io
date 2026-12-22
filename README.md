@@ -1,6 +1,6 @@
 # DSH Agent RSI Website & Docs
 
-Official website, bilingual (English / 简体中文) VitePress documentation, runnable offline demo, automated upstream sync pipeline, and AI agent instructions for [DSH Agent RSI](https://github.com/dsh-agent-rsi).
+Official website, bilingual (English / 简体中文) VitePress documentation, runnable offline demo, automated upstream sync pipeline, and AI agent instructions for [DSH Agent RSI](https://github.com/dsh-agent-rsi) (`replay`, `eval`, `reader`, and `orchestrator`).
 
 - **Live site (EN)**: https://dsh-agent-rsi.github.io/
 - **在线官网（中文）**: https://dsh-agent-rsi.github.io/zh-CN/
@@ -20,7 +20,7 @@ npm run docs:dev
 npm run sync:upstream
 ```
 
-Refreshes `data/{ecosystem,cli-help,upstream-changelogs}.json`, updates auto-managed blocks and `reference/releases.md` (EN + zh-CN), re-runs the offline demo, and keeps `syncedAt` and demo HTML unchanged when upstream releases have not changed.
+Refreshes `data/{ecosystem,cli-help,upstream-changelogs}.json` for `replay`, `eval`, `reader`, and `orchestrator`, updates auto-managed blocks and `reference/releases.md` (EN + zh-CN), re-runs the offline demo, and keeps `syncedAt` and demo HTML unchanged when upstream releases have not changed.
 
 ## Build & verify
 
@@ -33,4 +33,4 @@ npm run verify:links
 
 ## 中文说明
 
-本仓库维护 DSH Agent RSI 官方首页、中英文 VitePress 文档站（GitHub Pages）、离线可运行示例（`examples/offline-rsi-demo/`）、上游版本自动同步脚本（`npm run sync:upstream`）以及面向外部 AI Agent 的 `llms.txt`、`llms-full.txt` 与 `skills/harness-rsi/SKILL.md`。
+本仓库维护 DSH Agent RSI 官方首页、中英文 VitePress 文档站（GitHub Pages）、离线可运行示例（`examples/offline-rsi-demo/`）、覆盖 `replay` / `eval` / `reader` / `orchestrator` 的上游版本自动同步脚本（`npm run sync:upstream`），以及面向外部 AI Agent 的 `llms.txt`、`llms-full.txt` 与 `skills/harness-rsi/SKILL.md`。

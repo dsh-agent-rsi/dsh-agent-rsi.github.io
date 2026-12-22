@@ -43,9 +43,17 @@ dsh-replay compare --id "$ID" --event "$CUT" \
   --max-steps 6 --repeats 3 > compare.replay.json
 ```
 
+## 多代理与全树支持（`v0.2.0+`）
+
+- **全树计账与 DAG**：`run` / `compare` 保持顶层指标为主代理口径（`scope: "root_agent"`），附加 `subagents`、`tree` 与执行 DAG `graph`（含可选 Git tree SHA 与保守的 `concurrentWriters`）；`compare` 附加 `comparison.deltas[].treeDelta`。
+- **全树步数预算**：`--max-tree-steps N`（或 `variants[]` 中的 `maxTreeSteps`）限制主代理与进程内本地子代理合计步数（触发时记录 `limitScope: "tree"`）。
+- **离线树检查**：`dsh-replay inspect --id "$ID" --tree` 离线读取 `subagent/catalog` 并自动跳过 fork 继承前缀。
+- **子代理隔离重放**：`record` 采集 `subagentCheckpoints`（`step/start, step 1`），支持 `run` / `compare` 直接重放无预设子代理（标记 `validity: "isolated_subagent_start"`）。
+- **Fail-closed 工作区写入归因**：`subagents.items[]` 提供 `writeActivity`、`workspaceAttribution`（`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`）、可选 `touchedPaths` / `opaqueTools`，仅在可证明安全时用字面 Git pathspec 计算 `workspaceDiff`。
+
 ## Token 统计与安全说明
 
 - `usage` 严格保留 **5 个独立字段**：`inputTokens`（不含缓存读写）、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens`。缺失值为 `null`，切勿将 `reasoningTokens` 混入 `outputTokens`。
-- `--max-steps` **仅作用于根 Agent**。
+- `--max-steps` **仅作用于根 Agent**；如需限制主代理与进程内本地子代理合计步数，请使用 `--max-tree-steps`。
 - 每个 `fork`/`run`/`compare` 结果均会列出 `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`。
 - 若 `compare` 在预检后中途失败，会以非零码退出并返回 `partial: true`、`completedArms`、`failedArm`、`pendingArms`（若指定 `--out`，还会写入 `.replay-progress.json`）。

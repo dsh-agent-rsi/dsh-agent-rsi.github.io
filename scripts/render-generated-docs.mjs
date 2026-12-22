@@ -17,7 +17,8 @@ if (!existsSync(ecosystemPath) || !existsSync(cliHelpPath) || !existsSync(change
 const ecosystem = JSON.parse(readFileSync(ecosystemPath, 'utf8'))
 const cliHelp = JSON.parse(readFileSync(cliHelpPath, 'utf8'))
 const changelogs = JSON.parse(readFileSync(changelogsPath, 'utf8'))
-const { replay, eval: evalPkg, reader } = ecosystem.packages
+const { replay, eval: evalPkg, reader, orchestrator } = ecosystem.packages
+const allPkgs = [replay, evalPkg, reader, orchestrator].filter(Boolean)
 
 function replaceBlock(filePath, marker, content) {
   const full = join(rootDir, filePath)
@@ -53,17 +54,15 @@ function statusLabelZh(pkg) {
   return pkg.npmPublished ? `已发布（\`${pkg.npmVersion}\`）` : '**待发布**'
 }
 
-const npmPkgs = [replay, evalPkg, reader].filter(p => p.npmPublished)
-const gitPkgs = [replay, evalPkg, reader].filter(p => !p.npmPublished)
+const npmPkgs = allPkgs.filter(p => p.npmPublished)
+const gitPkgs = allPkgs.filter(p => !p.npmPublished)
 const anyGit = gitPkgs.length > 0
 
 // 1. Installation managed blocks (EN)
 const installTableEn = [
   '| Component | Published on npm? | Verified install source |',
   '| --- | --- | --- |',
-  `| \`${replay.npmName}\` | ${statusLabelEn(replay)} | \`${replay.installSpec}\` |`,
-  `| \`${evalPkg.npmName}\` | ${statusLabelEn(evalPkg)} | \`${evalPkg.installSpec}\` |`,
-  `| \`${reader.npmName}\` | ${statusLabelEn(reader)} | \`${reader.installSpec}\` |`
+  ...allPkgs.map(p => `| \`${p.npmName}\` | ${statusLabelEn(p)} | \`${p.installSpec}\` |`)
 ].join('\n')
 
 const installCmdLinesEn = ['```bash']
@@ -97,9 +96,7 @@ replaceBlock('docs/getting-started/installation.md', 'INSTALL_COMMANDS', install
 const installTableZh = [
   '| 组件 | npm 发布状态 | 已核对的安装来源 |',
   '| --- | --- | --- |',
-  `| \`${replay.npmName}\` | ${statusLabelZh(replay)} | \`${replay.installSpec}\` |`,
-  `| \`${evalPkg.npmName}\` | ${statusLabelZh(evalPkg)} | \`${evalPkg.installSpec}\` |`,
-  `| \`${reader.npmName}\` | ${statusLabelZh(reader)} | \`${reader.installSpec}\` |`
+  ...allPkgs.map(p => `| \`${p.npmName}\` | ${statusLabelZh(p)} | \`${p.installSpec}\` |`)
 ].join('\n')
 
 const installCmdLinesZh = ['```bash']
@@ -210,7 +207,8 @@ const canonicalTableEn = [
   '| --- | --- | --- | --- |',
   `| \`${replay.npmName}\` | \`${replay.installSpec}\` | \`dsh-replay\`, \`dsh-rsi-replay\` | [PROTOCOL.md (EN)](${replay.protocolUrl}) · [中文](${replay.protocolZhUrl}) |`,
   `| \`${evalPkg.npmName}\` | \`${evalPkg.installSpec}\` | \`dsh-eval\`, \`dsh-rsi-eval\` | [PROTOCOL.md (EN)](${evalPkg.protocolUrl}) · [中文](${evalPkg.protocolZhUrl}) |`,
-  `| \`${reader.npmName}\` | \`${reader.installSpec}\` | \`dsh-reader\`, \`dsh-rsi-reader\` | [README.md](${reader.protocolUrl}) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |`
+  `| \`${reader.npmName}\` | \`${reader.installSpec}\` | \`dsh-reader\`, \`dsh-rsi-reader\` | [README.md](${reader.protocolUrl}) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |`,
+  ...(orchestrator ? [`| \`${orchestrator.npmName}\` | \`${orchestrator.installSpec}\` | \`dsh-orchestrator\`, \`dsh-rsi-orchestrator\` | [PROTOCOL.md (EN)](${orchestrator.protocolUrl}) · [中文](${orchestrator.protocolZhUrl}) |`] : [])
 ].join('\n')
 
 const canonicalTableZh = [
@@ -218,37 +216,39 @@ const canonicalTableZh = [
   '| --- | --- | --- | --- |',
   `| \`${replay.npmName}\` | \`${replay.installSpec}\` | \`dsh-replay\`、\`dsh-rsi-replay\` | [中文协议](${replay.protocolZhUrl}) · [EN](${replay.protocolUrl}) |`,
   `| \`${evalPkg.npmName}\` | \`${evalPkg.installSpec}\` | \`dsh-eval\`、\`dsh-rsi-eval\` | [中文协议](${evalPkg.protocolZhUrl}) · [EN](${evalPkg.protocolUrl}) |`,
-  `| \`${reader.npmName}\` | \`${reader.installSpec}\` | \`dsh-reader\`、\`dsh-rsi-reader\` | [README](${reader.protocolZhUrl}) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |`
+  `| \`${reader.npmName}\` | \`${reader.installSpec}\` | \`dsh-reader\`、\`dsh-rsi-reader\` | [README](${reader.protocolZhUrl}) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |`,
+  ...(orchestrator ? [`| \`${orchestrator.npmName}\` | \`${orchestrator.installSpec}\` | \`dsh-orchestrator\`、\`dsh-rsi-orchestrator\` | [中文协议](${orchestrator.protocolZhUrl}) · [EN](${orchestrator.protocolUrl}) |`] : [])
 ].join('\n')
 
 const replayCol = `Replay \`${replay.version}\``
 const evalCol = `Eval \`${evalPkg.version}\``
 const readerCol = reader.npmPublished ? `Reader \`${reader.version}\`` : `Reader (\`${reader.shortCommit}\`)`
+const orchCol = orchestrator ? `Orchestrator \`${orchestrator.version}\`` : null
 
 const compatMatrixEn = [
-  `| Requirement | ${replayCol} | ${evalCol} | ${readerCol} |`,
-  '| --- | --- | --- | --- |',
-  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` |`,
-  '| Git | Required | Only if no `workspaceDiff` | Not required |',
-  `| DeepSeek Harness (\`dsh\`) | \`0.3.x\` (\`${ecosystem.dshTestedVersion}\`) for live runs | Not required | Optional (Web/Desktop plugin) |`,
-  '| OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |',
-  '| Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |',
-  '| JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |'
+  `| Requirement | ${replayCol} | ${evalCol} | ${readerCol}${orchCol ? ` | ${orchCol}` : ''} |`,
+  `| --- | --- | --- | --- |${orchCol ? ' --- |' : ''}`,
+  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\`${orchCol ? ` | \`${ecosystem.nodeMinimum}\`` : ''} |`,
+  `| Git | Required | Only if no \`workspaceDiff\` | Not required${orchCol ? ' | Via `replay` / `eval`' : ''} |`,
+  `| DeepSeek Harness (\`dsh\`) | \`0.3.x\` (\`${ecosystem.dshTestedVersion}\`) for live runs | Not required | Optional (Web/Desktop plugin)${orchCol ? ' | Via `replay` for live runs' : ''} |`,
+  `| OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows${orchCol ? ' | Linux, macOS, Windows' : ''} |`,
+  `| Runtime dependencies | Zero | \`yaml\` (\`^2.8.0\`) | Zero${orchCol ? ' | `yaml` (`^2.8.0`)' : ''} |`,
+  `| JSON Schema version | \`schemaVersion: 1\` | \`schemaVersion: 1\` | Reads v1 replay & eval${orchCol ? ' | `schemaVersion: 1`' : ''} |`
 ].join('\n')
 
 const compatMatrixZh = [
-  `| 项目 | ${replayCol} | ${evalCol} | ${readerCol} |`,
-  '| --- | --- | --- | --- |',
-  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` |`,
-  '| Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 |',
-  `| DeepSeek Harness (\`dsh\`) | 在线运行需 \`0.3.x\`（\`${ecosystem.dshTestedVersion}\`） | 不需要 | 可选（Web/Desktop 插件） |`,
-  '| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |',
-  '| 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 |',
-  '| JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval |'
+  `| 项目 | ${replayCol} | ${evalCol} | ${readerCol}${orchCol ? ` | ${orchCol}` : ''} |`,
+  `| --- | --- | --- | --- |${orchCol ? ' --- |' : ''}`,
+  `| Node.js | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\` | \`${ecosystem.nodeMinimum}\`${orchCol ? ` | \`${ecosystem.nodeMinimum}\`` : ''} |`,
+  `| Git | 必需 | 仅缺 \`workspaceDiff\` 时需要 | 不需要${orchCol ? ' | 经由 `replay` / `eval`' : ''} |`,
+  `| DeepSeek Harness (\`dsh\`) | 在线运行需 \`0.3.x\`（\`${ecosystem.dshTestedVersion}\`） | 不需要 | 可选（Web/Desktop 插件）${orchCol ? ' | 在线运行经由 `replay`' : ''} |`,
+  `| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows${orchCol ? ' | Linux / macOS / Windows' : ''} |`,
+  `| 运行时依赖 | 零 | \`yaml\`（\`^2.8.0\`） | 零${orchCol ? ' | `yaml`（`^2.8.0`）' : ''} |`,
+  `| JSON 协议版本 | \`schemaVersion: 1\` | \`schemaVersion: 1\` | 兼容 v1 Replay 与 Eval${orchCol ? ' | `schemaVersion: 1`' : ''} |`
 ].join('\n')
 
 function buildCliHelpBlock(headingLevel = '###') {
-  return ['replay', 'eval', 'reader'].map(key => {
+  return ['replay', 'eval', 'reader', 'orchestrator'].filter(key => cliHelp[key]).map(key => {
     const entry = cliHelp[key]
     return `${headingLevel} \`${entry.bin} --help\` (\`${entry.version}\`)\n\n\`\`\`text\n${entry.help}\n\`\`\``
   }).join('\n\n')
@@ -291,19 +291,20 @@ const releasesEn = [
   '',
   '| Package | Channel | Version / Tag | Main Commit | Install Spec |',
   '| --- | --- | --- | --- | --- |',
-  ...[replay, evalPkg, reader].map(p =>
+  ...allPkgs.map(p =>
     `| [\`${p.npmName}\`](${p.repoUrl}) | ${p.npmPublished ? 'npm' : 'GitHub commit'} | \`${p.version}\`${p.latestTag ? ` (\`${p.latestTag}\`)` : ''} | [\`${p.shortCommit}\`](${p.repoUrl}/commit/${p.commit}) | \`${p.installSpec}\` |`
   ),
   '',
   '## How Auto-Sync Works',
   '',
-  '1. When `replay` or `eval` cuts a release tag, its `release.yml` can dispatch `upstream-release` to `dsh-agent-rsi.github.io` (when `DOCS_SYNC_TOKEN` is configured).',
+  '1. When `replay`, `eval`, `reader`, or `orchestrator` cuts a release tag, its `release.yml` can dispatch `upstream-release` to `dsh-agent-rsi.github.io` (when `DOCS_SYNC_TOKEN` is configured).',
   '2. A daily scheduled workflow (`sync-docs.yml`) also checks npm and GitHub for new releases as a fallback.',
   '3. `scripts/sync-ecosystem.mjs` updates `data/ecosystem.json`, captures verbatim `--help` outputs, refreshes `examples/offline-rsi-demo` and its HTML reports, and opens/updates a PR **only when semantic data changes** (never empty timestamp-only PRs).',
   '',
   formatChangelogSection('replay', replay, 'No CHANGELOG.md published yet.'),
   formatChangelogSection('eval', evalPkg, 'No CHANGELOG.md published yet.'),
-  formatChangelogSection('reader', reader, reader.npmPublished ? 'No `CHANGELOG.md` published yet.' : 'No `CHANGELOG.md` published yet; pinned to the latest verified `main` commit above.')
+  formatChangelogSection('reader', reader, reader.npmPublished ? 'No `CHANGELOG.md` published yet.' : 'No `CHANGELOG.md` published yet; pinned to the latest verified `main` commit above.'),
+  ...(orchestrator ? [formatChangelogSection('orchestrator', orchestrator, 'No CHANGELOG.md published yet.')] : [])
 ].join('\n').trim() + '\n'
 
 const releasesZh = [
@@ -319,19 +320,20 @@ const releasesZh = [
   '',
   '| 包名 | 分发渠道 | 版本 / Tag | Main 提交 | 安装命令 |',
   '| --- | --- | --- | --- | --- |',
-  ...[replay, evalPkg, reader].map(p =>
+  ...allPkgs.map(p =>
     `| [\`${p.npmName}\`](${p.repoUrl}) | ${p.npmPublished ? 'npm' : 'GitHub 提交'} | \`${p.version}\`${p.latestTag ? ` (\`${p.latestTag}\`)` : ''} | [\`${p.shortCommit}\`](${p.repoUrl}/commit/${p.commit}) | \`${p.installSpec}\` |`
   ),
   '',
   '## 自动同步机制',
   '',
-  '1. 当 `replay` 或 `eval` 打 tag 发版时，`release.yml` 在配置了 `DOCS_SYNC_TOKEN` 的情况下会向官网仓库发送 `upstream-release` 事件。',
+  '1. 当 `replay`、`eval`、`reader` 或 `orchestrator` 打 tag 发版时，`release.yml` 在配置了 `DOCS_SYNC_TOKEN` 的情况下会向官网仓库发送 `upstream-release` 事件。',
   '2. 每日定时任务（`sync-docs.yml`）作为兜底巡检，定期查询 npm registry 与 GitHub 最新提交/tag。',
   '3. `scripts/sync-ecosystem.mjs` 更新 `data/ecosystem.json`、抓取真实 `--help` 输出、重跑离线 Demo 并刷新 Reader HTML 报告；**仅当实质内容发生变化时**才会创建或更新 PR（不会产生无意义的纯时间戳 PR）。',
   '',
   formatChangelogSection('replay', replay, '暂未发布 `CHANGELOG.md`。'),
   formatChangelogSection('eval', evalPkg, '暂未发布 `CHANGELOG.md`。'),
-  formatChangelogSection('reader', reader, reader.npmPublished ? '暂未发布 `CHANGELOG.md`。' : '暂未发布 `CHANGELOG.md`，当前固定到上方已核对的 `main` 提交。')
+  formatChangelogSection('reader', reader, reader.npmPublished ? '暂未发布 `CHANGELOG.md`。' : '暂未发布 `CHANGELOG.md`，当前固定到上方已核对的 `main` 提交。'),
+  ...(orchestrator ? [formatChangelogSection('orchestrator', orchestrator, '暂未发布 `CHANGELOG.md`。')] : [])
 ].join('\n').trim() + '\n'
 
 writeIfChanged('docs/reference/releases.md', releasesEn)

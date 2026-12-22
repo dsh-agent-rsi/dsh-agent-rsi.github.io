@@ -28,10 +28,10 @@ npm run demo
 
 ```bash
 # 录制基线会话
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test."
+dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
-# 查看可用检查点（离线）
-dsh-replay inspect --id "$ID"
+# 查看可用检查点与多代理执行树（离线）
+dsh-replay inspect --id "$ID" --tree
 
 # 从检查点 $CUT 执行 3 次交错重复 A/B 对比
 dsh-replay compare --id "$ID" --event "$CUT" \
@@ -43,6 +43,10 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
+
+# 或使用 Orchestrator 编排可续跑的多轮实验活动
+dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator run --config campaign.yaml --archive ./archive
 ```
 
 继续阅读完整的[第一次 RSI 实验教程](/zh-CN/getting-started/first-rsi-experiment)。

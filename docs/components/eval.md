@@ -47,5 +47,6 @@ Key invariants enforced automatically:
 - **Exact one-sided McNemar**: Runs on task-level paired outcomes (`BigInt` binomial sum for `b + c <= 1022`). Marks `underpowered: true` when discordant tasks are too few for `alpha`.
 - **Noise gates**: Compare paired tasks shared by baseline and treatment using `mad`, `sd`, or `se`, with a zero-variance `min_delta` floor.
 - **Reliability gates**: Check `min_pass_rate`, `min_wilson_low`, `require_no_flaky`, and `min_repeats`.
+- **Multi-agent resources (`v0.2.0+`)**: `evaluate` and `compare` pass through `resources.tree.*` and `resources.subagents.*` summaries (`count`, `activations`, `maxDepth`, `failed`, `accountingComplete`, `concurrentWriters`) and emit `resourceDeltas.tree` / `resourceDeltas.subagentCount`. `aggregate` and `noise_gates` support `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*`, keeping `null` strictly `inconclusive`.
 
 See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md).

@@ -45,9 +45,17 @@ dsh-replay compare --id "$ID" --event "$CUT" \
   --max-steps 6 --repeats 3 > compare.replay.json
 ```
 
+## Multi-Agent & Full-Tree Support (`v0.2.0+`)
+
+- **Full-tree accounting & DAG**: `run` / `compare` keep top-level metrics root-scoped (`scope: "root_agent"`) and attach `subagents`, `tree`, and execution DAG `graph` (`{ rootId, nodes, edges }` with optional Git tree SHAs and conservative `concurrentWriters`). `compare` adds `comparison.deltas[].treeDelta`.
+- **Tree step budget**: `--max-tree-steps N` (or `maxTreeSteps` in `variants[]`) caps combined root + in-process local subagent steps (`limitScope: "tree"` when triggered).
+- **Offline tree inspection**: `dsh-replay inspect --id "$ID" --tree` reads `subagent/catalog` offline and skips fork-inherited prefixes.
+- **Isolated subagent replay**: `record` captures `subagentCheckpoints` (`step/start, step 1`), allowing `run`/`compare` to replay preset-free subagent sessions (`validity: "isolated_subagent_start"`).
+- **Fail-closed workspace write attribution**: `subagents.items[]` exposes `writeActivity`, `workspaceAttribution` (`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`), optional `touchedPaths` / `opaqueTools`, and optional `workspaceDiff` computed via literal Git pathspecs only when provably safe.
+
 ## Token Accounting & Safety Notes
 
 - `usage` keeps **5 separate fields**: `inputTokens` (excludes cache reads/writes), `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens`. Missing counters are `null`. Never add `reasoningTokens` into `outputTokens`.
-- `--max-steps` applies to the **root agent only**.
+- `--max-steps` applies to the **root agent only**; use `--max-tree-steps` to bound root + in-process local subagents.
 - Every `fork`/`run`/`compare` result includes `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`.
 - If `compare` fails mid-batch after preflight, it exits nonzero with `partial: true`, `completedArms`, `failedArm`, `pendingArms`, and writes `.replay-progress.json` under `--out` if specified.

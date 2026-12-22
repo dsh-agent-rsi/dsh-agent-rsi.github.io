@@ -10,7 +10,7 @@ Index: https://dsh-agent-rsi.github.io/llms.txt
 
 ---
 name: harness-rsi
-description: Run controlled, measurable Harness Recursive Self-Improvement (RSI) experiments with dsh-replay, dsh-eval, and dsh-reader. Use when recording DeepSeek Harness sessions, comparing prompt/system/model/patch variants, writing declarative evaluation specs, aggregating repeated A/A or A/B runs, or generating human review reports.
+description: Run controlled, measurable Harness Recursive Self-Improvement (RSI) experiments with dsh-replay, dsh-eval, dsh-reader, and dsh-orchestrator. Use when recording DeepSeek Harness sessions (single- or multi-agent), comparing prompt/system/model/patch variants, writing declarative evaluation specs, aggregating repeated A/A or A/B runs, orchestrating resumable campaigns, or generating human review reports.
 ---
 
 # Harness RSI Workflow (`dsh-agent-rsi`)
@@ -23,7 +23,7 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
+npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
 ```
 <!-- END:AUTO:SKILL_INSTALL -->
 
@@ -44,32 +44,33 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 1. **Record a baseline session** (inside the root of a small, trusted Git repository; pass `--account` if using a saved DeepSeek account):
    ```bash
-   dsh-replay record "Your baseline task prompt."
+   dsh-replay record "Your baseline task prompt." > recorded.json
    ```
    Save the returned session `id` (and `store` if overridden).
 
-2. **Inspect checkpoints** (read-only, zero model calls):
+2. **Inspect checkpoints & discover safe cut boundaries** (read-only, zero model calls):
    ```bash
-   dsh-replay inspect --id "$ID"
+   dsh-replay inspect --id "$ID" --tree
    dsh-replay replay --id "$ID" --turn 1 --count 2 --text
+   dsh-orchestrator discover --record recorded.json --strategy auto
    ```
-   Choose a boundary sequence number `$CUT` where `hasSnapshot: true` (`step/start` to re-run a turn, or `step/end` to branch after an observation).
+   Choose a boundary sequence number `$CUT` where `hasSnapshot: true`. On multi-agent traces, prefer `before_delegation` or `task_start` over `last_end` so subagent results are not silently inherited.
 
 3. **Propose one focused hypothesis** — e.g. a concise `--system` instruction, steering `--inject`, `--model`, `--reasoning-effort`, or a Cordis `--patch` file. Keep hypotheses minimal so deltas stay attributable.
 
-4. **Run repeated, interleaved A/B comparisons** (use A/A with `--repeats N` and no variant first to measure baseline variance if unsure):
+4. **Run repeated, interleaved A/B comparisons** (use A/A with `--repeats N` and no variant first to measure baseline variance if unsure; pass `--max-tree-steps` on multi-agent traces to bound root + in-process subagents):
    ```bash
    dsh-replay compare --id "$ID" --event "$CUT" \
      --name concise \
      --system "Keep tool calls minimal and verify edge cases before finishing." \
-     --max-steps 6 \
+     --max-steps 6 --max-tree-steps 12 \
      --repeats 3 > compare.replay.json
    ```
    Limits: `repeats` 1–20, total expanded arms 2–50. `--patch` files are frozen and hashed as `patchSha256`.
 
 5. **Write & validate a declarative `evaluation.yaml` (`version: 1`)**:
    - Hard gates (`required: true`): `metric` (e.g. `status == completed`, `toolErrors <= 0`), `diff` (`allowed_paths` / `forbidden_paths` / `require_changes`), `command` (deterministic test suite with `isolate: true` and optional `overlay`), or `external` (`scope: single` with `min_score`, or blind `scope: pairwise` with `swap_order: true`).
-   - Advisory metrics (`required: false`): e.g. `usage.outputTokens`.
+   - Advisory metrics (`required: false`): e.g. `usage.outputTokens` or `resources.tree.steps`.
    ```bash
    dsh-eval validate --spec evaluation.yaml
    dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
@@ -81,7 +82,7 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    ```
    For multi-task runs, pass a JSON array of `eval compare` outputs (`[task1, task2, ...]`) with unique non-empty `task` strings.
 
-7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown):
+7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown, including multi-agent DAGs):
    ```bash
    dsh-reader compare.replay.json --out replay-compare.html --force
    dsh-reader compare.eval.json --out eval-compare.html --force
@@ -89,14 +90,18 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    dsh-reader aggregate.eval.json --out eval-aggregate.md --force
    ```
 
-8. **Iterate or accept** only when required gates pass and statistical evidence supports the change.
+8. **Iterate or orchestrate** only when required gates pass and statistical evidence supports the change. For multi-round campaigns with Pareto frontier tracking and `--resume` archives, run:
+   ```bash
+   dsh-orchestrator validate --config campaign.yaml
+   dsh-orchestrator run --config campaign.yaml --archive ./archive
+   ```
 
 ## 4. Machine protocol & correctness guardrails
 
-- **JSON v1 mode**: All CLIs support structured stdout JSON. `dsh-replay --json` and `dsh-eval --json` read one UTF-8 JSON request from stdin and write one JSON object to stdout (errors return nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
+- **JSON v1 mode**: All CLIs support structured stdout JSON. `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` read one UTF-8 JSON request from stdin and write one JSON object to stdout (errors return nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
 - **Distinguish `status` from `verdict.status`**: A replay arm with `status: "completed"` only means the model turn ended cleanly — it does NOT establish task success. Only `dsh-eval` `verdict.status === "pass"` (and `admissionVerdict` when pairwise checks exist) establishes task admission.
-- **Token accounting**: Treat the 5 usage fields separately (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`). **Never** add `reasoningTokens` into `outputTokens`. Preserve `null` as unknown/`inconclusive` — never coerce to `0`.
-- **Reproducibility boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`) and `validity: "conditional_new_turn"`. Replay snapshots exclude gitignored files, submodules, symlinks, processes, and external side effects.
+- **Token accounting**: Treat the 5 usage fields separately (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`). **Never** add `reasoningTokens` into `outputTokens`. Preserve `null` as unknown/`inconclusive` — never coerce to `0`, and never fall back from `accountingComplete: false` tree metrics to root-only cost.
+- **Reproducibility boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`), `validity: "conditional_new_turn"`, and (for subagent starts) `validity: "isolated_subagent_start"`. Replay snapshots exclude gitignored files, submodules, symlinks, processes, and external side effects. Treat `workspaceAttribution: "ambiguous" | "unknown"` conservatively.
 - **Statistical power**: Exact one-sided McNemar operates strictly on **task-level paired outcomes** and requires `>= 5` discordant tasks to reach `alpha = 0.05`. Never claim statistical significance when `mcnemar.underpowered === true`.
 - **Blind judging**: When using `external` with `scope: "pairwise"`, keep `expose_evaluator_explain: false` (default) and enable `swap_order: true` to guard against position bias.
 
@@ -107,6 +112,7 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 - Replay JSON v1 protocol: `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md`
 - Eval JSON v1 protocol: `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md`
 - Reader README: `https://github.com/dsh-agent-rsi/reader/blob/main/README.md`
+- Orchestrator JSON v1 protocol: `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md`
 
 ---
 
@@ -127,13 +133,14 @@ Most harness changes today are judged by gut feeling:
 - Re-running an entire multi-turn session wastes tokens and lets early trajectory drift confound late-step comparisons.
 - Raw JSON transcripts are great for automation but exhausting for humans to audit.
 
-**DSH Agent RSI** fixes these four gaps with three focused, independently usable CLI tools connected by a single **JSON v1 contract**:
+**DSH Agent RSI** fixes these four gaps with four focused, independently usable CLI tools connected by a single **JSON v1 contract** (supporting both single-agent and multi-agent execution trees):
 
 | Component | Question it answers | Runs offline? |
 | --- | --- | --- |
-| **[`replay`](/components/replay)** | *What happened at each step, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
+| **[`replay`](/components/replay)** | *What happened across the root and subagents, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
 | **[`eval`](/components/eval)** | *Did the branch actually pass required gates, avoid regressions, and clear sampling noise?* | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
-| **[`reader`](/components/reader)** | *How can a human inspect diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
+| **[`reader`](/components/reader)** | *How can a human inspect DAGs, diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
+| **[`orchestrator`](/components/orchestrator)** | *How do I discover safe checkpoints, run evolutionary batches, track the Pareto frontier, and resume campaigns?* | `validate`, `status`, `report` are offline; `discover`/`run` invoke sibling CLIs |
 
 ## What DSH Agent RSI is *not*
 
@@ -143,7 +150,7 @@ Most harness changes today are judged by gut feeling:
 
 ## Where to go next
 
-- Read [Architecture & Philosophy](/introduction/architecture) to see how the three components compose.
+- Read [Architecture & Philosophy](/introduction/architecture) to see how the four components compose.
 - Follow [Installation](/getting-started/installation) to pin exact verified versions.
 - Complete [Your First RSI Experiment](/getting-started/first-rsi-experiment) in 5–10 minutes (with a zero-API-key offline demo).
 
@@ -154,7 +161,7 @@ Most harness changes today are judged by gut feeling:
 
 # Architecture & Design Philosophy
 
-DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each repository can be installed and tested independently, yet all three compose smoothly through Unix pipes or stdin/stdout JSON v1 payloads.
+DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each repository can be installed and tested independently, yet all four compose smoothly through Unix pipes or stdin/stdout JSON v1 payloads.
 
 ## System Architecture
 
@@ -162,30 +169,36 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
   DeepSeek Harness (dsh 0.3.x) + Git worktree
                      │
                      ▼
-        ┌─────────────────────────┐
-        │   @dsh-agent-rsi/replay │   Records checkpoints (step/start, step/end)
-        │       (dsh-replay)      │   Runs isolated forks & interleaved A/A, A/B
-        └────────────┬────────────┘
+        ┌────────────────────────────────┐
+        │   @dsh-agent-rsi/orchestrator  │   Discovers safe checkpoints (--strategy)
+        │       (dsh-orchestrator)       │   Manages lineage, Pareto, resume archive
+        └────────────┬───────────────────┘
+                     │  JSON v1 (discover / run / resume / report)
+                     ▼
+        ┌────────────────────────────────┐
+        │      @dsh-agent-rsi/replay     │   Checkpoints, forks, A/A & A/B runs
+        │          (dsh-replay)          │   Full-tree DAG, subagent attribution
+        └────────────┬───────────────────┘
                      │  JSON v1 (replay / compare / run / inspect / fork)
                      ▼
-        ┌─────────────────────────┐
-        │    @dsh-agent-rsi/eval  │   Validates YAML/JSON specs (version: 1)
-        │        (dsh-eval)       │   Gates (metric, diff, command, external)
-        └────────────┬────────────┘   Stats (Wilson 95% CI, MAD/SD/SE, McNemar)
+        ┌────────────────────────────────┐
+        │       @dsh-agent-rsi/eval      │   Validates YAML/JSON specs (version: 1)
+        │           (dsh-eval)           │   Gates, tree deltas, Wilson/MAD/McNemar
+        └────────────┬───────────────────┘
                      │  JSON v1 (validate / evaluate / compare / aggregate)
                      ▼
-        ┌─────────────────────────┐
-        │  @dsh-agent-rsi/reader  │   Read-only HTML & Markdown report generator
-        │       (dsh-reader)      │   DSH Web/Desktop sandboxed iframe plugin
-        └─────────────────────────┘
+        ┌────────────────────────────────┐
+        │      @dsh-agent-rsi/reader     │   Read-only HTML & Markdown reports
+        │          (dsh-reader)          │   DAG views & sandboxed iframe plugin
+        └────────────────────────────────┘
 ```
 
 ## Core Design Principles
 
 1. **Counterfactual fairness before statistics**: Branch baseline and treatment arms from the **exact same immutable Git tree and history prefix**, interleaving repeat execution (`repeat 1` across all variants, then `repeat 2`, etc.) to reduce temporal drift.
 2. **Deterministic gates before LLM judges**: Hard constraints (`status == completed`, `toolErrors == 0`, allowed/forbidden diff paths, unit tests via `command`) run without model SDKs. External LLM judges or blind pairwise checks plug in cleanly via stdin/stdout JSON (`scope: "pairwise"`, `swap_order: true`).
-3. **Never hide missing data or collapse metrics**: Missing token counters stay `null` (rendered as `N/A`, never coerced to `0`). `reasoningTokens` is **never** summed into `outputTokens`. Top-level `verdict.score` defaults to `null`.
-4. **Separate exploration from infrastructure**: DSH Agent RSI provides reliable instrumentation, evaluation, and review — leaving hypothesis generation to **any** human or external AI agent.
+3. **Never hide missing data or collapse metrics**: Missing token counters stay `null` (rendered as `N/A`, never coerced to `0`). `reasoningTokens` is **never** summed into `outputTokens`. Top-level `verdict.score` defaults to `null`. Partial multi-agent tree metrics (`accountingComplete: false`) never fall back to root-only cost.
+4. **Separate exploration from infrastructure**: DSH Agent RSI provides reliable instrumentation, evaluation, orchestration, and review — leaving hypothesis generation to **any** human or external AI agent.
 5. **Dual human + machine interfaces**: Every CLI provides human-readable reports (`dsh-reader`) alongside strict JSON v1 contracts (`--json` mode) plus [`llms.txt`](/agent-integration/overview) and `skills/harness-rsi/SKILL.md`.
 6. **Zero-trust rendering**: `dsh-reader` treats every string inside a JSON artifact (`finalText`, diffs, prompts, errors, file paths) as untrusted text, escaping HTML/Markdown and sandboxing DSH Web/Desktop iframes without `allow-same-origin`.
 
@@ -193,11 +206,12 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
 
 | Repository | Purpose |
 | --- | --- |
-| `dsh-agent-rsi/.github` | Organization profile README and shared community metadata |
+| `dsh-agent-rsi/.github` | Organization profile README, banners, and shared community metadata |
 | `dsh-agent-rsi/dsh-agent-rsi.github.io` | Official website, bilingual VitePress wiki, offline demo, auto-sync pipeline, `llms.txt`, and `harness-rsi` skill |
-| `dsh-agent-rsi/replay` | Checkpoint recorder, history inspector, fork/branch runner, A/B comparator |
-| `dsh-agent-rsi/eval` | Declarative evaluation engine, Pareto/admission logic, statistical aggregator |
-| `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer and DSH Web/Desktop plugin |
+| `dsh-agent-rsi/replay` | Checkpoint recorder, multi-agent DAG & full-tree accounting, isolated subagent replay, workspace attribution |
+| `dsh-agent-rsi/eval` | Declarative evaluation engine, tree/subagent resource deltas, Pareto/admission logic, statistical aggregator |
+| `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer, multi-agent DAG views, and DSH Web/Desktop plugin |
+| `dsh-agent-rsi/orchestrator` | Evolutionary RSI orchestrator, `discover` checkpoint strategies, Pareto frontier, and resumable filesystem archive |
 
 ---
 
@@ -206,14 +220,15 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
 
 # Installation
 
-All three DSH Agent RSI packages require **Node.js >= 22**.
+All four DSH Agent RSI packages require **Node.js >= 22**.
 
 <!-- BEGIN:AUTO:INSTALL_TABLE -->
 | Component | Published on npm? | Verified install source |
 | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | Yes (`0.1.5`) | `@dsh-agent-rsi/replay@0.1.5` |
-| `@dsh-agent-rsi/eval` | Yes (`0.1.0`) | `@dsh-agent-rsi/eval@0.1.0` |
-| `@dsh-agent-rsi/reader` | Yes (`0.1.0`) | `@dsh-agent-rsi/reader@0.1.0` |
+| `@dsh-agent-rsi/replay` | Yes (`0.2.0`) | `@dsh-agent-rsi/replay@0.2.0` |
+| `@dsh-agent-rsi/eval` | Yes (`0.2.0`) | `@dsh-agent-rsi/eval@0.2.0` |
+| `@dsh-agent-rsi/reader` | Yes (`0.2.0`) | `@dsh-agent-rsi/reader@0.2.0` |
+| `@dsh-agent-rsi/orchestrator` | Yes (`0.2.0`) | `@dsh-agent-rsi/orchestrator@0.2.0` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -227,7 +242,7 @@ All three DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.1.5 @dsh-agent-rsi/eval@0.1.0 @dsh-agent-rsi/reader@0.1.0
+npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
 ```
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
@@ -237,9 +252,10 @@ Verify installation:
 dsh-replay --version
 dsh-eval --version
 dsh-reader --version
+dsh-orchestrator --version
 ```
 
-Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-reader`).
+Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-reader`, `dsh-rsi-orchestrator`).
 
 ## Optional: Install as DeepSeek Harness Plugins
 
@@ -249,7 +265,7 @@ Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-read
 If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):
 
 ```bash
-dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5
+dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.0
 ```
 
 ### Web/Desktop viewer plugin (`reader`)
@@ -257,7 +273,7 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.1.5
 Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:
 
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
 ```
 <!-- END:AUTO:DSH_PLUGINS -->
 
@@ -265,7 +281,7 @@ dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
 
 - **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + `reader` locally).
 - **Evaluating existing JSON artifacts**: Install `eval` + `reader`.
-- **Running live Harness experiments**: Install all three (`replay`, `eval`, `reader`) plus `dsh` `0.3.x`.
+- **Running live Harness experiments**: Install all four (`replay`, `eval`, `reader`, `orchestrator`) plus `dsh` `0.3.x`.
 
 ---
 
@@ -302,10 +318,10 @@ Once you have `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` installe
 
 ```bash
 # Record a baseline session
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test."
+dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
-# Inspect recorded checkpoints (offline)
-dsh-replay inspect --id "$ID"
+# Inspect recorded checkpoints & multi-agent DAG tree (offline)
+dsh-replay inspect --id "$ID" --tree
 
 # Run a 3-repeat interleaved A/B comparison from checkpoint $CUT
 dsh-replay compare --id "$ID" --event "$CUT" \
@@ -317,6 +333,10 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
+
+# Or run a resumable multi-round campaign via Orchestrator
+dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator run --config campaign.yaml --archive ./archive
 ```
 
 Next, read the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).
@@ -598,10 +618,18 @@ dsh-replay compare --id "$ID" --event "$CUT" \
   --max-steps 6 --repeats 3 > compare.replay.json
 ```
 
+## Multi-Agent & Full-Tree Support (`v0.2.0+`)
+
+- **Full-tree accounting & DAG**: `run` / `compare` keep top-level metrics root-scoped (`scope: "root_agent"`) and attach `subagents`, `tree`, and execution DAG `graph` (`{ rootId, nodes, edges }` with optional Git tree SHAs and conservative `concurrentWriters`). `compare` adds `comparison.deltas[].treeDelta`.
+- **Tree step budget**: `--max-tree-steps N` (or `maxTreeSteps` in `variants[]`) caps combined root + in-process local subagent steps (`limitScope: "tree"` when triggered).
+- **Offline tree inspection**: `dsh-replay inspect --id "$ID" --tree` reads `subagent/catalog` offline and skips fork-inherited prefixes.
+- **Isolated subagent replay**: `record` captures `subagentCheckpoints` (`step/start, step 1`), allowing `run`/`compare` to replay preset-free subagent sessions (`validity: "isolated_subagent_start"`).
+- **Fail-closed workspace write attribution**: `subagents.items[]` exposes `writeActivity`, `workspaceAttribution` (`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`), optional `touchedPaths` / `opaqueTools`, and optional `workspaceDiff` computed via literal Git pathspecs only when provably safe.
+
 ## Token Accounting & Safety Notes
 
 - `usage` keeps **5 separate fields**: `inputTokens` (excludes cache reads/writes), `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens`. Missing counters are `null`. Never add `reasoningTokens` into `outputTokens`.
-- `--max-steps` applies to the **root agent only**.
+- `--max-steps` applies to the **root agent only**; use `--max-tree-steps` to bound root + in-process local subagents.
 - Every `fork`/`run`/`compare` result includes `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`.
 - If `compare` fails mid-batch after preflight, it exits nonzero with `partial: true`, `completedArms`, `failedArm`, `pendingArms`, and writes `.replay-progress.json` under `--out` if specified.
 
@@ -659,6 +687,7 @@ Key invariants enforced automatically:
 - **Exact one-sided McNemar**: Runs on task-level paired outcomes (`BigInt` binomial sum for `b + c <= 1022`). Marks `underpowered: true` when discordant tasks are too few for `alpha`.
 - **Noise gates**: Compare paired tasks shared by baseline and treatment using `mad`, `sd`, or `se`, with a zero-variance `min_delta` floor.
 - **Reliability gates**: Check `min_pass_rate`, `min_wilson_low`, `require_no_flaky`, and `min_repeats`.
+- **Multi-agent resources (`v0.2.0+`)**: `evaluate` and `compare` pass through `resources.tree.*` and `resources.subagents.*` summaries (`count`, `activations`, `maxDepth`, `failed`, `accountingComplete`, `concurrentWriters`) and emit `resourceDeltas.tree` / `resourceDeltas.subagentCount`. `aggregate` and `noise_gates` support `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*`, keeping `null` strictly `inconclusive`.
 
 See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md).
 
@@ -675,7 +704,7 @@ See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eva
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
-Install from npm: `npm install -g @dsh-agent-rsi/reader@0.1.0`.
+Install from npm: `npm install -g @dsh-agent-rsi/reader@0.2.0`.
 :::
 <!-- END:AUTO:READER_INSTALL_NOTE -->
 
@@ -712,12 +741,17 @@ Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-ag
 
 <!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.1.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
 ```
 <!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - Automatically claims `*.replay.json` and `*.eval.json` inside the session workspace (leaves generic `*.json` untouched).
 - Adds a **DSH Reader** Guide tab in the right sidebar for dragging, picking, or pasting any `.json` artifact.
+
+## Multi-Agent Views (`v0.2.0+`)
+
+- Renders execution **DAG graphs**, **full-tree metrics** and comparison deltas, and **`subagentCheckpoints`** tables across single-file HTML, Markdown, and the DSH Web/Desktop plugin (`lib/client.js`).
+- Surfaces `@dsh-agent-rsi/eval` multi-agent `resourceDeltas.tree` and `subagentCount` inside `eval` compare reports while keeping single-agent reports uncluttered.
 
 ## Security Model
 
@@ -727,6 +761,69 @@ All strings inside JSON artifacts (`finalText`, events, diffs, variant prompts, 
 - DSH plugin renders inside `<iframe sandbox="allow-scripts" srcdoc="...">` (strictly omitting `allow-same-origin`).
 - Markdown renderer uses dynamic backtick fences longer than any backtick run in content and escapes table pipes/newlines.
 - Preserves all 5 token fields separately and renders `null` as `N/A` (never `0`).
+
+---
+
+<!-- Source: https://dsh-agent-rsi.github.io/components/orchestrator.html -->
+# Component: Orchestrator
+
+# Orchestrator (`@dsh-agent-rsi/orchestrator`)
+
+`dsh-orchestrator` (alias `dsh-rsi-orchestrator`) closes the Harness RSI experiment loop strictly over JSON v1 — coordinating target discovery, candidate lineage, admission gates, Pareto frontier tracking, and resumable filesystem archiving without any private sibling imports.
+
+- Repository: [dsh-agent-rsi/orchestrator](https://github.com/dsh-agent-rsi/orchestrator)
+- Protocol: [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md)
+
+## When to use it
+
+- You want a single declarative `campaign.yaml` (`version: 1`) to run repeated `dsh-replay` → `dsh-eval` → `dsh-reader` iterations.
+- You are optimizing **multi-agent execution trees** and need safe checkpoint selection before delegation rather than blindly resuming at the final step.
+- You want resumable campaigns with an auditable filesystem archive (`state.json`, `events.jsonl`, candidate artifacts, and `summary.md`).
+
+## Core commands
+
+```bash
+dsh-orchestrator validate --config campaign.yaml
+dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator run --config campaign.yaml --archive ./archive
+dsh-orchestrator run --config campaign.yaml --archive ./archive --resume
+dsh-orchestrator status --archive ./archive
+dsh-orchestrator report --archive ./archive
+```
+
+| Action | Purpose |
+| --- | --- |
+| `validate` | Validate `campaign.yaml`/JSON and emit a deterministic SHA-256 `configHash` (excluding `budget`, so caps can be raised safely on `--resume`). |
+| `discover` | Recommend a root checkpoint via `--strategy auto\|before_delegation\|task_start\|before_failure\|last_end` (default `auto`: `before_delegation` → `task_start` → `last_end`, returning `root.selectedStrategy` & `root.candidates`), and join `dsh-replay inspect --tree` with `subagentCheckpoints` to surface isolated subagent targets plus `accountingComplete` and `concurrentWriters` warnings. |
+| `run` | Execute static `candidates[]` batches and optional iterative external `proposer` loops with atomic archive writes, Reader report generation, and `--resume` support. |
+| `status` | Read `state.json` and return campaign progress, Pareto frontier IDs, and candidate summaries. |
+| `report` | Render `summary.md` from archive state (optionally writing to `--out <FILE>`). |
+
+## Safe root checkpoint discovery (`--strategy`)
+
+Starting from `last_end` on a multi-agent trace can silently inherit already-completed subagent/tool outputs, creating false wins. `discover` defaults to `--strategy auto`:
+
+1. `before_delegation` — re-runs delegation decisions before subagents execute.
+2. `task_start` — falls back to the start of the task (turn 1).
+3. `last_end` — last resort, emitting a warning when it sits at final completion.
+
+Use `--strategy before_failure` to target failure recovery or inspect `root.candidates` to pick a cut manually.
+
+## Admission, Pareto frontier & archive
+
+- **Admission modes**: `pass`, `improve_or_maintain`, and `pareto_non_dominated`, with optional `requireAggregatePass`, `minPassRate`, `maxTreeSteps`, and `maxTreeOutputTokens` caps.
+- **Strict null preservation**: Missing or partial (`accountingComplete: false`) tree metrics stay `null`/`inconclusive` and never fall back to root-only cost or falsely dominate another candidate.
+- **Parent selection policies**: `best`, `pareto`, `latest_admitted`, and `explore_ucb`.
+- **Filesystem archive**: atomic `state.json`, append-only `events.jsonl`, per-candidate `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
+
+## CLI resolution order
+
+For `replay`, `eval`, and `reader`, `dsh-orchestrator` resolves binaries in order:
+
+1. Explicit flag (`--replay-bin`, `--eval-bin`, `--reader-bin`)
+2. Environment variable (`DSH_REPLAY_BIN`, `DSH_EVAL_BIN`, `DSH_READER_BIN`)
+3. Sibling repo checkout (`../replay/cli.mjs`, `../eval/cli.mjs`, `../reader/bin/cli.mjs`)
+4. Executable on `PATH` (`dsh-replay`, `dsh-eval`, `dsh-reader`, including Windows `.cmd`/`.bat` shims)
 
 ---
 
@@ -746,6 +843,7 @@ Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI
 | `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with step-by-step guardrails |
 | Replay Protocol v1 | `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md` | Exact stdin/stdout JSON contract for `dsh-replay --json` |
 | Eval Protocol v1 | `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md` | Exact YAML/JSON spec and output schema for `dsh-eval --json` |
+| Orchestrator Protocol v1 | `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md` | Campaign config (`version: 1`), `discover --strategy`, and archive schema for `dsh-orchestrator` |
 
 ## Zero-Context Prompt (Acceptance Test)
 
@@ -757,9 +855,12 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 
 1. Verify the offline demo runs cleanly in a temporary directory.
 2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml.
-3. Record a baseline session, pick a valid checkpoint, and propose one focused
-   harness change to reduce unnecessary tool calls without regressing required gates.
-4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3.
+3. Record a baseline session, pick a valid checkpoint (prefer before_delegation or
+   task_start on multi-agent traces via dsh-orchestrator discover --strategy auto),
+   and propose one focused harness change to reduce unnecessary tool calls without
+   regressing required gates.
+4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3
+   (or orchestrate a resumable campaign with dsh-orchestrator run).
 5. Evaluate with dsh-eval compare and dsh-eval aggregate. Report Wilson 95% CI,
    noise gates, and McNemar power honestly (never claim significance if underpowered).
 6. Generate HTML and Markdown reports with dsh-reader.
@@ -769,14 +870,14 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 
 ### Codex & Claude Code
 - Point the agent to `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md`, or copy `skills/harness-rsi/SKILL.md` into your agent's local skills directory.
-- Both agents can drive `dsh-replay`, `dsh-eval`, and `dsh-reader` directly via shell commands or `--json` stdin/stdout mode.
+- Both agents can drive `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` directly via shell commands or `--json` stdin/stdout mode.
 
 ### DeepSeek Harness
 - Use `dsh-replay` as an optional ambient recorder plugin (`dsh plugin --profile headless add @dsh-agent-rsi/replay`).
 - Install `dsh-reader` in `web` profile to inspect `*.replay.json` and `*.eval.json` directly inside the DSH right sidebar.
 
-### Custom Orchestration Loops
-Call the CLIs programmatically with `--json` mode:
+### Automated & Custom Orchestration Loops
+Use `dsh-orchestrator` for declarative, resumable campaigns (`validate`, `discover --strategy`, `run --resume`, `status`, `report`), or call the CLIs programmatically with `--json` mode:
 
 ```bash
 printf '{"action":"validate","spec":"evaluation.yaml"}\n' | dsh-eval --json
@@ -792,8 +893,8 @@ All errors exit nonzero and print a structured JSON error envelope:
 ## Guardrails Every Agent Should Respect
 
 1. Never treat `status: "completed"` as task success — check `dsh-eval` `verdict.status` / `admissionVerdict`.
-2. Never add `reasoningTokens` into `outputTokens`; keep `null` as unknown/`inconclusive`.
-3. Never hide `notRestored` boundaries or `validity: "conditional_new_turn"`.
+2. Never add `reasoningTokens` into `outputTokens`; keep `null` as unknown/`inconclusive` (and never fall back from `accountingComplete: false` tree metrics to root-only cost).
+3. Never hide `notRestored` boundaries, `validity: "conditional_new_turn"`, or `validity: "isolated_subagent_start"`.
 4. Never claim statistical significance when `mcnemar.underpowered === true`.
 5. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.
 
@@ -826,9 +927,10 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
   - `external_side_effects` (APIs, databases, remote pushes, background processes)
 - **Git worktree constraints**: Submodules, symlinks, and merge conflicts are rejected. Git filters/attributes can affect checkout. Use small repositories without concurrent writers.
 - **No OS sandbox**: Separate working directories do not isolate credentials, network access, absolute paths, or external services.
-- **Step limits**: `--max-steps` applies to the **root agent only**, and a single step may include retries and multiple tool calls.
-- **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt totals are `null` — never coerced to `0`.
-- **Distribution status**: If a package is not yet published on npm (see [Installation](/getting-started/installation)), pin it via Git commit and pass `--allow-git=all` on npm 12+.
+- **Step limits**: `--max-steps` applies to the **root agent only**. Use `--max-tree-steps N` to bound combined root + in-process local subagent steps (external out-of-process subagents are not intercepted). A single step may include retries and multiple tool calls.
+- **Multi-agent validity & attribution**: Isolated subagent turn-start replays report `validity: "isolated_subagent_start"` because the child runs as a new root session outside its original parent context — validate promising child variants against the full parent tree before final admission. Subagent `workspaceAttribution` fails closed to `ambiguous` / `unknown` for shell/opaque tools, `~/` paths, `workspace-root/change`, or missing logs.
+- **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt/tree totals (`accountingComplete: false`) are `null` — never coerced to `0`.
+- **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
 ## Roadmap
@@ -839,7 +941,9 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 | P0 | Self-contained offline demo + live Reader HTML reports | Ready |
 | P1 | AI agent entrypoints (`llms.txt`, `llms-full.txt`, `SKILL.md`) | Ready |
 | P1 | Interactive landing page & automated upstream release docs sync | Ready |
-| P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Planned |
+| P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Ready |
+| P1 | Multi-agent full-tree accounting, DAG views, workspace attribution & `orchestrator` (`v0.2.0`) | Ready |
+| P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
 | P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |
 | P2 | Applied tutorials (reproducing failures, skill evaluation, plugin A/B, token reduction) | Planned |
@@ -858,22 +962,23 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 <!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | Component | Version / Source | CLI Binaries | Protocol |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.1.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.0` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.2.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.2.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.2.0` | `dsh-orchestrator`, `dsh-rsi-orchestrator` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| Requirement | Replay `0.1.5` | Eval `0.1.0` | Reader `0.1.0` |
-| --- | --- | --- | --- |
-| Node.js | `>= 22` | `>= 22` | `>= 22` |
-| Git | Required | Only if no `workspaceDiff` | Not required |
-| DeepSeek Harness (`dsh`) | `0.3.x` (`0.3.0-rc.4`) for live runs | Not required | Optional (Web/Desktop plugin) |
-| OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |
-| Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero |
-| JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval |
+| Requirement | Replay `0.2.0` | Eval `0.2.0` | Reader `0.2.0` | Orchestrator `0.2.0` |
+| --- | --- | --- | --- | --- |
+| Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
+| Git | Required | Only if no `workspaceDiff` | Not required | Via `replay` / `eval` |
+| DeepSeek Harness (`dsh`) | `0.3.x` (`0.3.0-rc.4`) for live runs | Not required | Optional (Web/Desktop plugin) | Via `replay` for live runs |
+| OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |
+| Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero | `yaml` (`^2.8.0`) |
+| JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval | `schemaVersion: 1` |
 <!-- END:AUTO:COMPAT_MATRIX -->
 
 ## Auto-Synced CLI `--help` Output
@@ -881,18 +986,18 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 Captured verbatim from the currently pinned package versions during `npm run sync:upstream`.
 
 <!-- BEGIN:AUTO:CLI_HELP -->
-### `dsh-replay --help` (`0.1.5`)
+### `dsh-replay --help` (`0.2.0`)
 
 ```text
-dsh-replay (dsh-rsi-replay) 0.1.5
+dsh-replay (dsh-rsi-replay) 0.2.0
   record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
   recorder --out PATCH.yml [--store DIR] [--account]
-  inspect --id ID [--event N] [--store DIR] [--text]
+  inspect --id ID [--event N] [--store DIR] [--text] [--tree]
   replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
   fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
-  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account]
+  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
       [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
-  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N]
+  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
       (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
   --json    Read one request from stdin. See PROTOCOL.md.
   --version Print version.
@@ -901,10 +1006,10 @@ Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.1.0`)
+### `dsh-eval --help` (`0.2.0`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.1.0
+dsh-eval (dsh-rsi-eval) 0.2.0
   evaluate --result (<FILE> | -) --spec <FILE>
   compare --result (<FILE> | -) --spec <FILE>
   aggregate --result (<FILE> | -) [--config <FILE>]
@@ -915,10 +1020,10 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`0.1.0`)
+### `dsh-reader --help` (`0.2.0`)
 
 ```text
-dsh-reader (dsh-rsi-reader) 0.1.0
+dsh-reader (dsh-rsi-reader) 0.2.0
 Read-only viewer and report generator for DeepSeek Harness replay JSON artifacts.
 
 Usage:
@@ -939,6 +1044,20 @@ Format resolution:
 Output safety:
   Refuses to overwrite the input file (even with --force).
   Refuses to overwrite an existing --out file unless --force / -f is passed.
+```
+
+### `dsh-orchestrator --help` (`0.2.0`)
+
+```text
+dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0
+  validate --config <FILE>
+  discover (--id <SESSION_ID> | --record <RECORD.json>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
+  run --config <FILE> --archive <DIR> [--resume] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  status --archive <DIR>
+  report --archive <DIR> [--out <FILE>]
+  --json     Read one UTF-8 JSON request from stdin. See PROTOCOL.md.
+  --version  Print version.
+  --help     Print help.
 ```
 <!-- END:AUTO:CLI_HELP -->
 
@@ -962,7 +1081,7 @@ Output safety:
 
 This page is **generated automatically** from `data/ecosystem.json`, `data/cli-help.json`, and `data/upstream-changelogs.json`.
 
-- Last semantic sync: `2026-12-22T12:17:44.499Z`
+- Last semantic sync: `2026-12-22T19:26:55.194Z`
 - Tested DeepSeek Harness: `0.3.0-rc.4`
 - Node.js requirement: `>= 22`
 
@@ -970,17 +1089,40 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 | Package | Channel | Version / Tag | Main Commit | Install Spec |
 | --- | --- | --- | --- | --- |
-| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.1.5` (`v0.1.5`) | [`59941d6`](https://github.com/dsh-agent-rsi/replay/commit/59941d62da28e8b07d3371752fe91ee85de1c2c6) | `@dsh-agent-rsi/replay@0.1.5` |
-| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.1.0` (`v0.1.0`) | [`d9c6f6d`](https://github.com/dsh-agent-rsi/eval/commit/d9c6f6de0fa383ccfe95df2288dcccac215db0cd) | `@dsh-agent-rsi/eval@0.1.0` |
-| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.1.0` (`v0.1.0`) | [`35d221e`](https://github.com/dsh-agent-rsi/reader/commit/35d221e7f38b8a98284954b47224f95bac02b5c2) | `@dsh-agent-rsi/reader@0.1.0` |
+| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.0` (`v0.2.0`) | [`8a879c3`](https://github.com/dsh-agent-rsi/replay/commit/8a879c37be4912f1d303ed4fcc3ec162ecf3124a) | `@dsh-agent-rsi/replay@0.2.0` |
+| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.2.0` (`v0.2.0`) | [`70afacd`](https://github.com/dsh-agent-rsi/eval/commit/70afacd1a184738269b0ebe0ae848bf6614793bb) | `@dsh-agent-rsi/eval@0.2.0` |
+| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.2.0` (`v0.2.0`) | [`1eafc07`](https://github.com/dsh-agent-rsi/reader/commit/1eafc078d5ee6aaf2158520091307f508497c775) | `@dsh-agent-rsi/reader@0.2.0` |
+| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.2.0` (`v0.2.0`) | [`75a94db`](https://github.com/dsh-agent-rsi/orchestrator/commit/75a94db16ddb907653a85386bbee925125b6a24e) | `@dsh-agent-rsi/orchestrator@0.2.0` |
 
 ## How Auto-Sync Works
 
-1. When `replay` or `eval` cuts a release tag, its `release.yml` can dispatch `upstream-release` to `dsh-agent-rsi.github.io` (when `DOCS_SYNC_TOKEN` is configured).
+1. When `replay`, `eval`, `reader`, or `orchestrator` cuts a release tag, its `release.yml` can dispatch `upstream-release` to `dsh-agent-rsi.github.io` (when `DOCS_SYNC_TOKEN` is configured).
 2. A daily scheduled workflow (`sync-docs.yml`) also checks npm and GitHub for new releases as a fallback.
 3. `scripts/sync-ecosystem.mjs` updates `data/ecosystem.json`, captures verbatim `--help` outputs, refreshes `examples/offline-rsi-demo` and its HTML reports, and opens/updates a PR **only when semantic data changes** (never empty timestamp-only PRs).
 
-## dsh-agent-rsi/replay (`0.1.5`)
+## dsh-agent-rsi/replay (`0.2.0`)
+
+### [0.2.0] - 2026-12-22
+
+#### Added
+- Multi-agent full-tree accounting (`subagents`, `tree`) and execution DAG skeleton (`graph: { rootId, nodes, edges }` with optional `startTree`/`endTree` Git tree SHAs and conservative non-ancestor `concurrentWriters`), keeping top-level `steps`, `modelCalls`, `toolCalls`, `toolErrors`, `usage`, and `scope: "root_agent"` strictly backwards-compatible with JSON v1.
+- Separate `provider` (live activation provider name) and `mode` (catalog mode) fields on `subagents.items`, with strict `null` usage propagation (`accountingComplete: false` on missing logs, retries, or unprojected external children).
+- `--max-tree-steps N` (`maxTreeSteps` on `run`, `compare`, and per-arm `variants[]`) enforcing a combined root + in-process local subagent step budget via synchronous slot reservation in `agent/pre-step` (recording `limitScope: "tree"` when triggered).
+- Offline `inspect --tree` (and auto-attach when non-inherited root events contain `subagent/catalog`), respecting `--event N` and skipping fork-inherited prefixes on both root and descendants.
+- `comparison.deltas[].treeDelta` (including `subagentCountDelta` and 5-field `usageDelta`) when either arm carries `tree` metrics.
+- Isolated subagent turn-start replay: `record` captures subagent `step/start, step 1` snapshots separately under `subagentCheckpoints`, and `run`/`compare` accept preset-free subagent session IDs at turn-start boundaries (re-admitting initial `agent-message` delegation input and reporting `validity: "isolated_subagent_start"`, `sourceOrigin: "subagent"`, `sourceParent`, and `sourceDepth`).
+- Fail-closed lightweight subagent workspace write attribution: `subagents.items[]` now includes `writeActivity` (`"read_only" | "structured" | "opaque" | "unknown"`), `workspaceAttribution` (`"none" | "exact" | "path_filtered" | "ambiguous" | "unknown"`), optional `touchedPaths` / `opaqueTools`, and optional `workspaceDiff` (computed only when attribution is `"exact"` or `"path_filtered"` via literal Git pathspecs), factoring in overlapping root-window and lineage (ancestor and descendant) writes.
+
+#### Changed
+- Narrowed `concurrentWriters` to flag only overlapping non-ancestor potential writers (read-only peers and provably disjoint structured-write peers are cleared, while opaque/shell/unknown tools, `~/` paths, `workspace-root/change`, catalog-only peers with unknown timing, missing logs, and overlapping paths fail closed). Downstream consumers reading `subagents.concurrentWriters` (including `eval`'s `arms[].resources.subagents.concurrentWriters`) will now see `false` where read-only or disjoint structured-write children previously triggered a false positive.
+
+#### Fixed
+- Aligned `run`/`compare` completion waiting with `dsh headless` (`agent.whenIdle()` + `subagents?.waitForTreeWork(agent)`) so asynchronous subagents settle before the branch exits, and drained descendants safely in `finally`.
+- Released reserved `agent/pre-step` budget slots when downstream middleware throws, aligned child stop-reason handling with DSH `SubagentStopReasonMap`, and preserved genuine root terminal outcomes when a tree cap fires only on a child.
+- Included `tree.mjs` in `package.json` `files` so packed npm tarballs and `dsh plugin add` installs work standalone.
+- Hardened Windows `.cmd`/`.bat` shim parsing and backslash-before-percent (`\%`) quoting in `cli.mjs`.
+- Isolated temporary Git test repositories from global `commit.gpgSign=true` and switched Windows symlink test to a sibling directory junction in `selection.test.mjs`.
+
 
 ### [0.1.5] - 2026-12-22
 
@@ -1006,18 +1148,17 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Wall-clock phase timing breakdown (`timing`: `{ totalMs }` on `record`; `{ forkMs, runMs, totalMs }` on `run`; `{ forkMs, runMs, diffMs, totalMs }` on `compare`).
 - Lightweight provenance fields on `record`, `run`, and `compare` responses: `engineVersion`, `startedAt`, `finishedAt`, and `variant.patchSha256` whenever a Cordis `--patch` file is used.
 
-
-### [0.1.3] - 2026-12-21
-
-#### Fixed
-- Fixed `workspaceDiff` and `compareWorkspaces` misreporting `sameWorkspace: true` when an agent executes `git commit` (or `git commit --amend`) inside a replay branch: `workspaceDiff` now diffs against the immutable checkpoint `snapshot.tree` / `snapshot.commit` (with `snapshots.git/objects` attached via `GIT_ALTERNATE_OBJECT_DIRECTORIES`), and `compareWorkspaces` compares final non-ignored Git trees directly across arms instead of relying on `HEAD`-relative changed-file lists.
-- Isolated internal `git diff` calls with `--no-ext-diff --no-color --no-renames` and `-c commit.gpgSign=false` so user global Git settings (`diff.external`, `color.diff=always`, `commit.gpgSign=true`) cannot corrupt replay diffs or break tests.
-- Fixed launching Windows Desktop DSH (Electron) and other `.cmd`/`.bat` wrappers installed under paths containing spaces (e.g. `C:\Users\<user>\AppData\Local\Programs\DeepSeek Harness\dsh.cmd`) by wrapping `cmd.exe /d /s /c` invocations with outer quotes and `windowsVerbatimArguments: true`, tightening `parseWin32Shim` to Node/npm/pnpm shims only, and preferring `.exe`/`.cmd`/`.bat` over extensionless POSIX shims when `DSH_BIN` specifies a path.
-- Added Windows CI integration coverage for spaced Desktop-style `.cmd` wrappers and unit test isolation from global Git signing/hooks configuration.
-
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/eval (`0.1.0`)
+## dsh-agent-rsi/eval (`0.2.0`)
+
+### [0.2.0] - 2026-12-22
+
+#### Added
+- Pass-through extraction of optional compact `resources.tree` and `resources.subagents` scalar summaries (`count`, `activations`, `maxDepth`, `failed`, `accountingComplete`, `concurrentWriters`) in `evaluate` and `compare`.
+- Optional `resourceDeltas.tree` and `resourceDeltas.subagentCount` in `compare` when either arm reports multi-agent tree/subagent metrics.
+- `aggregate` resource series and `noise_gates` support for `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*` (`count`, `activations`, `maxDepth`, `failed`), preserving `null` values as `inconclusive`.
+
 
 ### [0.1.0] - 2026-12-22
 
@@ -1040,7 +1181,15 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/reader (`0.1.0`)
+## dsh-agent-rsi/reader (`0.2.0`)
+
+### [0.2.0] - 2026-12-22
+
+#### Added
+- Multi-agent DAG graph views, full-tree metrics and comparison deltas, and `subagentCheckpoints` tables across HTML, Markdown, and the rebuilt DSH Web/Desktop plugin (`lib/client.js`).
+- Support for `@dsh-agent-rsi/eval` multi-agent `resourceDeltas.tree` and `subagentCount` in `eval` compare reports.
+- Adaptive light/dark SVG cover banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and aligned README navigation and Shields.io status badges, bundled in npm tarballs.
+
 
 ### [0.1.0] - 2026-12-22
 
@@ -1062,3 +1211,33 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Automated GitHub Actions CI (`ci.yml`) on `ubuntu-latest` and `windows-latest`, and tag-driven release workflow (`release.yml`) with `CHANGELOG.md`-driven GitHub Release notes, tarball checksums, and npm OIDC Trusted Publishing with provenance.
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/reader/blob/main/CHANGELOG.md)
+
+## dsh-agent-rsi/orchestrator (`0.2.0`)
+
+### [0.2.0] - 2026-12-22
+
+#### Added
+- Adaptive light/dark SVG cover banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and aligned README navigation and Shields.io status badges, bundled in npm tarballs.
+
+#### Fixed
+- Changed `discover` default root checkpoint recommendation from `last_end` (which can inherit completed subagent/tool outputs and produce false wins) to `strategy: "auto"` (`before_delegation` → `task_start` → `last_end`), added `--strategy auto|before_delegation|task_start|before_failure|last_end`, exposed `root.selectedStrategy` and `root.candidates` (`task_start`, `before_delegation`, `before_failure`, `last_end`), and warned when `last_end` is at final completion.
+- Added Windows `.cmd`/`.bat` shim resolution (`parseWin32Shim`, `buildWin32CmdInvocation`, `resolveWin32Command`) in `tools.mjs` (used for `dsh-replay`, `dsh-eval`, `dsh-reader`, and array-form `proposer` commands) and E2E `dsh` detection in `orchestrator.test.mjs`.
+
+
+### [0.1.2] - 2026-12-22
+
+#### Fixed
+- Added `npm ci` to the `publish-npm` job in `.github/workflows/release.yml` so `prepublishOnly` (`npm test`) has `yaml` installed before `npm publish --provenance` runs.
+
+
+### [0.1.1] - 2026-12-22
+
+#### Changed
+- Excluded `budget` from `configHash` so campaigns can increase `maxRounds`, `maxCandidates`, or `maxReplayCalls` and resume cleanly with `--resume` without hitting a `configHash mismatch`.
+- Updated `compareParetoPair()` to skip dimensions that are `null` on both candidates (e.g., `score` on pass/fail-only specs) while keeping one-sided `null` values and all-`null` pairs strictly `incomparable`.
+
+#### Added
+- Expanded real `@dsh-agent-rsi/eval` integration test coverage to verify treatment rejection through `aggregate` alongside admission and `baselineMode: "parent"` inheritance.
+- First release published via GitHub Actions OIDC Trusted Publishing with npm provenance.
+
+[View full CHANGELOG.md](https://github.com/dsh-agent-rsi/orchestrator/blob/main/CHANGELOG.md)

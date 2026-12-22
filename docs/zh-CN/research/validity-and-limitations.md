@@ -22,9 +22,10 @@
   - `external_side_effects`（外部 API、数据库、远程推送、后台进程）
 - **Git 工作区限制**：不支持子模块、符号链接和合并冲突；Git filters/attributes 可能影响检出结果；请在小型、无并发写入的仓库中使用。
 - **非操作系统沙箱**：独立工作目录不会隔离本机凭证、网络访问、绝对路径或外部服务。
-- **步数上限范围**：`--max-steps` **仅作用于根 Agent**，且单步内可能包含重试与多次工具调用。
-- **Token 统计规则**：`inputTokens` 不含缓存读写；`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens` 独立记录；缺失或未完成统计为 `null`，绝不填 `0`。
-- **分发状态**：若某组件尚未发布至 npm（详见[安装指南](/zh-CN/getting-started/installation)），请通过固定 Git 提交安装，npm 12+ 需加 `--allow-git=all`。
+- **步数上限范围**：`--max-steps` **仅作用于根 Agent**；如需限制主代理与进程内本地子代理合计步数，请传入 `--max-tree-steps N`（进程外子代理不受拦截）。单步内可能包含重试与多次工具调用。
+- **多代理有效性边界与归因**：子代理隔离重放会标记 `validity: "isolated_subagent_start"`，因其作为独立根会话运行、脱离了原始父委派上下文，局部最优结论需放回完整父执行树复验后再作最终准入。`workspaceAttribution` 对 shell/opaque 工具、`~/` 路径、`workspace-root/change` 与缺失日志一律 fail-closed 为 `ambiguous` / `unknown`。
+- **Token 统计规则**：`inputTokens` 不含缓存读写；`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens` 独立记录；缺失或未完成统计（`accountingComplete: false`）为 `null`，绝不填 `0`。
+- **分发状态**：全部四个包（`replay`、`eval`、`reader`、`orchestrator`）均已通过 npm Trusted Publishing 正式发布（详见[安装指南](/zh-CN/getting-started/installation)）。
 - **批量对比中途失败**：若 `compare` 在预检后中途失败，会在 `--out` 目录下写入 `.replay-progress.json`，并保留已创建的分支目录与子会话供排查。
 
 ## 路线图
@@ -35,7 +36,9 @@
 | P0 | 零 API 费用离线演示与可交互 Reader HTML 报告 | 已完成 |
 | P1 | 外部 Agent 入口（`llms.txt`、`llms-full.txt`、`SKILL.md`） | 已完成 |
 | P1 | 交互式首页与上游版本文档自动同步流水线 | 已完成 |
-| P1 | 将 `@dsh-agent-rsi/reader` 正式发布至 npm | 规划中 |
+| P1 | 将 `@dsh-agent-rsi/reader` 正式发布至 npm | 已完成 |
+| P1 | 多代理全树计账、DAG 视图、工作区写入归因与 `orchestrator`（`v0.2.0`） | 已完成 |
+| P1 | 子代理局部优化候选回注完整父执行树的二次验收闭环 | 规划中 |
 | P1 | 在 GitHub Pages 提供纯静态拖拽版 Reader | 规划中 |
 | P2 | 建立标准多任务 `benchmarks` 仓库（`>= 10` 个配对任务，满足 McNemar 统计效力） | 规划中 |
 | P2 | 补充更多实战教程（复现失败、Skill 评测、插件 A/B、降低 Token 消耗） | 规划中 |

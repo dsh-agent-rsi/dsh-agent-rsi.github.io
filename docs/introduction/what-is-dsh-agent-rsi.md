@@ -12,13 +12,14 @@ Most harness changes today are judged by gut feeling:
 - Re-running an entire multi-turn session wastes tokens and lets early trajectory drift confound late-step comparisons.
 - Raw JSON transcripts are great for automation but exhausting for humans to audit.
 
-**DSH Agent RSI** fixes these four gaps with three focused, independently usable CLI tools connected by a single **JSON v1 contract**:
+**DSH Agent RSI** fixes these four gaps with four focused, independently usable CLI tools connected by a single **JSON v1 contract** (supporting both single-agent and multi-agent execution trees):
 
 | Component | Question it answers | Runs offline? |
 | --- | --- | --- |
-| **[`replay`](/components/replay)** | *What happened at each step, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
+| **[`replay`](/components/replay)** | *What happened across the root and subagents, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
 | **[`eval`](/components/eval)** | *Did the branch actually pass required gates, avoid regressions, and clear sampling noise?* | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
-| **[`reader`](/components/reader)** | *How can a human inspect diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
+| **[`reader`](/components/reader)** | *How can a human inspect DAGs, diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
+| **[`orchestrator`](/components/orchestrator)** | *How do I discover safe checkpoints, run evolutionary batches, track the Pareto frontier, and resume campaigns?* | `validate`, `status`, `report` are offline; `discover`/`run` invoke sibling CLIs |
 
 ## What DSH Agent RSI is *not*
 
@@ -28,6 +29,6 @@ Most harness changes today are judged by gut feeling:
 
 ## Where to go next
 
-- Read [Architecture & Philosophy](/introduction/architecture) to see how the three components compose.
+- Read [Architecture & Philosophy](/introduction/architecture) to see how the four components compose.
 - Follow [Installation](/getting-started/installation) to pin exact verified versions.
 - Complete [Your First RSI Experiment](/getting-started/first-rsi-experiment) in 5–10 minutes (with a zero-API-key offline demo).

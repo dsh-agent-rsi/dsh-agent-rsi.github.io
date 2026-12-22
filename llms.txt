@@ -1,6 +1,6 @@
 # DSH Agent RSI
 
-> Composable JSON-v1 toolkit (`replay`, `eval`, `reader`) for measurable Harness Recursive Self-Improvement (RSI) on DeepSeek Harness.
+> Composable JSON-v1 toolkit (`replay`, `eval`, `reader`, `orchestrator`) for measurable single- and multi-agent Harness Recursive Self-Improvement (RSI) on DeepSeek Harness.
 
 ## Primary Entrypoints
 
@@ -13,13 +13,14 @@
 ## Core Guides
 
 - [What is DSH Agent RSI?](https://dsh-agent-rsi.github.io/introduction/what-is-dsh-agent-rsi.html): Problem statement, why Harness RSI, scope boundaries.
-- [Architecture](https://dsh-agent-rsi.github.io/introduction/architecture.html): How Replay, Eval, and Reader collaborate over JSON v1.
-- [Installation](https://dsh-agent-rsi.github.io/getting-started/installation.html): Auto-synced pinned install commands for Replay, Eval, and Reader (plus npm 12+ note).
+- [Architecture](https://dsh-agent-rsi.github.io/introduction/architecture.html): How Replay, Eval, Reader, and Orchestrator collaborate over JSON v1.
+- [Installation](https://dsh-agent-rsi.github.io/getting-started/installation.html): Auto-synced pinned install commands for Replay, Eval, Reader, and Orchestrator.
 - [Quick Start](https://dsh-agent-rsi.github.io/getting-started/quick-start.html): 2-minute offline demo and command cheatsheet.
 - [Your First RSI Experiment](https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html): Flagship 8-step tutorial with Route A (free offline demo) and Route B (live experiment).
 - [Core Concepts](https://dsh-agent-rsi.github.io/concepts/core-concepts.html): Sessions, turns/steps/events, checkpoints, counterfactual replay, admission verdicts, A/A & A/B testing, statistical reliability.
+- [Component: Orchestrator](https://dsh-agent-rsi.github.io/components/orchestrator.html): Safe checkpoint discovery (`--strategy`), candidate lineage, Pareto frontier, and resumable archive.
 - [Agent Integration](https://dsh-agent-rsi.github.io/agent-integration/overview.html): Integrating Codex, Claude Code, DeepSeek Harness, and custom agents.
-- [Validity & Known Limitations](https://dsh-agent-rsi.github.io/research/validity-and-limitations.html): Reproducibility boundaries, statistical power, token accounting, and roadmap.
+- [Validity & Known Limitations](https://dsh-agent-rsi.github.io/research/validity-and-limitations.html): Reproducibility boundaries, multi-agent validity, statistical power, token accounting, and roadmap.
 - [CLI & Protocol Reference](https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html): Unified CLI summary, compatibility matrix, and troubleshooting.
 - [Upstream Releases & Sync](https://dsh-agent-rsi.github.io/reference/releases.html): Auto-synced package versions, commit SHAs, and recent changelogs.
 
@@ -28,6 +29,7 @@
 - [Replay Repository](https://github.com/dsh-agent-rsi/replay) | [Replay PROTOCOL.md (v1)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md)
 - [Eval Repository](https://github.com/dsh-agent-rsi/eval) | [Eval PROTOCOL.md (v1)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md)
 - [Reader Repository](https://github.com/dsh-agent-rsi/reader) | [Reader README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md)
+- [Orchestrator Repository](https://github.com/dsh-agent-rsi/orchestrator) | [Orchestrator PROTOCOL.md (v1)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md)
 
 ## Runnable Offline Demo & Interactive Reports
 

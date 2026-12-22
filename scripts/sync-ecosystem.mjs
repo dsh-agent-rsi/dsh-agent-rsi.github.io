@@ -12,7 +12,8 @@ const publicDemoDir = join(rootDir, 'docs', 'public', 'demos')
 const PACKAGE_DEFS = [
   { key: 'replay', repo: 'replay', npmName: '@dsh-agent-rsi/replay', bin: 'dsh-replay', cliFile: 'cli.mjs' },
   { key: 'eval', repo: 'eval', npmName: '@dsh-agent-rsi/eval', bin: 'dsh-eval', cliFile: 'cli.mjs' },
-  { key: 'reader', repo: 'reader', npmName: '@dsh-agent-rsi/reader', bin: 'dsh-reader', cliFile: 'bin/cli.mjs' }
+  { key: 'reader', repo: 'reader', npmName: '@dsh-agent-rsi/reader', bin: 'dsh-reader', cliFile: 'bin/cli.mjs' },
+  { key: 'orchestrator', repo: 'orchestrator', npmName: '@dsh-agent-rsi/orchestrator', bin: 'dsh-orchestrator', cliFile: 'cli.mjs' }
 ]
 
 const authToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''

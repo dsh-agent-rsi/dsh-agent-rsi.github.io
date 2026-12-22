@@ -19,6 +19,7 @@ const fullDocSources = [
   { title: 'Component: Replay', path: 'docs/components/replay.md', url: 'https://dsh-agent-rsi.github.io/components/replay.html' },
   { title: 'Component: Eval', path: 'docs/components/eval.md', url: 'https://dsh-agent-rsi.github.io/components/eval.html' },
   { title: 'Component: Reader', path: 'docs/components/reader.md', url: 'https://dsh-agent-rsi.github.io/components/reader.html' },
+  { title: 'Component: Orchestrator', path: 'docs/components/orchestrator.md', url: 'https://dsh-agent-rsi.github.io/components/orchestrator.html' },
   { title: 'Agent Integration', path: 'docs/agent-integration/overview.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/overview.html' },
   { title: 'Evaluation Validity & Known Limitations', path: 'docs/research/validity-and-limitations.md', url: 'https://dsh-agent-rsi.github.io/research/validity-and-limitations.html' },
   { title: 'CLI & Protocol Reference', path: 'docs/reference/cli-and-protocol.md', url: 'https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html' },

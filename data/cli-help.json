@@ -1,20 +1,26 @@
 {
   "replay": {
     "bin": "dsh-replay",
-    "version": "0.1.5",
-    "installSpec": "@dsh-agent-rsi/replay@0.1.5",
-    "help": "dsh-replay (dsh-rsi-replay) 0.1.5\n  record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]\n  recorder --out PATCH.yml [--store DIR] [--account]\n  inspect --id ID [--event N] [--store DIR] [--text]\n  replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]\n  fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]\n  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account]\n      [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]\n  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N]\n      (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])\n  --json    Read one request from stdin. See PROTOCOL.md.\n  --version Print version.\nStore defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash>.\nBranch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.\nOnly record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1."
+    "version": "0.2.0",
+    "installSpec": "@dsh-agent-rsi/replay@0.2.0",
+    "help": "dsh-replay (dsh-rsi-replay) 0.2.0\n  record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]\n  recorder --out PATCH.yml [--store DIR] [--account]\n  inspect --id ID [--event N] [--store DIR] [--text] [--tree]\n  replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]\n  fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]\n  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]\n      [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]\n  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]\n      (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])\n  --json    Read one request from stdin. See PROTOCOL.md.\n  --version Print version.\nStore defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash>.\nBranch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.\nOnly record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1."
   },
   "eval": {
     "bin": "dsh-eval",
-    "version": "0.1.0",
-    "installSpec": "@dsh-agent-rsi/eval@0.1.0",
-    "help": "dsh-eval (dsh-rsi-eval) 0.1.0\n  evaluate --result (<FILE> | -) --spec <FILE>\n  compare --result (<FILE> | -) --spec <FILE>\n  aggregate --result (<FILE> | -) [--config <FILE>]\n  validate --spec <FILE>\n  --json    Read one request from stdin. See PROTOCOL.md.\n  --version Print version.\nDefault evaluators (metric, diff, command) are deterministic and require no model SDK.\nUse external evaluators for trajectory, LLM-as-judge, or pairwise checks."
+    "version": "0.2.0",
+    "installSpec": "@dsh-agent-rsi/eval@0.2.0",
+    "help": "dsh-eval (dsh-rsi-eval) 0.2.0\n  evaluate --result (<FILE> | -) --spec <FILE>\n  compare --result (<FILE> | -) --spec <FILE>\n  aggregate --result (<FILE> | -) [--config <FILE>]\n  validate --spec <FILE>\n  --json    Read one request from stdin. See PROTOCOL.md.\n  --version Print version.\nDefault evaluators (metric, diff, command) are deterministic and require no model SDK.\nUse external evaluators for trajectory, LLM-as-judge, or pairwise checks."
   },
   "reader": {
     "bin": "dsh-reader",
-    "version": "0.1.0",
-    "installSpec": "@dsh-agent-rsi/reader@0.1.0",
-    "help": "dsh-reader (dsh-rsi-reader) 0.1.0\nRead-only viewer and report generator for DeepSeek Harness replay JSON artifacts.\n\nUsage:\n  dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]\n  dsh-reader --help\n  dsh-reader --version\n\nExamples:\n  dsh-replay compare --id \"$ID\" --event \"$CUT\" --name concise --inject \"Be concise.\" | dsh-reader --out compare.html\n  dsh-reader trace.replay.json --out trace.md\n  dsh-replay inspect --id \"$ID\" --text | dsh-reader --format md\n\nFormat resolution:\n  1. Explicit --format (html | md | markdown)\n  2. Inferred from --out extension (.md / .markdown -> md)\n  3. Default: html\n\nOutput safety:\n  Refuses to overwrite the input file (even with --force).\n  Refuses to overwrite an existing --out file unless --force / -f is passed."
+    "version": "0.2.0",
+    "installSpec": "@dsh-agent-rsi/reader@0.2.0",
+    "help": "dsh-reader (dsh-rsi-reader) 0.2.0\nRead-only viewer and report generator for DeepSeek Harness replay JSON artifacts.\n\nUsage:\n  dsh-reader [FILE] [--format html|md] [--out PATH] [--force] [--title TEXT]\n  dsh-reader --help\n  dsh-reader --version\n\nExamples:\n  dsh-replay compare --id \"$ID\" --event \"$CUT\" --name concise --inject \"Be concise.\" | dsh-reader --out compare.html\n  dsh-reader trace.replay.json --out trace.md\n  dsh-replay inspect --id \"$ID\" --text | dsh-reader --format md\n\nFormat resolution:\n  1. Explicit --format (html | md | markdown)\n  2. Inferred from --out extension (.md / .markdown -> md)\n  3. Default: html\n\nOutput safety:\n  Refuses to overwrite the input file (even with --force).\n  Refuses to overwrite an existing --out file unless --force / -f is passed."
+  },
+  "orchestrator": {
+    "bin": "dsh-orchestrator",
+    "version": "0.2.0",
+    "installSpec": "@dsh-agent-rsi/orchestrator@0.2.0",
+    "help": "dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0\n  validate --config <FILE>\n  discover (--id <SESSION_ID> | --record <RECORD.json>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]\n  run --config <FILE> --archive <DIR> [--resume] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]\n  status --archive <DIR>\n  report --archive <DIR> [--out <FILE>]\n  --json     Read one UTF-8 JSON request from stdin. See PROTOCOL.md.\n  --version  Print version.\n  --help     Print help."
   }
 }

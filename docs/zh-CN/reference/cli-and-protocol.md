@@ -7,22 +7,23 @@
 <!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | 组件 | 版本 / 来源 | CLI 命令 | 协议文档 |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.1.5` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.1.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.1.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.0` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.2.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.2.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.2.0` | `dsh-orchestrator`、`dsh-rsi-orchestrator` | [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## 兼容性矩阵
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| 项目 | Replay `0.1.5` | Eval `0.1.0` | Reader `0.1.0` |
-| --- | --- | --- | --- |
-| Node.js | `>= 22` | `>= 22` | `>= 22` |
-| Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 |
-| DeepSeek Harness (`dsh`) | 在线运行需 `0.3.x`（`0.3.0-rc.4`） | 不需要 | 可选（Web/Desktop 插件） |
-| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |
-| 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 |
-| JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval |
+| 项目 | Replay `0.2.0` | Eval `0.2.0` | Reader `0.2.0` | Orchestrator `0.2.0` |
+| --- | --- | --- | --- | --- |
+| Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
+| Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 | 经由 `replay` / `eval` |
+| DeepSeek Harness (`dsh`) | 在线运行需 `0.3.x`（`0.3.0-rc.4`） | 不需要 | 可选（Web/Desktop 插件） | 在线运行经由 `replay` |
+| 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |
+| 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 | `yaml`（`^2.8.0`） |
+| JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval | `schemaVersion: 1` |
 <!-- END:AUTO:COMPAT_MATRIX -->
 
 ## 自动同步的 CLI `--help` 输出
@@ -30,18 +31,18 @@
 由 `npm run sync:upstream` 直接从当前固定版本抓取生成。
 
 <!-- BEGIN:AUTO:CLI_HELP -->
-### `dsh-replay --help` (`0.1.5`)
+### `dsh-replay --help` (`0.2.0`)
 
 ```text
-dsh-replay (dsh-rsi-replay) 0.1.5
+dsh-replay (dsh-rsi-replay) 0.2.0
   record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
   recorder --out PATCH.yml [--store DIR] [--account]
-  inspect --id ID [--event N] [--store DIR] [--text]
+  inspect --id ID [--event N] [--store DIR] [--text] [--tree]
   replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
   fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
-  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account]
+  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
       [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
-  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--account] [--repeats N]
+  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
       (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
   --json    Read one request from stdin. See PROTOCOL.md.
   --version Print version.
@@ -50,10 +51,10 @@ Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.1.0`)
+### `dsh-eval --help` (`0.2.0`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.1.0
+dsh-eval (dsh-rsi-eval) 0.2.0
   evaluate --result (<FILE> | -) --spec <FILE>
   compare --result (<FILE> | -) --spec <FILE>
   aggregate --result (<FILE> | -) [--config <FILE>]
@@ -64,10 +65,10 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`0.1.0`)
+### `dsh-reader --help` (`0.2.0`)
 
 ```text
-dsh-reader (dsh-rsi-reader) 0.1.0
+dsh-reader (dsh-rsi-reader) 0.2.0
 Read-only viewer and report generator for DeepSeek Harness replay JSON artifacts.
 
 Usage:
@@ -88,6 +89,20 @@ Format resolution:
 Output safety:
   Refuses to overwrite the input file (even with --force).
   Refuses to overwrite an existing --out file unless --force / -f is passed.
+```
+
+### `dsh-orchestrator --help` (`0.2.0`)
+
+```text
+dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0
+  validate --config <FILE>
+  discover (--id <SESSION_ID> | --record <RECORD.json>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
+  run --config <FILE> --archive <DIR> [--resume] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  status --archive <DIR>
+  report --archive <DIR> [--out <FILE>]
+  --json     Read one UTF-8 JSON request from stdin. See PROTOCOL.md.
+  --version  Print version.
+  --help     Print help.
 ```
 <!-- END:AUTO:CLI_HELP -->
 

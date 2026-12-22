@@ -1,6 +1,6 @@
 {
   "name": "@dsh-agent-rsi/website",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Bilingual VitePress documentation, offline demo, and AI agent instructions for DSH Agent RSI.",

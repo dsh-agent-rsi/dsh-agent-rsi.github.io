@@ -28,10 +28,10 @@ Once you have `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` installe
 
 ```bash
 # Record a baseline session
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test."
+dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
-# Inspect recorded checkpoints (offline)
-dsh-replay inspect --id "$ID"
+# Inspect recorded checkpoints & multi-agent DAG tree (offline)
+dsh-replay inspect --id "$ID" --tree
 
 # Run a 3-repeat interleaved A/B comparison from checkpoint $CUT
 dsh-replay compare --id "$ID" --event "$CUT" \
@@ -43,6 +43,10 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
+
+# Or run a resumable multi-round campaign via Orchestrator
+dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator run --config campaign.yaml --archive ./archive
 ```
 
 Next, read the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).
