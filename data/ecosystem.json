@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dshTestedVersion": "0.3.0-rc.4",
+  "dshTestedVersion": "0.3.0-rc.5",
   "nodeMinimum": ">= 22",
   "packages": {
     "replay": {
@@ -11,9 +11,9 @@
       "npmVersion": "0.2.1",
       "version": "0.2.1",
       "latestTag": "v0.2.1",
-      "commit": "d12cb52ef91922a47c3f3398bc54c047b7fd9e24",
-      "shortCommit": "d12cb52",
-      "commitDate": "2026-12-23T15:09:15Z",
+      "commit": "c0ac21e745571726a3052320e15c6fadecbef4ad",
+      "shortCommit": "c0ac21e",
+      "commitDate": "2026-12-23T16:02:48Z",
       "installSpec": "@dsh-agent-rsi/replay@0.2.1",
       "requiresAllowGit": false,
       "protocolUrl": "https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md",
@@ -251,5 +251,5 @@
       }
     ]
   },
-  "syncedAt": "2026-12-23T15:19:51.083Z"
+  "syncedAt": "2026-12-23T16:03:32.373Z"
 }

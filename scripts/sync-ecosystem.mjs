@@ -261,7 +261,7 @@ async function main() {
 
   const nextSemantic = {
     schemaVersion: 1,
-    dshTestedVersion: '0.3.0-rc.4',
+    dshTestedVersion: '0.3.0-rc.5',
     nodeMinimum: '>= 22',
     packages,
     demo: aggregateSummary

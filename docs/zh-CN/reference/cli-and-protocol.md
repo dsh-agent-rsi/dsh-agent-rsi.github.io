@@ -20,7 +20,7 @@
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 | 经由 `replay` / `eval` |
-| DeepSeek Harness (`dsh`) | 在线运行需 `0.3.x`（`0.3.0-rc.4`） | 不需要 | 可选（Web/Desktop 插件） | 在线运行经由 `replay` |
+| DeepSeek Harness (`dsh`) | 在线运行需 `0.3.x`（`0.3.0-rc.5`） | 不需要 | 可选（Web/Desktop 插件） | 在线运行经由 `replay` |
 | 操作系统 | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows | Linux / macOS / Windows |
 | 运行时依赖 | 零 | `yaml`（`^2.8.0`） | 零 | `yaml`（`^2.8.0`） |
 | JSON 协议版本 | `schemaVersion: 1` | `schemaVersion: 1` | 兼容 v1 Replay 与 Eval | `schemaVersion: 1` |

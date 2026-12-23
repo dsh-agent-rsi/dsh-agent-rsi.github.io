@@ -14,7 +14,7 @@ DSH Agent RSI 四个核心包均要求 **Node.js >= 22**。
 ## 前置依赖
 
 - **所有场景**：Node.js `>= 22` 与 Git。
-- **在线 Replay（`record`、`run`、`compare`）**：[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh` `0.3.x`，已在 `0.3.0-rc.4` 验证），以及 API 凭证或已保存的 DeepSeek 账号（`--account`）。
+- **在线 Replay（`record`、`run`、`compare`）**：[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh` `0.3.x`，已在 `0.3.0-rc.5` 验证），以及 API 凭证或已保存的 DeepSeek 账号（`--account`）。
 - **仅离线演示 / Eval / Reader**：**不需要**安装 DeepSeek Harness。
 
 ## 安装独立 CLI

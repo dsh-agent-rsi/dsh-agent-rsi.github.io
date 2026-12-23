@@ -2,15 +2,15 @@
 
 本页面由 `data/ecosystem.json`、`data/cli-help.json` 与 `data/upstream-changelogs.json` **自动生成**，请勿手动编辑。
 
-- 最近一次语义同步：`2026-12-23T15:19:51.083Z`
-- 已验证 DeepSeek Harness：`0.3.0-rc.4`
+- 最近一次语义同步：`2026-12-23T16:03:32.373Z`
+- 已验证 DeepSeek Harness：`0.3.0-rc.5`
 - Node.js 要求：`>= 22`
 
 ## 当前固定版本清单
 
 | 包名 | 分发渠道 | 版本 / Tag | Main 提交 | 安装命令 |
 | --- | --- | --- | --- | --- |
-| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.1` (`v0.2.1`) | [`d12cb52`](https://github.com/dsh-agent-rsi/replay/commit/d12cb52ef91922a47c3f3398bc54c047b7fd9e24) | `@dsh-agent-rsi/replay@0.2.1` |
+| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.1` (`v0.2.1`) | [`c0ac21e`](https://github.com/dsh-agent-rsi/replay/commit/c0ac21e745571726a3052320e15c6fadecbef4ad) | `@dsh-agent-rsi/replay@0.2.1` |
 | [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.3.0` (`v0.3.0`) | [`91b2962`](https://github.com/dsh-agent-rsi/eval/commit/91b2962e39a6892f96a2de7bddaa1f051dd1b849) | `@dsh-agent-rsi/eval@0.3.0` |
 | [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.3.0` (`v0.3.0`) | [`8132b83`](https://github.com/dsh-agent-rsi/reader/commit/8132b83d60b17fb4a9065f010598b59dcd77e9a7) | `@dsh-agent-rsi/reader@0.3.0` |
 | [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.3.2` (`v0.3.2`) | [`22ea429`](https://github.com/dsh-agent-rsi/orchestrator/commit/22ea429d473b6efa48de902fb27c761b304d7bbe) | `@dsh-agent-rsi/orchestrator@0.3.2` |

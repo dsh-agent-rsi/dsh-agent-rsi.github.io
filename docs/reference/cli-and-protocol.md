@@ -20,7 +20,7 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | Required | Only if no `workspaceDiff` | Not required | Via `replay` / `eval` |
-| DeepSeek Harness (`dsh`) | `0.3.x` (`0.3.0-rc.4`) for live runs | Not required | Optional (Web/Desktop plugin) | Via `replay` for live runs |
+| DeepSeek Harness (`dsh`) | `0.3.x` (`0.3.0-rc.5`) for live runs | Not required | Optional (Web/Desktop plugin) | Via `replay` for live runs |
 | OS | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows | Linux, macOS, Windows |
 | Runtime dependencies | Zero | `yaml` (`^2.8.0`) | Zero | `yaml` (`^2.8.0`) |
 | JSON Schema version | `schemaVersion: 1` | `schemaVersion: 1` | Reads v1 replay & eval | `schemaVersion: 1` |

@@ -14,7 +14,7 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 ## Prerequisites
 
 - **All workflows**: Node.js `>= 22` and Git.
-- **Live Replay (`record`, `run`, `compare`)**: [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh` `0.3.x`, tested with `0.3.0-rc.4`) and either API credentials or a saved DeepSeek account (`--account`).
+- **Live Replay (`record`, `run`, `compare`)**: [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh` `0.3.x`, tested with `0.3.0-rc.5`) and either API credentials or a saved DeepSeek account (`--account`).
 - **Offline demo / Eval / Reader only**: DeepSeek Harness is **not** required.
 
 ## Install Standalone CLIs
