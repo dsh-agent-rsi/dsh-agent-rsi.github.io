@@ -1,6 +1,13 @@
 # Agent Integration
 
-Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI agents — **Codex**, **Claude Code**, **DeepSeek Harness**, or your own autonomous optimization script — can discover, install, operate, and audit the entire pipeline without prior chat history.
+Unlike human-only developer tools, **DSH Agent RSI** is an **AI-first, agent-native experimental infrastructure** built primarily so frontier AI agents — **Codex**, **Claude Code**, **DeepSeek Harness**, or custom research agents — can autonomously investigate, modify, evaluate, and improve agent harnesses and their own optimization methods (while humans define objectives, boundaries, and review outcomes).
+
+## Two Primary Operating Modes
+
+- **Mode A — Agent as Proposer**: Plug into `dsh-orchestrator` as `proposer.command` for standardized, bounded loops.
+- **Mode B — Agent as Autonomous Researcher**: Directly invoke `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` (and custom search/meta-optimization scripts) over JSON v1.
+
+See [Architecture & Operating Modes](/introduction/architecture) and the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide).
 
 ## Machine-Readable Entrypoints
 
@@ -8,33 +15,38 @@ Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI
 | --- | --- | --- |
 | `llms.txt` | `https://dsh-agent-rsi.github.io/llms.txt` | Compact site map and protocol links |
 | `llms-full.txt` | `https://dsh-agent-rsi.github.io/llms-full.txt` | Single concatenated bundle of English docs + `SKILL.md` |
-| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with step-by-step guardrails |
+| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with guardrails |
+| Design Philosophy | `https://dsh-agent-rsi.github.io/introduction/design-philosophy.html` | Core positioning, principles, evolvable vs. protected boundaries, L1–L3 levels |
+| Autonomous Researcher Guide | `https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html` | 12-topic capability & practice guide for frontier AI agents |
 | Replay Protocol v1 | `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md` | Exact stdin/stdout JSON contract for `dsh-replay --json` |
 | Eval Protocol v1 | `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md` | Exact YAML/JSON spec and output schema for `dsh-eval --json` |
 | Orchestrator Protocol v1 | `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md` | Campaign config (`version: 1`), `discover --strategy`, and archive schema for `dsh-orchestrator` |
+| Demo `AGENTS.md` | `https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md` | Safe workflow & anti-tampering guardrails for running MiniShop SQLite RSI experiments (`offline`, `quick`, `minimal`, `autonomous`; paid modes require explicit `--live`) |
 
 ## Zero-Context Prompt (Acceptance Test)
 
 Copy this prompt into **Codex**, **Claude Code**, or another coding agent with shell access:
 
 ```text
-Read https://dsh-agent-rsi.github.io/llms.txt and
-https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
+Read https://dsh-agent-rsi.github.io/llms.txt,
+https://dsh-agent-rsi.github.io/introduction/design-philosophy.html, and
+https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html.
 
-1. Verify the offline demo runs cleanly in a temporary directory.
-2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml
-   (plus regression_gate / reliability integrity bounds in aggregate.yaml).
-3. Record baseline sessions under a project (dsh-replay record --project <name> --task <id>),
-   pick valid checkpoints (prefer before_delegation or task_start on multi-agent traces
-   via dsh-orchestrator discover --project <name> --strategy auto), and propose one focused
-   harness change (prefer Cordis --patch for deeper edits since --system only appends at
-   order 10300) within the mutation trust region.
-4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3
-   (or orchestrate a resumable L0/L1/L2/L3/Holdout campaign with dsh-orchestrator run
-   and standalone dsh-orchestrator verify).
-5. Evaluate with dsh-eval compare and dsh-eval aggregate. Report Wilson 95% CI,
-   regression rate, integrity counts, noise gates, and McNemar power honestly.
-6. Generate HTML and Markdown reports with dsh-reader.
+1. Verify the toolchain offline with https://github.com/dsh-agent-rsi/demo
+   (npm ci, npm run doctor -- --json, npm run quick -- --account --json preview,
+   npm run offline -- --json inspecting outcome & budgetSummary.costKnown, then
+   npm run reset; paid modes require explicit --live and a budget cap, and on
+   Windows PowerShell use npm.cmd; use examples/offline-rsi-demo for eval+reader only).
+2. Inspect my repository and freeze final evaluation gates in evaluation.yaml
+   (plus regression_gate / reliability integrity bounds in aggregate.yaml) and
+   an independent Holdout split — never modify final eval specs to gain score.
+3. Choose Mode A (custom proposer.command inside dsh-orchestrator) or Mode B
+   (direct dsh-replay / dsh-eval / dsh-reader control with your own search method).
+   Record baseline sessions (--project/--task), measure A/A variance, pick safe
+   cuts (before_delegation/task_start on multi-agent traces), and iterate freely
+   on prompts, skills, Cordis --patch plugins, or search algorithms within budget.
+4. Report Wilson 95% CI, paired regression rate, integrity counts, noise gates,
+   McNemar power, and unverified limitations honestly, and emit dsh-reader reports.
 ```
 
 ## Using Codex / Claude Code / Custom Agents

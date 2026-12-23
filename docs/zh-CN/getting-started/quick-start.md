@@ -1,23 +1,27 @@
 # 快速开始
 
-想在 2 分钟内、**零 API 费用**跑通完整的 `eval → aggregate → reader` 流程吗？
+想在 2 分钟内、**零 API 费用**跑通完整的 `replay → eval → reader → orchestrator` 闭环吗？
 
-## 1. 运行离线演示
+## 1. 运行最小可运行 RSI 框架（`dsh-agent-rsi/demo`）
 
 需要 Node.js `>= 22` 和 Git：
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
-cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install
-npm run demo
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor
+npm run offline
+npm run report
 ```
 
-脚本会校验 `evaluation.yaml`，评测 2 个脱敏合成任务 × 3 次重复（`baseline` 对比 `guided-diff`），完成可靠性与噪声门禁聚合，并在 `./out/` 生成 HTML 与 Markdown 报告。
+脚本会在本地确定性生成 **MiniShop SQLite** 数据集（随机种子 `20260401`，6 Search / 3 Validation / 3 Holdout），通过只读数据库与隔离评分器完整跑通离线 `orchestrator → eval → reader` 闭环与 Fresh-Seed Holdout 验收，并在 `./.demo/runs/offline/` 生成 HTML 与 Markdown 报告。
 
-## 2. 查看报告
+所有付费模式默认仅预览调用量与预估费用（`npm run quick -- --account`），零费用。安装并登录 `dsh` `0.3.x` 后，需显式传入 `--live` 才会执行真实模型实验：`npm run quick -- --live --account --max-total-model-calls 60`、`npm run minimal -- --live --account --max-cost-usd 0.50` 或 `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`（Windows PowerShell 请将 `npm` 替换为 `npm.cmd`）；结束后使用 `npm run reset` 安全清理。
 
-直接用浏览器打开 `./out/eval-aggregate.html`，也可以在线查看预先生成的同款报告：
+## 2. 在线预览交互式报告
+
+也可以直接浏览由轻量静态 [`examples/offline-rsi-demo`](https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/tree/main/examples/offline-rsi-demo)（2 个脱敏合成任务 × 3 次重复，`eval` + `reader`）预先生成的报告：
 - <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare 报告 (HTML)</a>
 - <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare 报告 (HTML)</a>
 - <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate 报告 (HTML)</a>
@@ -51,4 +55,9 @@ dsh-orchestrator run --config campaign.yaml --archive ./archive
 dsh-orchestrator verify --config holdout.yaml --archive ./archive
 ```
 
-继续阅读完整的[第一次 RSI 实验教程](/zh-CN/getting-started/first-rsi-experiment)。
+## 4. 两种 AI 操作模式
+
+- **Mode A — Agent as Proposer**：将外部 AI 作为 `proposer.command` 接入 `dsh-orchestrator`，适用于标准化、受控的自动优化循环。
+- **Mode B — Agent as Autonomous Researcher**：由前沿 AI Agent 直接操控 `dsh-replay`、`dsh-eval`、`dsh-reader` 与 `dsh-orchestrator`，自主设计搜索算法与研究流程。
+
+接下来可阅读[设计理念](/zh-CN/introduction/design-philosophy)、[架构与操作模式](/zh-CN/introduction/architecture)、[自主研究智能体指南](/zh-CN/agent-integration/autonomous-researcher-guide)或完整的[第一次 RSI 实验教程](/zh-CN/getting-started/first-rsi-experiment)。

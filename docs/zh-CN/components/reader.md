@@ -2,7 +2,7 @@
 
 [代码仓库](https://github.com/dsh-agent-rsi/reader) · [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md)
 
-`dsh-reader`（别名 `dsh-rsi-reader`）是一个**零运行时依赖、严格只读**的人类审阅器与报告生成器，用于渲染 `dsh-agent-rsi/replay` 与 `dsh-agent-rsi/eval` JSON v1 产物。
+`dsh-reader`（别名 `dsh-rsi-reader`）是**AI 与人类共享的实验结果审查层**——一个零运行时依赖、严格只读的报告器，可将 `dsh-agent-rsi/replay` 与 `dsh-agent-rsi/eval` 的 JSON v1 产物渲染为单文件 HTML/Markdown、DAG 执行树与对比视图。Reader 主要服务于人类监督、调试与结果理解，而**机器可读原始实验数据**由 `replay`、`eval` 与 `orchestrator` 直接提供（详见[设计理念](/zh-CN/introduction/design-philosophy)）。
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info 安装提示

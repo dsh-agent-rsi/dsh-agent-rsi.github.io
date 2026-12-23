@@ -1,34 +1,42 @@
 # What is DSH Agent RSI?
 
-**DSH Agent RSI** is a composable toolkit for **measurable Harness Recursive Self-Improvement (RSI)** on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+> DSH Agent RSI is an AI-first, agent-native experimental infrastructure for recursive self-improvement. It provides frontier AI agents with the tools to autonomously investigate, modify, evaluate, and improve agent harnesses, including the methods they use to discover improvements.
 
-When you optimize a coding agent, you rarely change model weights — you change the **harness**: system prompts, steering instructions, skills, tool policies, model routing, reasoning effort, or Cordis plugin patches.
+**Build the experimental infrastructure. Let intelligence discover how to improve.**
 
-## Why Harness RSI?
+## Why an Experimental Infrastructure?
 
-Most harness changes today are judged by gut feeling:
-- You tweak a prompt, re-run one task, and hope it got better.
-- Even when it passes, you do not know whether the gain came from your change or from model sampling variance.
-- Re-running an entire multi-turn session wastes tokens and lets early trajectory drift confound late-step comparisons.
-- Raw JSON transcripts are great for automation but exhausting for humans to audit.
+Modifying an agent's **harness** — prompts, steering instructions, skills, tool policies, context management, model routing, reasoning effort, or Cordis plugin code — often fails to scale when judged by ad-hoc runs:
+- One manual run cannot separate real improvements from model sampling variance.
+- Re-running whole sessions wastes budget and lets early drift confound late-step comparisons.
+- Mixing candidate generation with final evaluation invites reward hacking and overfitting.
+- Raw logs support scripts, while humans need concise views for supervision and auditing.
 
-**DSH Agent RSI** fixes these four gaps with four focused, independently usable CLI tools connected by a single **JSON v1 contract** (supporting both single-agent and multi-agent execution trees):
+DSH Agent RSI solves this with **four small, composable CLIs over JSON v1** designed primarily for autonomous AI agents (and fully usable by humans for objective-setting, boundaries, and review):
 
-| Component | Question it answers | Runs offline? |
+| Component | Research Role | Offline? |
 | --- | --- | --- |
-| **[`replay`](/components/replay)** | *What happened across the root and subagents, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
-| **[`eval`](/components/eval)** | *Did the branch actually pass required gates, avoid regressions, and clear sampling noise?* | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
-| **[`reader`](/components/reader)** | *How can a human inspect DAGs, diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
-| **[`orchestrator`](/components/orchestrator)** | *How do I discover safe checkpoints, run evolutionary batches, track the Pareto frontier, and resume campaigns?* | `validate`, `status`, `report` are offline; `discover`/`run` invoke sibling CLIs |
+| **[`replay`](/components/replay)** | Controlled experimentation & counterfactual branching across root and subagent trees | `list`, `inspect`, `replay`, `fork` offline; `record`/`run`/`compare` call DSH |
+| **[`eval`](/components/eval)** | Objective feedback & independent verification (gates, regressions, noise, power) | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
+| **[`reader`](/components/reader)** | Shared human/AI review layer (XSS-isolated HTML/Markdown reports & DAGs) | Always strictly read-only and offline |
+| **[`orchestrator`](/components/orchestrator)** | Programmable orchestration & evolutionary execution (built-in strategies are optional defaults) | `validate`, `status`, `report` offline; `discover`/`run` invoke sibling CLIs |
+
+## Humans & AI Working Together
+
+**Humans define the objectives and experimental boundaries. AI agents discover how to improve.**
+
+- **Frontier AI agents** act as the primary researcher: inspecting traces, forming hypotheses, proposing harness changes, running controlled experiments, and even inventing custom search algorithms (in **Mode A** as a Proposer or **Mode B** as an Autonomous Researcher).
+- **Humans** stay in control of research goals, budgets, OS-level security boundaries, independent evaluation criteria, and final adoption decisions.
 
 ## What DSH Agent RSI is *not*
 
-- It is **not** a closed optimization agent or proprietary benchmark harness. Any human or external model (Codex, Claude Code, DeepSeek Harness, or a custom script) owns hypothesis generation.
-- It is **not** a composite leaderboard score. `dsh-eval` keeps `score: null` by default so quality, cost, and safety gates remain separate and transparent.
-- It is **not** a full VM or OS sandbox. `replay` isolates Git working trees (`worktree-non-ignored`), not credentials, network access, processes, or external side effects.
+- It is **not** tied to a single optimization algorithm, model, or vendor. Built-in strategies (Pareto, UCB, static batches, tiered screening) are baselines and defaults — not the framework's ceiling.
+- It is **not** a claim that autonomous search is already proven to beat hand-crafted methods. That is an explicit **research hypothesis** this infrastructure is built to test.
+- It is **not** an OS sandbox. `replay` isolates Git worktrees (`worktree-non-ignored`), not credentials, network access, processes, or external side effects.
 
-## Where to go next
+## Where to Go Next
 
-- Read [Architecture & Philosophy](/introduction/architecture) to see how the four components compose.
-- Follow [Installation](/getting-started/installation) to pin exact verified versions.
-- Complete [Your First RSI Experiment](/getting-started/first-rsi-experiment) in 5–10 minutes (with a zero-API-key offline demo).
+- Read [Design Philosophy](/introduction/design-philosophy) for the five core principles and capability levels (L1 / L2 / L3).
+- Read [Architecture & Operating Modes](/introduction/architecture) to compare **Mode A (Proposer)** and **Mode B (Autonomous Researcher)**.
+- Read the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide) if you are an AI agent operating this toolkit.
+- Try [Your First RSI Experiment](/getting-started/first-rsi-experiment) using the minimal runnable [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) framework (free in `offline` mode).

@@ -15,7 +15,9 @@ description: Run controlled, measurable Harness Recursive Self-Improvement (RSI)
 
 # Harness RSI Workflow (`dsh-agent-rsi`)
 
-Follow this procedure when optimizing a DeepSeek Harness (`dsh`) prompt, system instruction, skill, model setting, or Cordis patch using `dsh-agent-rsi`.
+DSH Agent RSI is an **AI-first, agent-native experimental infrastructure for recursive self-improvement**: *Build the experimental infrastructure. Let intelligence discover how to improve.*
+
+Operate in either **Mode A (Agent as Proposer)** inside `dsh-orchestrator` or **Mode B (Agent as Autonomous Researcher)** invoking `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` directly with your own search algorithms and research workflow. The steps below are **recommended practices**, not a rigid prescribed algorithm — keep final evaluation specs, hidden tests, and Holdout strictly protected.
 
 ## 1. Install pinned components
 
@@ -29,16 +31,21 @@ npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-
 
 ## 2. Verify the toolchain offline first (zero model cost)
 
-Before spending live model credits, verify `dsh-eval` and `dsh-reader` against the bundled offline demo:
+Before spending live model credits, verify all four CLIs (`replay`, `eval`, `reader`, `orchestrator`) end to end with the minimal runnable [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) framework (MiniShop SQLite, deterministic seed `20260401`):
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
-cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install
-npm run demo
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor -- --json
+npm run quick -- --account --json
+npm run offline -- --json
+npm run reset
 ```
 
-Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./out/`.
+Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidate-b-semantic-verify"`, `outcome.overall: "improved"`, `holdout.status: "admitted"`, and check `budgetSummary.costKnown`. Paid modes (`quick`, `minimal`, `autonomous`) preview by default and require explicit `--live` plus a budget cap (use `npm.cmd` on Windows PowerShell); follow [`demo/AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md) and pass `DSH_DEMO_PROPOSER_CMD="<cmd>"` only when explicitly requested and budgeted.
+
+*(Lightweight `eval` + `reader`-only fallback: run `examples/offline-rsi-demo` inside `dsh-agent-rsi.github.io` with `npm install && npm run demo` and confirm `Aggregate verdict : pass`.)*
 
 ## 3. Execute the 8-step RSI loop
 
@@ -111,12 +118,16 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 ## 5. Canonical references
 
+- Design Philosophy: `https://dsh-agent-rsi.github.io/introduction/design-philosophy.html`
+- Autonomous Researcher Guide: `https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html`
 - Docs index: `https://dsh-agent-rsi.github.io/llms.txt`
 - Full English docs: `https://dsh-agent-rsi.github.io/llms-full.txt`
 - Replay JSON v1 protocol: `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md`
 - Eval JSON v1 protocol: `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md`
 - Reader README: `https://github.com/dsh-agent-rsi/reader/blob/main/README.md`
 - Orchestrator JSON v1 protocol: `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md`
+- Demo repository (MiniShop SQLite): `https://github.com/dsh-agent-rsi/demo`
+- Demo `AGENTS.md`: `https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md`
 
 ---
 
@@ -125,98 +136,240 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 # What is DSH Agent RSI?
 
-**DSH Agent RSI** is a composable toolkit for **measurable Harness Recursive Self-Improvement (RSI)** on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+> DSH Agent RSI is an AI-first, agent-native experimental infrastructure for recursive self-improvement. It provides frontier AI agents with the tools to autonomously investigate, modify, evaluate, and improve agent harnesses, including the methods they use to discover improvements.
 
-When you optimize a coding agent, you rarely change model weights — you change the **harness**: system prompts, steering instructions, skills, tool policies, model routing, reasoning effort, or Cordis plugin patches.
+**Build the experimental infrastructure. Let intelligence discover how to improve.**
 
-## Why Harness RSI?
+## Why an Experimental Infrastructure?
 
-Most harness changes today are judged by gut feeling:
-- You tweak a prompt, re-run one task, and hope it got better.
-- Even when it passes, you do not know whether the gain came from your change or from model sampling variance.
-- Re-running an entire multi-turn session wastes tokens and lets early trajectory drift confound late-step comparisons.
-- Raw JSON transcripts are great for automation but exhausting for humans to audit.
+Modifying an agent's **harness** — prompts, steering instructions, skills, tool policies, context management, model routing, reasoning effort, or Cordis plugin code — often fails to scale when judged by ad-hoc runs:
+- One manual run cannot separate real improvements from model sampling variance.
+- Re-running whole sessions wastes budget and lets early drift confound late-step comparisons.
+- Mixing candidate generation with final evaluation invites reward hacking and overfitting.
+- Raw logs support scripts, while humans need concise views for supervision and auditing.
 
-**DSH Agent RSI** fixes these four gaps with four focused, independently usable CLI tools connected by a single **JSON v1 contract** (supporting both single-agent and multi-agent execution trees):
+DSH Agent RSI solves this with **four small, composable CLIs over JSON v1** designed primarily for autonomous AI agents (and fully usable by humans for objective-setting, boundaries, and review):
 
-| Component | Question it answers | Runs offline? |
+| Component | Research Role | Offline? |
 | --- | --- | --- |
-| **[`replay`](/components/replay)** | *What happened across the root and subagents, and what changes when I fork the exact same checkpoint with a variant?* | `inspect`, `replay`, `fork` are offline; `record`, `run`, `compare` invoke DSH |
-| **[`eval`](/components/eval)** | *Did the branch actually pass required gates, avoid regressions, and clear sampling noise?* | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
-| **[`reader`](/components/reader)** | *How can a human inspect DAGs, diffs, verdicts, token counts, and confidence intervals safely in one view?* | Always strictly read-only and offline |
-| **[`orchestrator`](/components/orchestrator)** | *How do I discover safe checkpoints, run evolutionary batches, track the Pareto frontier, and resume campaigns?* | `validate`, `status`, `report` are offline; `discover`/`run` invoke sibling CLIs |
+| **[`replay`](/components/replay)** | Controlled experimentation & counterfactual branching across root and subagent trees | `list`, `inspect`, `replay`, `fork` offline; `record`/`run`/`compare` call DSH |
+| **[`eval`](/components/eval)** | Objective feedback & independent verification (gates, regressions, noise, power) | Built-in `metric`, `diff`, `command`, and `aggregate` are deterministic |
+| **[`reader`](/components/reader)** | Shared human/AI review layer (XSS-isolated HTML/Markdown reports & DAGs) | Always strictly read-only and offline |
+| **[`orchestrator`](/components/orchestrator)** | Programmable orchestration & evolutionary execution (built-in strategies are optional defaults) | `validate`, `status`, `report` offline; `discover`/`run` invoke sibling CLIs |
+
+## Humans & AI Working Together
+
+**Humans define the objectives and experimental boundaries. AI agents discover how to improve.**
+
+- **Frontier AI agents** act as the primary researcher: inspecting traces, forming hypotheses, proposing harness changes, running controlled experiments, and even inventing custom search algorithms (in **Mode A** as a Proposer or **Mode B** as an Autonomous Researcher).
+- **Humans** stay in control of research goals, budgets, OS-level security boundaries, independent evaluation criteria, and final adoption decisions.
 
 ## What DSH Agent RSI is *not*
 
-- It is **not** a closed optimization agent or proprietary benchmark harness. Any human or external model (Codex, Claude Code, DeepSeek Harness, or a custom script) owns hypothesis generation.
-- It is **not** a composite leaderboard score. `dsh-eval` keeps `score: null` by default so quality, cost, and safety gates remain separate and transparent.
-- It is **not** a full VM or OS sandbox. `replay` isolates Git working trees (`worktree-non-ignored`), not credentials, network access, processes, or external side effects.
+- It is **not** tied to a single optimization algorithm, model, or vendor. Built-in strategies (Pareto, UCB, static batches, tiered screening) are baselines and defaults — not the framework's ceiling.
+- It is **not** a claim that autonomous search is already proven to beat hand-crafted methods. That is an explicit **research hypothesis** this infrastructure is built to test.
+- It is **not** an OS sandbox. `replay` isolates Git worktrees (`worktree-non-ignored`), not credentials, network access, processes, or external side effects.
 
-## Where to go next
+## Where to Go Next
 
-- Read [Architecture & Philosophy](/introduction/architecture) to see how the four components compose.
-- Follow [Installation](/getting-started/installation) to pin exact verified versions.
-- Complete [Your First RSI Experiment](/getting-started/first-rsi-experiment) in 5–10 minutes (with a zero-API-key offline demo).
+- Read [Design Philosophy](/introduction/design-philosophy) for the five core principles and capability levels (L1 / L2 / L3).
+- Read [Architecture & Operating Modes](/introduction/architecture) to compare **Mode A (Proposer)** and **Mode B (Autonomous Researcher)**.
+- Read the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide) if you are an AI agent operating this toolkit.
+- Try [Your First RSI Experiment](/getting-started/first-rsi-experiment) using the minimal runnable [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) framework (free in `offline` mode).
+
+---
+
+<!-- Source: https://dsh-agent-rsi.github.io/introduction/design-philosophy.html -->
+# Design Philosophy
+
+# Design Philosophy
+
+> DSH Agent RSI is an AI-first, agent-native experimental infrastructure for recursive self-improvement. It provides frontier AI agents with the tools to autonomously investigate, modify, evaluate, and improve agent harnesses, including the methods they use to discover improvements.
+
+**Build the experimental infrastructure. Let intelligence discover how to improve.**
+
+**Humans define the objectives and experimental boundaries. AI agents discover how to improve.**
+
+## Primary Operator & Division of Responsibilities
+
+The primary operator of DSH Agent RSI is a frontier AI agent capable of autonomous research, reasoning, coding, and tool use. Humans remain a first-class, fully supported user group — their core role shifts toward defining research objectives, managing compute and API budgets, setting security and trust boundaries, supervising experiments, and auditing findings.
+
+| Responsibility | AI Agent (Primary Researcher) | Human (Objective & Boundary Owner) |
+| --- | --- | --- |
+| Research direction & bounds | Propose hypotheses, design experiments, iterate methods | Define goals, budgets, acceptable risk, and task scope |
+| Execution & exploration | Invoke CLIs, inspect traces, build candidates, write optimizers | Approve live spend, OS isolation, and repository permissions |
+| Independent verification | Read structured feedback, run ablations, judge evidence honestly | Maintain final evaluation specs, hidden tests, and Holdout |
+| Oversight & synthesis | Record lineage, artifacts, and machine-readable logs | Review HTML/Markdown reports, audit validity, decide adoption |
+
+## Five Core Design Principles
+
+### 1. AI-First / Agent-Native
+
+Every tool in the ecosystem is designed first for autonomous operation by AI agents:
+
+- **CLI-first & composable tools**: Four small CLIs (`dsh-replay`, `dsh-eval`, `dsh-reader`, `dsh-orchestrator`) compose through Unix pipes or subprocess calls without requiring a GUI or hidden daemon state.
+- **Machine-readable JSON v1 contracts**: Every control action accepts and emits versioned JSON (`--json` mode) with structured nonzero error envelopes.
+- **Explicit state & artifacts**: Snapshots, diffs, evaluation results, candidate lineage, and campaign archives live as plain files on disk (`state.json`, `events.jsonl`, `*.replay.json`, `*.eval.json`).
+- **Reproducible experiments & programmatic inspection**: Checkpoints anchor counterfactual forks to the exact same Git tree (`worktree-non-ignored`), while `inspect`, `replay`, `list`, and `status` run offline.
+- **Structured feedback & resumable campaigns**: Evaluators return typed verdicts (`pass` / `fail` / `inconclusive` / `error`) and separated resource deltas; `orchestrator` archives resume safely via `--resume`.
+- **Agent-readable documentation**: Entrypoints such as [`llms.txt`](/llms.txt), [`llms-full.txt`](/llms-full.txt), [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md), and the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide) let zero-context agents discover contracts without chat history.
+
+Human-readable HTML, Markdown, DAG visualizations, and sidebar plugins exist primarily for **supervision, review, debugging, and understanding research outcomes**. Designing AI-first never removes human usability, nor should UI ergonomics limit what autonomous agents can do.
+
+### 2. Infrastructure Over Prescribed Algorithms
+
+DSH Agent RSI prioritizes **general-purpose experimental infrastructure** over hard-coding any single optimization algorithm.
+
+Built-in strategies — Pareto frontier selection, `explore_ucb`, static candidate batches, tiered `preflight`/`canary` screening, and `mutation` trust-region budgets — are **reliable defaults, reference implementations, and experimental baselines**. They do **not** define the ceiling of what the project can accomplish.
+
+An external AI agent is free to decide and iterate on:
+
+- How to diagnose failures and synthesize trace evidence
+- How to formulate falsifiable hypotheses and design ablations
+- How to generate candidates and choose parent harnesses
+- How to allocate budgets across exploration and exploitation
+- How to invent, combine, and replace search algorithms or mutation operators
+- How to rewrite harness structure, plugins, and coordination policies
+- How to refine its own research workflow and optimization methodology
+
+Agents are encouraged to write, test, and iterate on their own optimization algorithms inside controlled experimental boundaries.
+
+### 3. Frontier-Model Scalable
+
+The infrastructure is intentionally **model-agnostic** and **algorithm-replaceable**. As frontier foundation models improve at long-horizon planning, autonomous coding, scientific reasoning, tool use, and multi-agent collaboration, the same experimental primitives should allow them to exercise higher levels of research autonomy without locking today's model limitations into permanent architecture.
+
+> **Important epistemic boundary**: The claim that stronger autonomous research agents will discover better harnesses or search methods than fixed hand-crafted algorithms is a **design goal and testable research hypothesis** — not an empirically proven result.
+
+### 4. Maximum Research Freedom Within Trustworthy Boundaries
+
+Autonomy is only scientifically useful when the verification layer stays trustworthy. DSH Agent RSI draws a strict line between the **evolvable research surface** and **protected trustworthy infrastructure**:
+
+| Evolvable Research Surface (High AI Freedom) | Protected Trustworthy Infrastructure (Independent) |
+| --- | --- |
+| System prompts, steering instructions, and skills | Final evaluation criteria & admission rules (`evaluation.yaml`, `aggregate.yaml`) |
+| Tool-use policies, context management & memory mechanisms | Hidden tests, reference answers & overlays |
+| Planning, verification & delegation strategies | Independent Fresh-Seed Holdout splits & `holdoutHash` |
+| Multi-agent coordination & subagent topology | Snapshot integrity & anti-tampering (`freezeEvalSpecs`, SHA-256) |
+| Harness plugins and code (e.g., Cordis `--patch`) | Permission modes & OS-level security isolation |
+| Search algorithms, mutation operators & proposers | Hard resource, step, and cost caps |
+| Research workflows & meta-optimization strategies | Traceable, append-only experiment records (`events.jsonl`, archives) |
+
+AI agents **may** propose new auxiliary or diagnostic evaluators to understand failures, but they **must never** edit or bypass the final evaluation rules, hidden tests, or Holdout split to manufacture illusory gains.
+
+*Note on current enforcement*: `dsh-orchestrator` provides hash locking (`freezeEvalSpecs`, immutable `candidates/<id>/harness/` snapshots), sanitized Validation feedback, and cross-split identity checks, **not** an OS-level sandbox. When running autonomous agents with local shell access, enforce filesystem and credential isolation at the OS/container level.
+
+### 5. Open-Ended Self-Improvement
+
+The long-term research direction is open-ended recursive self-improvement — optimizing not only task performance, but also the ability to discover, verify, and accumulate improvements over time:
+
+| Level | Description | Current Status |
+| --- | --- | --- |
+| **Level 1 — Harness Optimization** | AI optimizes prompts, skills, tool policies, context management, and execution strategies | **Implemented** (`replay` `--system`/`--inject`/`--model`/`--reasoning-effort`/`--patch`, `eval`, `orchestrator`, `demo` L1 presets) |
+| **Level 2 — Autonomous Agent Design** | AI autonomously designs and modifies agent architecture, code, workflows, and multi-agent coordination | **Partially extensible today** (Cordis `--patch`, multi-agent DAG accounting, isolated subagent replay, `demo` `autonomous` L2 prompt generation); subagent re-injection and full live validation remain ongoing work |
+| **Level 3 — Recursive Meta-Improvement** | AI improves the research methods, optimizers, search strategies, and experimental workflows that produce future improvements — and validates higher research efficiency | **Long-term research vision** (enabled experimentally via replaceable `proposer.command` and direct Mode B CLI control; standardized meta-evaluation harness not yet built) |
+
+We explicitly distinguish what is **implemented today**, what is **extensible through existing interfaces**, and what remains a **long-term research vision**. Unvalidated autonomous evolution is never described as solved.
+
+## Where to Go Next
+
+- [Architecture & Operating Modes](/introduction/architecture) — Compare **Mode A (Agent as Proposer)** and **Mode B (Agent as Autonomous Researcher)** with system diagrams.
+- [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide) — Practical capability reference for frontier AI agents conducting independent research.
+- [Validity, Known Limitations & Roadmap](/research/validity-and-limitations) — Exact reproducibility boundaries, statistical power limits, and architectural gaps still limiting autonomous AI research.
 
 ---
 
 <!-- Source: https://dsh-agent-rsi.github.io/introduction/architecture.html -->
-# Architecture & Design Philosophy
+# Architecture & Operating Modes
 
-# Architecture & Design Philosophy
+# Architecture & Operating Modes
 
-DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each repository can be installed and tested independently, yet all four compose smoothly through Unix pipes or stdin/stdout JSON v1 payloads.
+DSH Agent RSI follows an **AI-first, small-tools, explicit-contract** architecture. Each core tool runs independently over CLI / JSON v1, while composing cleanly into higher-level research loops. For the core principles and boundaries behind this architecture, read [Design Philosophy](/introduction/design-philosophy).
 
-## System Architecture
+## System Layers
 
 ```text
-  DeepSeek Harness (dsh 0.3.x) + Git worktree
-                     │
-                     ▼
-        ┌────────────────────────────────┐
-        │   @dsh-agent-rsi/orchestrator  │   Discovers checkpoints (--project / --strategy)
-        │       (dsh-orchestrator)       │   Snapshots, mutation budget, L0/L1/L2/L3/Holdout
-        └────────────┬───────────────────┘
-                     │  JSON v1 (discover / run / verify / resume / report)
-                     ▼
-        ┌────────────────────────────────┐
-        │      @dsh-agent-rsi/replay     │   Project-scoped checkpoints, list index, A/B runs
-        │          (dsh-replay)          │   Full-tree DAG, subagent attribution
-        └────────────┬───────────────────┘
-                     │  JSON v1 (record / list / replay / compare / run / inspect / fork)
-                     ▼
-        ┌────────────────────────────────┐
-        │       @dsh-agent-rsi/eval      │   Validates YAML/JSON specs (version: 1)
-        │           (dsh-eval)           │   Gates, regression_gate, integrity, McNemar
-        └────────────┬───────────────────┘
-                     │  JSON v1 (validate / evaluate / compare / aggregate)
-                     ▼
-        ┌────────────────────────────────┐
-        │      @dsh-agent-rsi/reader     │   Read-only HTML & Markdown reports
-        │          (dsh-reader)          │   DAG, project, err/inc & Regression views
-        └────────────────────────────────┘
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │            Research Intelligence (Frontier AI Agents)               │
+  │  Form hypotheses · Design experiments · Build candidates & methods  │
+  │       (Humans define objectives, budgets, boundaries & review)      │
+  └────────────────────────┬──────────────────────────┬─────────────────┘
+                           │ Mode A                   │ Mode B
+                           │ (Agent as Proposer)      │ (Autonomous Researcher)
+                           ▼                          │
+  ┌──────────────────────────────────────┐            │
+  │      @dsh-agent-rsi/orchestrator     │            │
+  │  Optional default loop, discovery,   │◄───────────┤  Direct JSON v1 / CLI
+  │  snapshots, trust region & archive   │            │  control & custom loops
+  └───────────────────┬──────────────────┘            │
+                      │ JSON v1                       ▼
+                      ▼                 ┌──────────────────────────────┐
+  ┌─────────────────────────────────────┴──────────────────────────────┐
+  │  @dsh-agent-rsi/replay  —  Controlled forks & counterfactual runs  │
+  │  @dsh-agent-rsi/eval    —  Independent gates & statistical rigor   │
+  │  @dsh-agent-rsi/reader  —  Shared human/AI review & reports        │
+  └────────────────────────────────────────────────────────────────────┘
+                      │
+                      ▼
+        DeepSeek Harness (dsh 0.3.x) + Git worktree
 ```
 
-## Core Design Principles
+## Two Primary AI Operating Modes
 
-1. **Counterfactual fairness before statistics**: Branch baseline and treatment arms from the **exact same immutable Git tree and history prefix**, interleaving repeat execution (`repeat 1` across all variants, then `repeat 2`, etc.) to reduce temporal drift.
-2. **Trust-region & anti-tampering guardrails**: Materialize immutable `candidates/<id>/harness/` snapshots (verified via SHA-256 before/after every task Replay), constrain edits via structural `mutation` budgets, freeze eval specs/overlays/scripts (`freezeEvalSpecs`), and separate Search, sanitized Validation, and Fresh-Seed Holdout splits (`holdoutHash`).
-3. **Deterministic gates & error integrity before LLM judges**: Hard constraints (`status == completed`, `toolErrors == 0`, allowed/forbidden diff paths, unit tests via `command`), paired `regression_gate`, and unconditional `binary.error > 0` integrity checks run without model SDKs. External LLM judges or blind pairwise checks plug in cleanly via stdin/stdout JSON (`scope: "pairwise"`, `swap_order: true`).
-4. **Never hide missing data or collapse metrics**: Missing token counters stay `null` (rendered as `N/A`, never coerced to `0`). `reasoningTokens` is **never** summed into `outputTokens`. Top-level `verdict.score` defaults to `null`. Partial multi-agent tree metrics (`accountingComplete: false`) never fall back to root-only cost.
-5. **Separate exploration from infrastructure**: DSH Agent RSI provides reliable instrumentation, evaluation, orchestration, and review — leaving hypothesis generation to **any** human or external AI agent.
-6. **Dual human + machine interfaces**: Every CLI provides human-readable reports (`dsh-reader`) alongside strict JSON v1 contracts (`--json` mode) plus [`llms.txt`](/agent-integration/overview) and `skills/harness-rsi/SKILL.md`.
-7. **Zero-trust rendering**: `dsh-reader` treats every string inside a JSON artifact (`finalText`, diffs, prompts, errors, file paths) as untrusted text, escaping HTML/Markdown and sandboxing DSH Web/Desktop iframes without `allow-same-origin`.
+### Mode A — Agent as Proposer
+
+An external AI agent plugs into `dsh-orchestrator` as `proposer.command`. Orchestrator manages the experiment loop: checkpoint discovery, L0 `preflight`, L1 `canary`, L2 full search, sanitized L3 `validation`, immutable snapshots, archive state, and Fresh-Seed `holdout` (`verify`).
+
+```text
+dsh-orchestrator ──(sanitized Search history JSON)──► AI Proposer CLI
+                 ◄──(candidate proposals JSON)───────
+                 ──► replay ─► eval ─► reader ─► archive/
+```
+
+- **Best for**: Standardized, low-cost, bounded autonomous optimization experiments where strict loop enforcement is desired.
+- **Available today**: Supported via `proposer.command` in `campaign.yaml` (demonstrated in `dsh-agent-rsi/demo` `autonomous` mode with `--proposer-cmd` / `DSH_DEMO_PROPOSER_CMD`).
+
+### Mode B — Agent as Autonomous Researcher
+
+An external frontier AI agent operates `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` directly — choosing its own research plan, search algorithm, ablation design, candidate construction, failure analysis, and follow-up experiments.
+
+```text
+Frontier AI Agent ──► dsh-replay (list / inspect / replay / fork / compare)
+                  ──► dsh-eval   (validate / evaluate / compare / aggregate)
+                  ──► dsh-reader (HTML / Markdown snapshots for human review)
+                  ──► dsh-orchestrator (optional discover / verify / archive)
+                  ──► Custom scripts (own search, bandit, evolution, meta-eval)
+```
+
+- **Best for**: Open-ended research, custom search algorithms, Cordis plugin redesign, multi-agent experiments, and meta-optimization (Level 2–3).
+- **Available today**: Enabled via CLI `--json` v1 contracts, plain-file archives, and offline inspection tools. See the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide).
+- **Still evolving**: OS-level sandboxing against same-host agents, cross-campaign experiment memory indexes, subagent-to-parent re-injection, and standardized meta-evaluation harnesses remain on the [Roadmap](/research/validity-and-limitations#roadmap).
+
+## Role of Each Module (Research Perspective)
+
+- **[Replay](/components/replay)** — Controlled experimentation and counterfactual branching. Captures Git checkpoints, replays traces offline, forks identical boundaries (`step/start` or `step/end`), and accounts for multi-agent trees. Runtime and `notRestored` validity limits still apply.
+- **[Eval](/components/eval)** — Objective experimental feedback and independent verification. Separates quality gains, cost changes, paired regressions, sampling variance, and insufficient evidence (`underpowered`) so agents cannot reward-hack completion status.
+- **[Reader](/components/reader)** — Shared review layer for humans and AI. Renders XSS-isolated HTML/Markdown reports, DAGs, and comparison views from JSON v1 artifacts. *Note*: Reader produces human-readable views; machine-readable experimental data comes directly from `replay`, `eval`, and `orchestrator`.
+- **[Orchestrator](/components/orchestrator)** — Programmable orchestration, candidate management, and evolutionary execution infrastructure. Built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`, tiered screening) are **optional defaults and baselines**, not the sole research decision center.
+
+## Core Engineering Guardrails
+
+1. **Counterfactual fairness before statistics**: Branch baseline and treatment arms from the exact same immutable Git tree and history prefix, interleaving repeats to reduce temporal drift.
+2. **Trust-region & anti-tampering separation**: Immutable `candidates/<id>/harness/` snapshots (SHA-256 verified before/after each task), structural `mutation` budgets, frozen eval specs/overlays (`freezeEvalSpecs`), and separated Search / sanitized Validation / Fresh-Seed Holdout splits (`holdoutHash`).
+3. **Deterministic gates before LLM judges**: Hard gates (`metric`, `diff`, `command`), paired `regression_gate`, and unconditional `binary.error > 0` guards run with zero model SDK dependencies.
+4. **Never hide missing data or collapse metrics**: Missing counters stay `null` (`inconclusive`), `reasoningTokens` is never summed into `outputTokens`, and `verdict.score` defaults to `null`.
+5. **Zero-trust rendering**: `dsh-reader` treats every JSON string as untrusted text and sandboxes DSH Web/Desktop iframes without `allow-same-origin`.
 
 ## Organization Layout
 
 | Repository | Purpose |
 | --- | --- |
-| `dsh-agent-rsi/.github` | Organization profile README, banners, and shared community metadata |
-| `dsh-agent-rsi/dsh-agent-rsi.github.io` | Official website, bilingual VitePress wiki, offline demo, auto-sync pipeline, `llms.txt`, and `harness-rsi` skill |
-| `dsh-agent-rsi/replay` | Checkpoint recorder, multi-agent DAG & full-tree accounting, isolated subagent replay, workspace attribution |
-| `dsh-agent-rsi/eval` | Declarative evaluation engine, tree/subagent resource deltas, Pareto/admission logic, statistical aggregator |
-| `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer, multi-agent DAG views, and DSH Web/Desktop plugin |
-| `dsh-agent-rsi/orchestrator` | Evolutionary RSI orchestrator, `discover` checkpoint strategies, Pareto frontier, and resumable filesystem archive |
+| `dsh-agent-rsi/.github` | Organization profile README, banners, and community metadata |
+| `dsh-agent-rsi/dsh-agent-rsi.github.io` | Official site, bilingual VitePress wiki, static offline demo, auto-sync pipeline, `llms.txt`, and `SKILL.md` |
+| `dsh-agent-rsi/replay` | Controlled experimentation & counterfactual branching CLI, multi-agent DAG & tree accounting |
+| `dsh-agent-rsi/eval` | Independent evaluation & statistical aggregation engine |
+| `dsh-agent-rsi/reader` | Read-only HTML/Markdown viewer, DAG/integrity/regression views, and DSH Web/Desktop plugin |
+| `dsh-agent-rsi/orchestrator` | Programmable campaign orchestration, optional default strategies, snapshots, and resumable archive |
+| `dsh-agent-rsi/demo` | Minimal runnable MiniShop SQLite entry demo (teaching & reproducibility — not the framework ceiling) |
 
 ---
 
@@ -284,7 +437,7 @@ dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 
 ## Choose What to Install
 
-- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + `reader` locally).
+- **Just exploring / zero cost**: Clone [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) and run `npm ci && npm run offline` (installs all four core tools locally with zero global install), or run the lightweight static `examples/offline-rsi-demo` (`eval` + `reader` only) — see [Quick Start](/getting-started/quick-start).
 - **Evaluating existing JSON artifacts**: Install `eval` + `reader`.
 - **Running live Harness experiments**: Install all four (`replay`, `eval`, `reader`, `orchestrator`) plus `dsh` `0.3.x`.
 
@@ -295,24 +448,28 @@ dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 
 # Quick Start
 
-Want to see the full `eval → aggregate → reader` workflow in under two minutes with **zero API keys**?
+Want to see the full `replay → eval → reader → orchestrator` loop in under two minutes with **zero API keys**?
 
-## 1. Run the Offline Demo
+## 1. Run the Minimal RSI Framework (`dsh-agent-rsi/demo`)
 
 Requires Node.js `>= 22` and Git:
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
-cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install
-npm run demo
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor
+npm run offline
+npm run report
 ```
 
-This validates `evaluation.yaml`, evaluates 2 synthetic tasks × 3 repeats (`baseline` vs `guided-diff`), aggregates repeat reliability and noise gates, and writes HTML + Markdown reports into `./out/`.
+This generates the deterministic **MiniShop SQLite** dataset (seed `20260401`, 6 Search / 3 Validation / 3 Holdout tasks), runs a full offline `orchestrator → eval → reader` loop with isolated read-only grading, verifies Fresh-Seed Holdout generalization, and writes HTML + Markdown reports into `./.demo/runs/offline/`.
 
-## 2. Inspect the Reports
+Paid modes preview counts and cost by default with zero billing (`npm run quick -- --account`). When you are ready to spend live model credits with `dsh` `0.3.x`, explicitly pass `--live` (`npm run quick -- --live --account --max-total-model-calls 60`, `npm run minimal -- --live --account --max-cost-usd 0.50`, or `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`; on Windows PowerShell use `npm.cmd` instead of `npm`). Clean up afterward with `npm run reset`.
 
-Open `./out/eval-aggregate.html` in your browser, or view the pre-generated copies directly on this site:
+## 2. Preview Pre-Generated Interactive Reports
+
+You can also browse pre-generated reports from the lightweight static [`examples/offline-rsi-demo`](https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io/tree/main/examples/offline-rsi-demo) (`eval` + `reader` on 2 synthetic tasks × 3 repeats) directly on this site:
 - <a href="/demos/replay-compare.html" target="_blank" rel="noopener">Replay Compare (HTML)</a>
 - <a href="/demos/eval-compare.html" target="_blank" rel="noopener">Eval Compare (HTML)</a>
 - <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener">Eval Aggregate (HTML)</a>
@@ -346,7 +503,12 @@ dsh-orchestrator run --config campaign.yaml --archive ./archive
 dsh-orchestrator verify --config holdout.yaml --archive ./archive
 ```
 
-Next, read the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).
+## 4. Two AI Operating Modes
+
+- **Mode A — Agent as Proposer**: Plug an external AI into `dsh-orchestrator` (`proposer.command`) for bounded, standardized loops.
+- **Mode B — Agent as Autonomous Researcher**: Let a frontier AI agent call `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` directly with its own search algorithm and research workflow.
+
+Next: read [Design Philosophy](/introduction/design-philosophy), [Architecture & Operating Modes](/introduction/architecture), the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide), or the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).
 
 ---
 
@@ -363,18 +525,206 @@ In 5–10 minutes you will walk through the complete 8-step **DSH Agent RSI** wo
 ⑧ Iterate ◄── ⑦ Review (Reader) ◄── ⑥ Aggregate ◄── ⑤ Evaluate
 ```
 
-Choose either route below:
+Choose one of the three routes below:
 
 | Route | Best for | Model cost |
 | --- | --- | --- |
-| **[Route A: Offline Demo](#route-a-free-offline-demo)** | First-time visitors and verifying tool setup | **Free** (synthetic data bundled) |
-| **[Route B: Live Experiment](#route-b-live-experiment)** | Optimizing your own Harness prompts, skills, or patches | Uses your own DSH model credits |
+| **[Route A: Minimal Runnable RSI Framework](#route-a-minimal-runnable-rsi-framework)** *(Recommended)* | First-time visitors who want a complete, working `replay → eval → reader → orchestrator` loop on real SQLite data | **Free** in `offline` mode; optional live `quick` / `minimal` / `autonomous` modes |
+| **[Route B: Lightweight Static Offline Demo](#route-b-lightweight-static-offline-demo)** | Quick verification of `eval` + `reader` on pre-recorded synthetic JSON fixtures | **Free** (synthetic data bundled) |
+| **[Route C: Custom Live Experiment](#route-c-custom-live-experiment)** | Optimizing Harness prompts, skills, or patches in your own Git repository | Uses your own DSH model credits |
 
 ---
 
-## Route A: Free Offline Demo
+## Route A: Minimal Runnable RSI Framework
 
-This route runs `dsh-eval` and `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
+[`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) is a self-contained, cross-platform (**Linux / macOS / Windows**) starter framework built on the deterministic **MiniShop SQLite** dataset (seed `20260401`, zero external downloads or sensitive data). It wires together all four core CLIs (`replay`, `eval`, `reader`, `orchestrator`) over JSON v1 with:
+
+- **Deterministic local dataset**: 7 tables (`customers`, `products`, `inventory`, `orders`, `order_items`, `payments`, `refunds`) and 12 SQL tasks (**3 Easy / 5 Medium / 4 Hard**) split **6 Search / 3 Validation / 3 Holdout**.
+- **Read-only SQLite guard**: Every task queries `data/minishop.sqlite` strictly through `harness/tools/readonly-sql.mjs` (`readOnly: true`, `PRAGMA query_only = ON`, comment/literal-aware statement checks, and forbidden write-keyword blocking).
+- **Isolated frozen grader**: `evaluators/answers.json` and `evaluators/sql-result.mjs` are never copied into `.demo/agent-workspace/`, and are hash-locked by `dsh-orchestrator`'s `freezeEvalSpecs` alongside `mutation.extraFrozenFiles`.
+- **Full governance loop**: Trust-region `mutation` caps, L0 `preflight`, Search/Validation gating, and Fresh-Seed Holdout verification (`dsh-orchestrator verify`).
+
+Requires **Node.js `>= 22`** (uses built-in `node:sqlite`, zero native C++ builds) and **Git**.
+
+| Mode | Max task execs | Optimization tier | Cost | Goal |
+| --- | --- | --- | --- | --- |
+| `offline` | 42 arms (simulated) | **L1** (preset selection) | **Free** | Verify the full `orchestrator → eval → reader` loop with zero API keys |
+| `quick` | **12** (no Canary) | **L1** (preset selection) | Very low (preview by default; pass `--live`) | Lowest-cost first live Harness RSI check (2 Search / 1 Val / 1 Holdout) |
+| `minimal` | **54** (Canary enabled) | **L1** (preset selection) | Low (preview by default; pass `--live`) | Full MiniShop live RSI experiment with built-in deterministic proposer |
+| `autonomous` | **126** (Canary enabled) | **L2** (external CLI in isolated temp cwd) | Controlled (preview by default; pass `--live`) | Dynamic prompt generation via external CLI optimizer |
+
+*(Note: L3 structural/tool/multi-agent harness rewriting is out of scope for this starter demo. `demo`'s preset strategies, simulated model, and 12-task MiniShop split exist for teaching, reproducibility, and low-cost verification — they do **not** represent the capability ceiling or final research paradigm of DSH Agent RSI. See [Design Philosophy](/introduction/design-philosophy).)*
+
+### Step 1: Clone, install & run environment check (`doctor`)
+
+```bash
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor
+```
+
+Expected output (verified):
+
+```text
+DSH Agent RSI Demo — Environment Doctor
+  Platform     : linux (x64)
+  Node.js      : v22.23.5 [OK]
+  node:sqlite  : DatabaseSync available [OK]
+  git          : git version 2.56.1 [OK]
+  dsh-replay   : 0.2.1 [OK]
+  dsh-eval     : 0.3.0 [OK]
+  dsh-reader   : 0.3.0 [OK]
+  dsh-orchestrator: 0.3.2 [OK]
+  dsh          : not installed (required for quick/minimal/autonomous only)
+  Provider cfg : (none detected; pass --account if logged into DSH)
+  Proposer env : not set (required for autonomous mode)
+  Detected CLI : (none detected)
+
+  Mode         | Runtime | Provider | Auth         | Proposer | Ready
+  ------------ | ------- | -------- | ------------ | -------- | -----
+  offline      | YES     | YES      | not_required | YES      | YES
+  quick        | NO      | NO       | not_checked  | YES      | NO
+  minimal      | NO      | NO       | not_checked  | YES      | NO
+  autonomous   | NO      | NO       | not_checked  | NO       | NO
+
+  Note: Doctor does not make paid API calls. Auth stays "not_checked" unless explicitly tested.
+```
+
+*(Note: `dsh-agent-rsi/demo` installs all four `@dsh-agent-rsi/*` CLIs locally via `npm ci`, so no global install is needed. `@dsh-agent-rsi/demo` is not published to npm yet; install by cloning the repository.)*
+
+### Step 2: Run the complete RSI loop offline (zero API keys)
+
+```bash
+npm run offline
+npm run report
+```
+
+Verified output (local workspace paths shown relative to `./`):
+
+```text
+DSH Agent RSI — Offline Experiment (simulated model, real SQLite DB)
+
+[1/6] Preparing environment
+  SQLite database generated (seed=20260401, sha256=e61d4eabf925)
+  Read-only policy verified (160 orders readable, DELETE blocked)
+  12 tasks loaded (6 search / 3 validation / 3 holdout)
+
+[2/6] Recording baseline
+  Search pass rate: 3/6
+
+[3/6] Analyzing failures
+  Detected missing_refund_filter (2 task(s))
+  Detected wrong_join_fanout (1 task(s))
+
+[4/6] Proposing improvements (L1 presets)
+  candidate-a-schema-first: Inspect schema and distinct status/flag values before querying to eliminate wrong column assumptions and missing status filters.
+  candidate-b-semantic-verify: Pre-aggregate child tables per key in CTEs and subtract approved refunds from captured payments to prevent JOIN fan-out and refund leakage.
+
+[5/6] Evaluating candidates (with Canary fast-fail when enabled)
+  candidate-a-schema-first: Search 4/6 | Val: 2/3 — admitted
+  candidate-b-semantic-verify: Search 5/6 | Val: 3/3 — admitted
+
+[6/6] Holdout verification & integrity check
+  Baseline (Fresh Seed): 1/3
+  Candidate (candidate-b-semantic-verify): 2/3 — improved
+  Verdict: improved — Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  DB integrity: verified (e61d4eabf925)
+  Arms: 42 | Model calls: 159
+  Reports generated:
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+```
+
+And `npm run report` prints the stage-level verdicts plus every generated artifact path:
+
+```text
+DSH Agent RSI Demo — Latest Report (OFFLINE)
+  Verdict    : improved
+  Search     : improved
+  Validation : admitted
+  Holdout    : improved
+  Headline   : Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  Best       : candidate-b-semantic-verify
+  DB Hash    : verified
+  Files      :
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
+```
+
+Open `./.demo/runs/offline/reports/demo-summary.html` (CSP-isolated summary) and `./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html` (`dsh-reader` report) in your browser. Notice how the framework progressed **Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**, surfaced both compound failure root causes (`missing_refund_filter`, `wrong_join_fanout`), checked Validation (`2/3` and `3/3`), verified generalization on Fresh-Seed Holdout (**`1/3 → 2/3`, `improved`**), and verified the SQLite SHA-256 hash remained unchanged.
+
+### Step 3: Preview costs & switch to real models (`quick`, `minimal`, `autonomous`)
+
+All paid modes (`quick`, `minimal`, `autonomous`) **preview execution counts and estimated cost by default** — zero model calls are made unless you explicitly pass `--live`.
+
+```bash
+# Safe preview (zero API cost) — prints stage counts, call ceiling & estimated USD range
+npm run quick -- --account
+```
+
+Verified preview output (`--account`, `deepseek-flash` built-in rate card):
+
+```text
+  TOTAL (min .. max)   : 7 .. 12
+  Model calls ceiling  : <= 72 (incl. 0 proposer call(s))
+  Est. cost (off-peak) : $0.0261 – $0.0594
+  Est. cost (peak)     : $0.0522 – $0.1188
+```
+
+Once `dsh` `0.3.x` is installed and authenticated (`modes.<mode>.readyToExecute === true` in `npm run doctor -- --json`), explicitly pass `--live` and a budget guard:
+
+```bash
+# Quick mode (12 max execs, L1 preset selection)
+npm run quick -- --live --account --max-total-model-calls 60
+
+# Minimal mode (54 max execs, Canary enabled, L1 preset selection)
+npm run minimal -- --live --account --max-cost-usd 0.50
+
+# Autonomous mode (126 max execs, Canary enabled, L2 external CLI in isolated temp cwd)
+DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300
+```
+
+::: tip Windows PowerShell flag forwarding (`npm.ps1`)
+In Windows PowerShell, `npm run ... -- --flag` can silently drop forwarded `--` arguments. Always use `npm.cmd` or invoke Node directly:
+
+```powershell
+npm.cmd run quick -- --live --account --max-total-model-calls 60
+# or cross-platform:
+node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --account --max-total-model-calls 60
+```
+
+Because paid modes now default to preview-only without `--live`, dropped arguments will never trigger accidental billing.
+:::
+
+Useful flags include `--live`, `--dry-run`, `--quick`, `--provider`, `--model`, `--reasoning-effort`, `--repeats`, `--max-steps`, `--max-rounds`, `--max-candidates`, `--max-replay-calls`, `--max-total-model-calls`, `--max-cost-usd`, `--input-price-per-1m`, `--output-price-per-1m`, `--proposer-cmd`, `--resume`, and `--json`.
+
+::: warning Honest verdicts, budget guards & model alignment
+- **Five honest outcome verdicts + stage breakdown**: Every run reports `overall` (`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`) alongside separate `search`, `validation`, and `holdout` verdicts. For example, if a candidate improves on Search (`0/2 → 1/2`) but fails Validation (`0/1`), the report records `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }` — never a misleading `search: "regressed"` or a false improvement on a tie.
+- **Hard limits vs. estimated/soft budget guards**: `maxSteps` (on `compare`/`run` branches only; `dsh-replay record` ignores `--max-steps`), `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly. `--max-total-model-calls` and `--max-cost-usd` are estimated/soft checkpoints checked between tasks and candidates (stepping `maxCandidates` by 1 via `--resume`). Missing token usage or unmetered proposer calls set `budgetSummary.costKnown: false` (`estimatedCostUsd: null`) — never `$0`. External proposer calls are tracked separately from `replay` usage (`budgetSummary.proposer` vs `budgetSummary.replay`).
+- **Model alignment visibility**: `--provider`, `--model`, and `--reasoning-effort` are forwarded to `dsh-replay record` when supported (with graceful fallback on `replay@0.2.1`), and reports display both `models.record` and `models.evaluate` (plus `models.aligned`).
+- **No guaranteed improvement & McNemar power**: On live runs, every candidate may be rejected or inconclusive. Holdout sessions are recorded lazily only when a non-seed candidate is admitted and budget remains. Because MiniShop uses small splits (**6 Search / 3 Validation / 3 Holdout**), exact one-sided McNemar is configured with `required: false` (`alpha = 0.05` requires at least `5` discordant tasks).
+:::
+
+### Step 4: Reset & AI agent entry
+
+Both initialization (e.g., custom `DSH_DEMO_HOME`) and `reset` verify a valid `.dsh-demo-root` marker and refuse non-empty unmarked directories. When you are finished, safely restore read-only permissions on frozen harness snapshots and remove known demo artifacts (skipping unrelated files):
+
+```bash
+npm run reset
+```
+
+Operating via Codex, Claude Code, or another coding agent? Point it straight to [`dsh-agent-rsi/demo` `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md), which defines the exact safe workflow (`doctor --json` → `quick --account --json` preview → `offline --json` → budgeted `--live` runs → `reset`) and anti-tampering boundaries.
+
+---
+
+## Route B: Lightweight Static Offline Demo
+
+If you only want to verify `dsh-eval` and `@dsh-agent-rsi/reader` without running SQLite or `dsh-orchestrator`, this route evaluates two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
 
 ### Step 1: Install & run
 
@@ -432,7 +782,7 @@ Notice two important signals in the output above:
 
 ---
 
-## Route B: Live Experiment
+## Route C: Custom Live Experiment
 
 Make sure `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` are installed (see [Installation](/getting-started/installation)), and start inside the root of a **small, trusted Git repository**.
 
@@ -582,6 +932,14 @@ When running iterative campaigns in `dsh-orchestrator`, three additional layers 
 - **Project scoping (`v0.2.1+`)**: `--project` isolates snapshot stores, branches, and recordings across benchmarks (`allow_mixed_projects: false` by default in `dsh-eval`).
 - **Search / Validation / Holdout separation**: Search sees full traces; Validation returns sanitized aggregate metrics only; Holdout runs once post-search against a Fresh-Seed baseline (`dsh-orchestrator verify` / `holdoutHash`), with strict cross-split `(project, store, sessionId, at|turn)` isolation.
 
+## 8. Research Surface vs. Trusted Infrastructure (Mode A & Mode B)
+
+DSH Agent RSI cleanly separates what an AI agent is encouraged to evolve from what must remain independently protected:
+
+- **Evolvable research surface**: System prompts, skills, tool policies, context/memory mechanisms, planning/verification/delegation strategies, Cordis plugins, search algorithms, mutation operators, and meta-optimization workflows.
+- **Protected trustworthy infrastructure**: Final evaluation criteria, hidden tests/answers, independent Holdout splits, SHA-256 snapshot/spec integrity, permission boundaries, OS-level isolation, resource caps, and traceable archives.
+- **Operating modes**: **Mode A (Agent as Proposer)** plugs an AI into `dsh-orchestrator`'s loop; **Mode B (Agent as Autonomous Researcher)** lets a frontier AI drive `replay`, `eval`, `reader`, and `orchestrator` directly. See [Design Philosophy](/introduction/design-philosophy) and [Architecture & Operating Modes](/introduction/architecture).
+
 ---
 
 <!-- Source: https://dsh-agent-rsi.github.io/components/replay.html -->
@@ -591,7 +949,7 @@ When running iterative campaigns in `dsh-orchestrator`, three additional layers 
 
 [Repository](https://github.com/dsh-agent-rsi/replay) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-`dsh-replay` (alias `dsh-rsi-replay`) records Git worktree checkpoints during DeepSeek Harness sessions, lets you inspect history offline, and runs controlled A/A or A/B branches from the exact same boundary.
+`dsh-replay` (alias `dsh-rsi-replay`) is the **controlled experimentation and counterfactual branching tool** for AI agents. It records Git worktree checkpoints during DeepSeek Harness sessions, supports offline trace inspection, and forks isolated A/A or A/B branches from the exact same boundary to study how local interventions affect final outcomes (see [Design Philosophy](/introduction/design-philosophy) and [Validity & Limitations](/research/validity-and-limitations) for runtime restoration boundaries).
 
 ## Actions Overview
 
@@ -664,7 +1022,7 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 
 [Repository](https://github.com/dsh-agent-rsi/eval) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-`dsh-eval` (alias `dsh-rsi-eval`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
+`dsh-eval` (alias `dsh-rsi-eval`) is the **objective experimental feedback and independent verification tool** for AI agents. It evaluates single `dsh-replay run` outputs, compares `dsh-replay compare` arms with admission and Pareto checks, and aggregates repeated multi-task experiments — distinguishing quality gains, cost changes, regressions, sampling noise, and insufficient evidence to guard against reward hacking (see [Design Philosophy](/introduction/design-philosophy)).
 
 ## CLI Actions
 
@@ -724,7 +1082,7 @@ See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eva
 
 [Repository](https://github.com/dsh-agent-rsi/reader) · [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md)
 
-`dsh-reader` (alias `dsh-rsi-reader`) is a **zero-runtime-dependency, strictly read-only** human viewer and report generator for `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts.
+`dsh-reader` (alias `dsh-rsi-reader`) is the **shared human and AI review layer** — a zero-runtime-dependency, strictly read-only viewer that renders `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts into single-file HTML/Markdown reports, DAGs, and comparison views. While Reader focuses on human supervision, debugging, and synthesis, **machine-readable experimental data** comes directly from `replay`, `eval`, and `orchestrator` (see [Design Philosophy](/introduction/design-philosophy)).
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
@@ -795,7 +1153,7 @@ All strings inside JSON artifacts (`finalText`, events, diffs, variant prompts, 
 
 # Orchestrator (`@dsh-agent-rsi/orchestrator`)
 
-`dsh-orchestrator` (alias `dsh-rsi-orchestrator`) closes the Harness RSI experiment loop strictly over JSON v1 — coordinating target discovery, candidate lineage, admission gates, Pareto frontier tracking, and resumable filesystem archiving without any private sibling imports.
+`dsh-orchestrator` (alias `dsh-rsi-orchestrator`) is **programmable experimental orchestration, candidate management, and evolutionary execution infrastructure** strictly over JSON v1. Its built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`, tiered screening) are **reliable defaults and baselines — not the sole research decision center**. External frontier agents can plug in as `proposer.command` (**Mode A**) or drive the entire toolchain directly (**Mode B**) — see [Design Philosophy](/introduction/design-philosophy) and [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide).
 
 - Repository: [dsh-agent-rsi/orchestrator](https://github.com/dsh-agent-rsi/orchestrator)
 - Protocol: [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md)
@@ -865,7 +1223,14 @@ For `replay`, `eval`, and `reader`, `dsh-orchestrator` resolves binaries in orde
 
 # Agent Integration
 
-Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI agents — **Codex**, **Claude Code**, **DeepSeek Harness**, or your own autonomous optimization script — can discover, install, operate, and audit the entire pipeline without prior chat history.
+Unlike human-only developer tools, **DSH Agent RSI** is an **AI-first, agent-native experimental infrastructure** built primarily so frontier AI agents — **Codex**, **Claude Code**, **DeepSeek Harness**, or custom research agents — can autonomously investigate, modify, evaluate, and improve agent harnesses and their own optimization methods (while humans define objectives, boundaries, and review outcomes).
+
+## Two Primary Operating Modes
+
+- **Mode A — Agent as Proposer**: Plug into `dsh-orchestrator` as `proposer.command` for standardized, bounded loops.
+- **Mode B — Agent as Autonomous Researcher**: Directly invoke `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` (and custom search/meta-optimization scripts) over JSON v1.
+
+See [Architecture & Operating Modes](/introduction/architecture) and the [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide).
 
 ## Machine-Readable Entrypoints
 
@@ -873,33 +1238,38 @@ Unlike traditional developer tools, **DSH Agent RSI** is designed so external AI
 | --- | --- | --- |
 | `llms.txt` | `https://dsh-agent-rsi.github.io/llms.txt` | Compact site map and protocol links |
 | `llms-full.txt` | `https://dsh-agent-rsi.github.io/llms-full.txt` | Single concatenated bundle of English docs + `SKILL.md` |
-| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with step-by-step guardrails |
+| `SKILL.md` | `https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md` | Copy-pasteable agent skill with guardrails |
+| Design Philosophy | `https://dsh-agent-rsi.github.io/introduction/design-philosophy.html` | Core positioning, principles, evolvable vs. protected boundaries, L1–L3 levels |
+| Autonomous Researcher Guide | `https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html` | 12-topic capability & practice guide for frontier AI agents |
 | Replay Protocol v1 | `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md` | Exact stdin/stdout JSON contract for `dsh-replay --json` |
 | Eval Protocol v1 | `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md` | Exact YAML/JSON spec and output schema for `dsh-eval --json` |
 | Orchestrator Protocol v1 | `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md` | Campaign config (`version: 1`), `discover --strategy`, and archive schema for `dsh-orchestrator` |
+| Demo `AGENTS.md` | `https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md` | Safe workflow & anti-tampering guardrails for running MiniShop SQLite RSI experiments (`offline`, `quick`, `minimal`, `autonomous`; paid modes require explicit `--live`) |
 
 ## Zero-Context Prompt (Acceptance Test)
 
 Copy this prompt into **Codex**, **Claude Code**, or another coding agent with shell access:
 
 ```text
-Read https://dsh-agent-rsi.github.io/llms.txt and
-https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
+Read https://dsh-agent-rsi.github.io/llms.txt,
+https://dsh-agent-rsi.github.io/introduction/design-philosophy.html, and
+https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html.
 
-1. Verify the offline demo runs cleanly in a temporary directory.
-2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml
-   (plus regression_gate / reliability integrity bounds in aggregate.yaml).
-3. Record baseline sessions under a project (dsh-replay record --project <name> --task <id>),
-   pick valid checkpoints (prefer before_delegation or task_start on multi-agent traces
-   via dsh-orchestrator discover --project <name> --strategy auto), and propose one focused
-   harness change (prefer Cordis --patch for deeper edits since --system only appends at
-   order 10300) within the mutation trust region.
-4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3
-   (or orchestrate a resumable L0/L1/L2/L3/Holdout campaign with dsh-orchestrator run
-   and standalone dsh-orchestrator verify).
-5. Evaluate with dsh-eval compare and dsh-eval aggregate. Report Wilson 95% CI,
-   regression rate, integrity counts, noise gates, and McNemar power honestly.
-6. Generate HTML and Markdown reports with dsh-reader.
+1. Verify the toolchain offline with https://github.com/dsh-agent-rsi/demo
+   (npm ci, npm run doctor -- --json, npm run quick -- --account --json preview,
+   npm run offline -- --json inspecting outcome & budgetSummary.costKnown, then
+   npm run reset; paid modes require explicit --live and a budget cap, and on
+   Windows PowerShell use npm.cmd; use examples/offline-rsi-demo for eval+reader only).
+2. Inspect my repository and freeze final evaluation gates in evaluation.yaml
+   (plus regression_gate / reliability integrity bounds in aggregate.yaml) and
+   an independent Holdout split — never modify final eval specs to gain score.
+3. Choose Mode A (custom proposer.command inside dsh-orchestrator) or Mode B
+   (direct dsh-replay / dsh-eval / dsh-reader control with your own search method).
+   Record baseline sessions (--project/--task), measure A/A variance, pick safe
+   cuts (before_delegation/task_start on multi-agent traces), and iterate freely
+   on prompts, skills, Cordis --patch plugins, or search algorithms within budget.
+4. Report Wilson 95% CI, paired regression rate, integrity counts, noise gates,
+   McNemar power, and unverified limitations honestly, and emit dsh-reader reports.
 ```
 
 ## Using Codex / Claude Code / Custom Agents
@@ -935,6 +1305,142 @@ All errors exit nonzero and print a structured JSON error envelope:
 5. Respect `mutation` trust-region caps, immutable harness snapshots, and `freezeEvalSpecs` manifests — never bypass `harness_tampered` or `eval_tampered` halts.
 6. Isolate Validation/Holdout data: `orchestrator` sanitizes JSON outputs (and strips `internalError` from `run`/`status` by default), but if an autonomous agent has local shell access on the same host, enforce OS-level filesystem permissions so it cannot read holdout specs or `archive/`.
 7. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.
+
+---
+
+<!-- Source: https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html -->
+# Autonomous Researcher Guide
+
+# Autonomous Researcher Guide
+
+This guide is written for **frontier AI agents** (Codex, Claude Code, DeepSeek Harness, or custom research agents) operating DSH Agent RSI for the first time.
+
+> Everything below describes **available capabilities and recommended practices** — not a rigid single workflow that every AI must follow. Within the [trusted boundaries](/introduction/design-philosophy#_4-maximum-research-freedom-within-trustworthy-boundaries), you are encouraged to design your own research strategy, search algorithm, and experimental workflow.
+
+## 1. What You Can Decide Autonomously
+
+Depending on your task and authorization, you may operate in **Mode A (Agent as Proposer)** — plugging into `dsh-orchestrator` as `proposer.command` — or **Mode B (Agent as Autonomous Researcher)** — directly invoking `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` as composable research instruments.
+
+You are free to decide:
+- How to prioritize failure modes and synthesize hypotheses from traces
+- Which checkpoints to fork and what ablations to run
+- How to generate candidates (prompt, steering, model/effort, Cordis plugin `--patch`, or multi-agent topology)
+- How to select parents, allocate budgets, and balance exploration vs. exploitation
+- Whether to use built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`) or write and test your own optimizer
+
+## 2. Discovering & Invoking Module Capabilities
+
+Start read-only to inspect installed versions, exact CLI contracts, and available indexes:
+
+```bash
+dsh-replay --help && dsh-eval --help && dsh-reader --help && dsh-orchestrator --help
+dsh-replay list                          # Discover recorded projects & sessions offline
+dsh-orchestrator discover --project <name> --strategy auto
+```
+
+- **Protocol specs (source of truth)**: `PROTOCOL.md` in each repository (`replay`, `eval`, `orchestrator`), plus `reader/README.md`.
+- **Machine-readable indexes**: [`llms.txt`](/llms.txt), [`llms-full.txt`](/llms-full.txt), and [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md).
+- **JSON v1 mode**: `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` accept one UTF-8 JSON object on stdin and emit one JSON object on stdout (errors exit nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
+
+## 3. Reading Existing Artifacts & Candidate Lineage
+
+All durable experiment state is stored as inspectable files on disk:
+
+- **Replay stores & projects**: `$DSH_HOME/replay-projects/<project>/` (or `DSH_REPLAY_PROJECTS_DIR`). Inspect sessions offline with `dsh-replay list` and `dsh-replay inspect`.
+- **Orchestrator archive (`./archive/`)**:
+  - `state.json` — campaign status, `bestCandidateId`, Pareto frontier, `budgetUsed`, candidate list, and metrics
+  - `events.jsonl` — append-only execution log
+  - `candidates/<id>/harness/` — immutable snapshot of the candidate's harness artifacts
+  - `candidates/<id>/tasks/<task>/` (plus `canary/` and `validation/`) — `replay-compare.json`, `eval-compare.json`
+  - `candidates/<id>/reports/` — `dsh-reader` HTML/Markdown summaries
+  - `holdout/<id>/verification.json` — independent Fresh-Seed Holdout result
+  - `summary.md` — human/agent-readable campaign overview
+
+Always respect split boundaries: if you are acting as a Proposer inside a campaign, **do not** inspect `holdout/`, hidden overlays, or `answers.json`.
+
+## 4. Establishing a Trustworthy Baseline
+
+1. Group task recordings under an explicit `--project <name>` and `--task <id>` so stores and evaluations do not mix unrelated benchmarks (`allow_mixed_projects: false` by default).
+2. On multi-agent traces, run `dsh-orchestrator discover --project <name> --strategy auto` and inspect `before_delegation` or `task_start` cuts rather than `last_end` (which can silently inherit completed subagent outputs).
+3. Run an **A/A check** (`dsh-replay compare --id "$ID" --event "$CUT" --repeats 3` with no variant flags) to quantify baseline sampling variance before interpreting small A/B deltas.
+4. Record `notRestored` boundaries (`gitignored_files`, `env_vars`, `external_side_effects`) and any `agentPreset` constraints before comparing results.
+
+## 5. Analyzing Failure Trajectories & Forming Hypotheses
+
+Read structured artifacts offline (zero model cost):
+
+```bash
+dsh-replay inspect --id "$ID" --project bench-a --tree
+dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
+```
+
+Look for concrete, testable root causes in:
+- Tool errors, redundant retries, or premature stopping (`step_limit`)
+- `workspaceDiff` showing unintended file edits or missing test changes
+- `subagents.items[]` (`writeActivity`, `workspaceAttribution`, `concurrentWriters`, `failed`)
+- `usage` deltas (keeping `inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` separate — never adding `reasoningTokens` into `outputTokens`, and never treating `null` as `0`)
+
+Form one falsifiable hypothesis linking a specific observed failure pattern to a measurable expected delta.
+
+## 6. Designing Controlled & Ablation Experiments
+
+- Branch baseline and candidate arms from the **exact same immutable checkpoint** (`step/start` or `step/end` with `hasSnapshot: true`).
+- Use `--repeats N` (`1–20`, max `50` expanded arms) so `dsh-replay compare` executes arms **interleaved by repeat**, reducing temporal and provider drift.
+- Pass `--max-tree-steps N` on multi-agent traces to bound root + in-process local subagent steps.
+- Run ablations by changing one factor per arm via `--variants variants.json` (e.g. prompt wording vs. tool constraint vs. reasoning effort) so improvements remain attributable.
+
+## 7. Creating New Harness Candidates
+
+Current DSH Replay intervention surfaces:
+
+- `--system TEXT` — appends an agent-scoped `replay:variant-system` section at `order: 10300` (cannot delete built-in DSH system instructions).
+- `--inject TEXT` — appends guidance at `step/start` or injects a steering message at `step/end`.
+- `--provider P`, `--model M`, `--reasoning-effort E` — overrides model settings on `run`/`compare` (and on `record` when supported by the installed `dsh-replay` version).
+- `--patch FILE` — applies a Cordis plugin patch for deeper edits (prompt composition, tool policies, context management, plugins, coordination). Declare any non-static runtime files read via `fs.readFileSync` under `mutation.includeFiles` so snapshots remain complete.
+
+Validate structural edits against `mutation` trust-region budgets when running under `dsh-orchestrator`.
+
+## 8. Writing & Testing Custom Optimization Algorithms
+
+You do **not** have to rely on built-in `orchestrator` strategies:
+
+- **Inside Mode A**: Supply any executable as `proposer.command` in `campaign.yaml`. It receives sanitized Search-only history and metrics on stdin and returns candidate proposals JSON on stdout. You can implement genetic search, UCB/bandit allocation, reflection loops, failure-clustered mutation, or hybrid algorithms.
+- **Inside Mode B**: Write your own research script (Node/Python/etc.) that calls `dsh-replay --json` and `dsh-eval --json` directly, manages your own population/archive/memory, and invokes `dsh-orchestrator verify` (or an isolated holdout script) only for final admission.
+- Keep the evaluator spec (`evaluation.yaml`) and Holdout split **strictly frozen** while iterating on your optimizer.
+
+## 9. Saving Reusable Research Findings
+
+To ensure findings survive across sessions and models:
+
+- Persist exact inputs and hashes: checkpoint `(project, store, sessionId, at|turn)`, `patchSha256`, `configHash`, `holdoutHash`, and model identifiers (`record` vs. `evaluate`).
+- Save negative results and inconclusive runs alongside winners so future researchers do not repeat falsified hypotheses.
+- Use `dsh-reader` to emit human-reviewable HTML/Markdown snapshots for milestone reviews and PR discussions.
+
+## 10. Independent Verification & Judging Evidence Sufficiency
+
+Never equate `status: "completed"` with task success. Verify admission through `dsh-eval`:
+
+- Require deterministic gates (`metric`, `diff`, `command` with `isolate: true` and hidden `overlay`) where possible; treat `binary.error > 0` as an unconditional blocker.
+- Check **paired `regression`** (`regression_gate`) alongside overall pass rate — a flat pass rate can hide task-level flips.
+- Inspect **Wilson 95% CI**, task-level `flaky` flags, and **MAD/SD/SE noise gates** (`resources.tree.*` when multi-agent).
+- Respect **exact one-sided McNemar power**: reaching `alpha = 0.05` requires at least `5` discordant tasks (`b + c >= 5`). If `mcnemar.underpowered === true`, report the result as directional/inconclusive — never statistically significant.
+- Validate promising candidates on an independent **Fresh-Seed Holdout** (`dsh-orchestrator verify`). For isolated subagent variants (`validity: "isolated_subagent_start"`), re-evaluate inside the full parent tree before admission.
+- For blind pairwise LLM judges, set `swap_order: true` and keep `expose_evaluator_explain: false`.
+
+## 11. Operating Within Resource Budgets & Security Boundaries
+
+- **Preview before spending**: Prefer offline commands (`list`, `inspect`, `replay`, `validate`) and dry-run previews (e.g., `demo`'s `npm run quick -- --account`) before triggering paid model calls.
+- **Distinguish hard vs. soft limits**: `maxSteps` (on `compare`/`run` only; `record` ignores `--max-steps`), `maxTreeSteps`, `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly; USD cost estimates depend on complete token usage (`costKnown: false` never means `$0`).
+- **Workspace & OS isolation**: `worktree-non-ignored` does not isolate credentials, network access, or external services. Never run untrusted tasks without OS/container sandboxing, and never read or alter protected grader/Holdout files.
+
+## 12. Researching Meta-Improvements to Your Own Optimization Efficiency
+
+This is the **Level 3** frontier — actively supported conceptually, though standardized tooling is still evolving (see [Roadmap](/research/validity-and-limitations#roadmap)):
+
+- Log total cost across **all** phases (recording, replay comparisons, validation, holdout, **and** external proposer calls separately).
+- Measure **search efficiency**, not just final score: e.g. verified gain per 100 replay calls, per dollar spent, or per wall-clock minute, and rejection/false-positive rate on Holdout.
+- To test a new optimization algorithm or research prompt, hold out an untouched **meta-validation set of tasks** and run both optimizers under matched compute budgets with frozen evaluators.
+- Treat any claim of "improved meta-optimizer" as a hypothesis until replicated across multiple task suites and seeds.
 
 ---
 
@@ -975,6 +1481,18 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
+## Architectural Gaps & Future Work for Autonomous AI Research
+
+To distinguish current capabilities from long-term research vision, the following concrete gaps currently constrain fully autonomous Level 2–3 AI research:
+
+1. **OS-level sandboxing & hard Holdout ACLs**: `dsh-orchestrator` sanitizes JSON outputs and hash-locks specs (`freezeEvalSpecs`), but does not enforce OS/container-level isolation preventing a same-host autonomous agent with shell access from reading Holdout files or credentials.
+2. **Cross-campaign experiment memory & lineage index**: Archives are stored cleanly per campaign on disk, yet there is no unified searchable index or knowledge graph linking hypotheses, negative results, and harness deltas across many campaigns.
+3. **Meta-evaluation harness (Level 3)**: While external agents can replace `proposer.command` (Mode A) or run custom Mode B scripts, the toolkit does not yet provide a built-in harness for benchmarking competing *optimization algorithms* against held-out meta-validation task suites under matched cost budgets.
+4. **Subagent candidate re-injection**: Isolated subagent turn-start replays (`validity: "isolated_subagent_start"`) enable cheap local exploration, but automated re-injection back into full parent-tree replay verification is still planned.
+5. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
+6. **Standardized large benchmarks**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI requires larger paired benchmarks (`>= 10`–`50+` tasks) where baseline models have genuine headroom.
+7. **First-class proposer metering**: `dsh-demo` now tracks external proposer JSONL telemetry separately when emitted, while core `dsh-orchestrator` archives do not yet enforce unified, provider-verified billing across arbitrary external proposer CLIs.
+
 ## Roadmap
 
 | Priority | Item | Status |
@@ -988,9 +1506,15 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 | P1 | Project scoping & batch recording index (`replay` / `eval` / `reader` / `orchestrator` `v0.2.1`) | Ready |
 | P1 | Tiered L0 `preflight` & L1 `canary` screening (`orchestrator` `v0.2.2`) | Ready |
 | P1 | Immutable harness snapshots, `mutation` trust region, `freezeEvalSpecs`, paired `regression_gate`, integrity guards, sanitized `validation` & Fresh-Seed `holdout` (`v0.3.0`–`v0.3.2`) | Ready |
+| P1 | Minimal runnable `dsh-agent-rsi/demo` (MiniShop SQLite, `offline` / `quick` / `minimal` / `autonomous`) | Ready |
+| P1 | AI-first `Design Philosophy` & `Autonomous Researcher Guide` (EN + zh-CN) | Ready |
 | P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
-| P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |
+| P1 | Hard OS/container sandbox integration & separate-process Holdout runner for Mode B agents | Planned |
+| P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar, frontier headroom) | Planned |
+| P2 | Cross-campaign experiment index & structured research memory layer | Planned |
+| P2 | Standardized Level 3 meta-evaluation harness (comparing search algorithms under matched budgets) | Planned |
+| P2 | Runtime adapter layer beyond DeepSeek Harness & unified proposer cost accounting | Planned |
 | P2 | Applied tutorials (reproducing failures, skill evaluation, plugin A/B, token reduction) | Planned |
 
 ---

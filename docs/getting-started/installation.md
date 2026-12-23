@@ -59,6 +59,6 @@ dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 
 ## Choose What to Install
 
-- **Just exploring / zero cost**: Run the [offline demo](/getting-started/quick-start) (installs only `eval` + `reader` locally).
+- **Just exploring / zero cost**: Clone [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) and run `npm ci && npm run offline` (installs all four core tools locally with zero global install), or run the lightweight static `examples/offline-rsi-demo` (`eval` + `reader` only) — see [Quick Start](/getting-started/quick-start).
 - **Evaluating existing JSON artifacts**: Install `eval` + `reader`.
 - **Running live Harness experiments**: Install all four (`replay`, `eval`, `reader`, `orchestrator`) plus `dsh` `0.3.x`.

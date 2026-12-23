@@ -59,6 +59,6 @@ dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 
 ## 我应该安装哪几个组件？
 
-- **首次体验 / 零成本了解**：运行[离线演示](/zh-CN/getting-started/quick-start)（仅本地安装 `eval` 与 `reader`）。
+- **首次体验 / 零成本了解**：克隆 [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) 并运行 `npm ci && npm run offline`（本地自动安装全部四个核心工具，无需全局安装），或运行轻量静态 `examples/offline-rsi-demo`（仅 `eval` + `reader`），详见[快速开始](/zh-CN/getting-started/quick-start)。
 - **只评测已有 JSON 产物**：安装 `eval` + `reader`。
 - **实际运行 Harness 优化实验**：安装全部四个组件（`replay`、`eval`、`reader`、`orchestrator`）+ `dsh` `0.3.x`。

@@ -8,18 +8,206 @@ In 5–10 minutes you will walk through the complete 8-step **DSH Agent RSI** wo
 ⑧ Iterate ◄── ⑦ Review (Reader) ◄── ⑥ Aggregate ◄── ⑤ Evaluate
 ```
 
-Choose either route below:
+Choose one of the three routes below:
 
 | Route | Best for | Model cost |
 | --- | --- | --- |
-| **[Route A: Offline Demo](#route-a-free-offline-demo)** | First-time visitors and verifying tool setup | **Free** (synthetic data bundled) |
-| **[Route B: Live Experiment](#route-b-live-experiment)** | Optimizing your own Harness prompts, skills, or patches | Uses your own DSH model credits |
+| **[Route A: Minimal Runnable RSI Framework](#route-a-minimal-runnable-rsi-framework)** *(Recommended)* | First-time visitors who want a complete, working `replay → eval → reader → orchestrator` loop on real SQLite data | **Free** in `offline` mode; optional live `quick` / `minimal` / `autonomous` modes |
+| **[Route B: Lightweight Static Offline Demo](#route-b-lightweight-static-offline-demo)** | Quick verification of `eval` + `reader` on pre-recorded synthetic JSON fixtures | **Free** (synthetic data bundled) |
+| **[Route C: Custom Live Experiment](#route-c-custom-live-experiment)** | Optimizing Harness prompts, skills, or patches in your own Git repository | Uses your own DSH model credits |
 
 ---
 
-## Route A: Free Offline Demo
+## Route A: Minimal Runnable RSI Framework
 
-This route runs `dsh-eval` and `@dsh-agent-rsi/reader` locally against two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
+[`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) is a self-contained, cross-platform (**Linux / macOS / Windows**) starter framework built on the deterministic **MiniShop SQLite** dataset (seed `20260401`, zero external downloads or sensitive data). It wires together all four core CLIs (`replay`, `eval`, `reader`, `orchestrator`) over JSON v1 with:
+
+- **Deterministic local dataset**: 7 tables (`customers`, `products`, `inventory`, `orders`, `order_items`, `payments`, `refunds`) and 12 SQL tasks (**3 Easy / 5 Medium / 4 Hard**) split **6 Search / 3 Validation / 3 Holdout**.
+- **Read-only SQLite guard**: Every task queries `data/minishop.sqlite` strictly through `harness/tools/readonly-sql.mjs` (`readOnly: true`, `PRAGMA query_only = ON`, comment/literal-aware statement checks, and forbidden write-keyword blocking).
+- **Isolated frozen grader**: `evaluators/answers.json` and `evaluators/sql-result.mjs` are never copied into `.demo/agent-workspace/`, and are hash-locked by `dsh-orchestrator`'s `freezeEvalSpecs` alongside `mutation.extraFrozenFiles`.
+- **Full governance loop**: Trust-region `mutation` caps, L0 `preflight`, Search/Validation gating, and Fresh-Seed Holdout verification (`dsh-orchestrator verify`).
+
+Requires **Node.js `>= 22`** (uses built-in `node:sqlite`, zero native C++ builds) and **Git**.
+
+| Mode | Max task execs | Optimization tier | Cost | Goal |
+| --- | --- | --- | --- | --- |
+| `offline` | 42 arms (simulated) | **L1** (preset selection) | **Free** | Verify the full `orchestrator → eval → reader` loop with zero API keys |
+| `quick` | **12** (no Canary) | **L1** (preset selection) | Very low (preview by default; pass `--live`) | Lowest-cost first live Harness RSI check (2 Search / 1 Val / 1 Holdout) |
+| `minimal` | **54** (Canary enabled) | **L1** (preset selection) | Low (preview by default; pass `--live`) | Full MiniShop live RSI experiment with built-in deterministic proposer |
+| `autonomous` | **126** (Canary enabled) | **L2** (external CLI in isolated temp cwd) | Controlled (preview by default; pass `--live`) | Dynamic prompt generation via external CLI optimizer |
+
+*(Note: L3 structural/tool/multi-agent harness rewriting is out of scope for this starter demo. `demo`'s preset strategies, simulated model, and 12-task MiniShop split exist for teaching, reproducibility, and low-cost verification — they do **not** represent the capability ceiling or final research paradigm of DSH Agent RSI. See [Design Philosophy](/introduction/design-philosophy).)*
+
+### Step 1: Clone, install & run environment check (`doctor`)
+
+```bash
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor
+```
+
+Expected output (verified):
+
+```text
+DSH Agent RSI Demo — Environment Doctor
+  Platform     : linux (x64)
+  Node.js      : v22.23.5 [OK]
+  node:sqlite  : DatabaseSync available [OK]
+  git          : git version 2.56.1 [OK]
+  dsh-replay   : 0.2.1 [OK]
+  dsh-eval     : 0.3.0 [OK]
+  dsh-reader   : 0.3.0 [OK]
+  dsh-orchestrator: 0.3.2 [OK]
+  dsh          : not installed (required for quick/minimal/autonomous only)
+  Provider cfg : (none detected; pass --account if logged into DSH)
+  Proposer env : not set (required for autonomous mode)
+  Detected CLI : (none detected)
+
+  Mode         | Runtime | Provider | Auth         | Proposer | Ready
+  ------------ | ------- | -------- | ------------ | -------- | -----
+  offline      | YES     | YES      | not_required | YES      | YES
+  quick        | NO      | NO       | not_checked  | YES      | NO
+  minimal      | NO      | NO       | not_checked  | YES      | NO
+  autonomous   | NO      | NO       | not_checked  | NO       | NO
+
+  Note: Doctor does not make paid API calls. Auth stays "not_checked" unless explicitly tested.
+```
+
+*(Note: `dsh-agent-rsi/demo` installs all four `@dsh-agent-rsi/*` CLIs locally via `npm ci`, so no global install is needed. `@dsh-agent-rsi/demo` is not published to npm yet; install by cloning the repository.)*
+
+### Step 2: Run the complete RSI loop offline (zero API keys)
+
+```bash
+npm run offline
+npm run report
+```
+
+Verified output (local workspace paths shown relative to `./`):
+
+```text
+DSH Agent RSI — Offline Experiment (simulated model, real SQLite DB)
+
+[1/6] Preparing environment
+  SQLite database generated (seed=20260401, sha256=e61d4eabf925)
+  Read-only policy verified (160 orders readable, DELETE blocked)
+  12 tasks loaded (6 search / 3 validation / 3 holdout)
+
+[2/6] Recording baseline
+  Search pass rate: 3/6
+
+[3/6] Analyzing failures
+  Detected missing_refund_filter (2 task(s))
+  Detected wrong_join_fanout (1 task(s))
+
+[4/6] Proposing improvements (L1 presets)
+  candidate-a-schema-first: Inspect schema and distinct status/flag values before querying to eliminate wrong column assumptions and missing status filters.
+  candidate-b-semantic-verify: Pre-aggregate child tables per key in CTEs and subtract approved refunds from captured payments to prevent JOIN fan-out and refund leakage.
+
+[5/6] Evaluating candidates (with Canary fast-fail when enabled)
+  candidate-a-schema-first: Search 4/6 | Val: 2/3 — admitted
+  candidate-b-semantic-verify: Search 5/6 | Val: 3/3 — admitted
+
+[6/6] Holdout verification & integrity check
+  Baseline (Fresh Seed): 1/3
+  Candidate (candidate-b-semantic-verify): 2/3 — improved
+  Verdict: improved — Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  DB integrity: verified (e61d4eabf925)
+  Arms: 42 | Model calls: 159
+  Reports generated:
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+```
+
+And `npm run report` prints the stage-level verdicts plus every generated artifact path:
+
+```text
+DSH Agent RSI Demo — Latest Report (OFFLINE)
+  Verdict    : improved
+  Search     : improved
+  Validation : admitted
+  Holdout    : improved
+  Headline   : Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  Best       : candidate-b-semantic-verify
+  DB Hash    : verified
+  Files      :
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
+```
+
+Open `./.demo/runs/offline/reports/demo-summary.html` (CSP-isolated summary) and `./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html` (`dsh-reader` report) in your browser. Notice how the framework progressed **Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**, surfaced both compound failure root causes (`missing_refund_filter`, `wrong_join_fanout`), checked Validation (`2/3` and `3/3`), verified generalization on Fresh-Seed Holdout (**`1/3 → 2/3`, `improved`**), and verified the SQLite SHA-256 hash remained unchanged.
+
+### Step 3: Preview costs & switch to real models (`quick`, `minimal`, `autonomous`)
+
+All paid modes (`quick`, `minimal`, `autonomous`) **preview execution counts and estimated cost by default** — zero model calls are made unless you explicitly pass `--live`.
+
+```bash
+# Safe preview (zero API cost) — prints stage counts, call ceiling & estimated USD range
+npm run quick -- --account
+```
+
+Verified preview output (`--account`, `deepseek-flash` built-in rate card):
+
+```text
+  TOTAL (min .. max)   : 7 .. 12
+  Model calls ceiling  : <= 72 (incl. 0 proposer call(s))
+  Est. cost (off-peak) : $0.0261 – $0.0594
+  Est. cost (peak)     : $0.0522 – $0.1188
+```
+
+Once `dsh` `0.3.x` is installed and authenticated (`modes.<mode>.readyToExecute === true` in `npm run doctor -- --json`), explicitly pass `--live` and a budget guard:
+
+```bash
+# Quick mode (12 max execs, L1 preset selection)
+npm run quick -- --live --account --max-total-model-calls 60
+
+# Minimal mode (54 max execs, Canary enabled, L1 preset selection)
+npm run minimal -- --live --account --max-cost-usd 0.50
+
+# Autonomous mode (126 max execs, Canary enabled, L2 external CLI in isolated temp cwd)
+DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300
+```
+
+::: tip Windows PowerShell flag forwarding (`npm.ps1`)
+In Windows PowerShell, `npm run ... -- --flag` can silently drop forwarded `--` arguments. Always use `npm.cmd` or invoke Node directly:
+
+```powershell
+npm.cmd run quick -- --live --account --max-total-model-calls 60
+# or cross-platform:
+node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --account --max-total-model-calls 60
+```
+
+Because paid modes now default to preview-only without `--live`, dropped arguments will never trigger accidental billing.
+:::
+
+Useful flags include `--live`, `--dry-run`, `--quick`, `--provider`, `--model`, `--reasoning-effort`, `--repeats`, `--max-steps`, `--max-rounds`, `--max-candidates`, `--max-replay-calls`, `--max-total-model-calls`, `--max-cost-usd`, `--input-price-per-1m`, `--output-price-per-1m`, `--proposer-cmd`, `--resume`, and `--json`.
+
+::: warning Honest verdicts, budget guards & model alignment
+- **Five honest outcome verdicts + stage breakdown**: Every run reports `overall` (`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`) alongside separate `search`, `validation`, and `holdout` verdicts. For example, if a candidate improves on Search (`0/2 → 1/2`) but fails Validation (`0/1`), the report records `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }` — never a misleading `search: "regressed"` or a false improvement on a tie.
+- **Hard limits vs. estimated/soft budget guards**: `maxSteps` (on `compare`/`run` branches only; `dsh-replay record` ignores `--max-steps`), `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly. `--max-total-model-calls` and `--max-cost-usd` are estimated/soft checkpoints checked between tasks and candidates (stepping `maxCandidates` by 1 via `--resume`). Missing token usage or unmetered proposer calls set `budgetSummary.costKnown: false` (`estimatedCostUsd: null`) — never `$0`. External proposer calls are tracked separately from `replay` usage (`budgetSummary.proposer` vs `budgetSummary.replay`).
+- **Model alignment visibility**: `--provider`, `--model`, and `--reasoning-effort` are forwarded to `dsh-replay record` when supported (with graceful fallback on `replay@0.2.1`), and reports display both `models.record` and `models.evaluate` (plus `models.aligned`).
+- **No guaranteed improvement & McNemar power**: On live runs, every candidate may be rejected or inconclusive. Holdout sessions are recorded lazily only when a non-seed candidate is admitted and budget remains. Because MiniShop uses small splits (**6 Search / 3 Validation / 3 Holdout**), exact one-sided McNemar is configured with `required: false` (`alpha = 0.05` requires at least `5` discordant tasks).
+:::
+
+### Step 4: Reset & AI agent entry
+
+Both initialization (e.g., custom `DSH_DEMO_HOME`) and `reset` verify a valid `.dsh-demo-root` marker and refuse non-empty unmarked directories. When you are finished, safely restore read-only permissions on frozen harness snapshots and remove known demo artifacts (skipping unrelated files):
+
+```bash
+npm run reset
+```
+
+Operating via Codex, Claude Code, or another coding agent? Point it straight to [`dsh-agent-rsi/demo` `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md), which defines the exact safe workflow (`doctor --json` → `quick --account --json` preview → `offline --json` → budgeted `--live` runs → `reset`) and anti-tampering boundaries.
+
+---
+
+## Route B: Lightweight Static Offline Demo
+
+If you only want to verify `dsh-eval` and `@dsh-agent-rsi/reader` without running SQLite or `dsh-orchestrator`, this route evaluates two sanitized, synthetic `replay compare` artifacts (`3` repeats each, `baseline` vs `guided-diff`). All paths and session IDs are synthetic (`/workspace/demo/...`).
 
 ### Step 1: Install & run
 
@@ -77,7 +265,7 @@ Notice two important signals in the output above:
 
 ---
 
-## Route B: Live Experiment
+## Route C: Custom Live Experiment
 
 Make sure `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` are installed (see [Installation](/getting-started/installation)), and start inside the root of a **small, trusted Git repository**.
 

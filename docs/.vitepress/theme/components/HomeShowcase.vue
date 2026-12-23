@@ -35,8 +35,8 @@ const heroInstallCmd = computed(() => {
 
 const aiPrompt = computed(() =>
   isZh.value
-    ? `请阅读 https://dsh-agent-rsi.github.io/llms.txt 和 https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md。\n先在临时目录跑通离线演示，然后针对我的仓库设计确定性硬门禁，提出一个单一假设并用 dsh-replay compare --repeats 3 执行交错 A/B 对比，再用 dsh-eval aggregate 和 dsh-reader 输出诚实的报告（如需多轮演化与归档，使用 dsh-orchestrator）。`
-    : `Read https://dsh-agent-rsi.github.io/llms.txt and https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.\nVerify the offline demo in a temp directory first, then define deterministic gates in evaluation.yaml, propose one focused harness change, run dsh-replay compare --repeats 3, aggregate with dsh-eval, and generate a dsh-reader HTML report (or orchestrate multi-round campaigns with dsh-orchestrator).`
+    ? `请阅读 https://dsh-agent-rsi.github.io/llms.txt、https://dsh-agent-rsi.github.io/introduction/design-philosophy.html 和 https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html。\n先克隆 https://github.com/dsh-agent-rsi/demo 离线验证工具链（npm ci && npm run offline），再在可信边界内（冻结最终评测规则与 Holdout）自主选择 Mode A（接入 Orchestrator 作为 Proposer）或 Mode B（直接操控 Replay/Eval/Reader 与自定义搜索算法）开展受控实验，并诚实汇报统计效力与边界。`
+    : `Read https://dsh-agent-rsi.github.io/llms.txt, https://dsh-agent-rsi.github.io/introduction/design-philosophy.html, and https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html.\nVerify the toolchain offline with https://github.com/dsh-agent-rsi/demo (npm ci && npm run offline) first, then operate within trustworthy boundaries (frozen final eval specs & Holdout) in either Mode A (proposer for Orchestrator) or Mode B (direct Replay/Eval/Reader control with your own search algorithm), reporting evidence and limits honestly.`
 )
 
 interface LoopStep {
@@ -230,8 +230,8 @@ const components = computed(() => [
     badge: replayPkg.npmPublished ? `npm v${replayPkg.npmVersion}` : `#${replayPkg.shortCommit}`,
     tone: 'blue',
     desc: isZh.value
-      ? 'Git 工作区检查点、离线轨迹回放、隔离分叉与交错 A/A、A/B 对照执行。'
-      : 'Git worktree checkpoints, offline trace replay, isolated forks, and interleaved A/A & A/B runs.',
+      ? '面向 AI Agent 的受控实验与反事实分支工具：Git 检查点、离线回放、隔离分叉与多代理全树计账。'
+      : 'Controlled experimentation & counterfactual branching for AI agents: checkpoints, offline replay, forks & tree accounting.',
     install: `npm install -g ${replayPkg.installSpec}`,
     docLink: `${prefix.value}/components/replay.html`,
     repoUrl: replayPkg.repoUrl
@@ -242,8 +242,8 @@ const components = computed(() => [
     badge: evalPkg.npmPublished ? `npm v${evalPkg.npmVersion}` : `#${evalPkg.shortCommit}`,
     tone: 'cyan',
     desc: isZh.value
-      ? '声明式硬门禁（metric / diff / command）、盲评外部裁判与 Wilson / MAD / McNemar 统计聚合。'
-      : 'Declarative hard gates (metric, diff, command), blind pairwise judges, and Wilson/MAD/McNemar statistics.',
+      ? '客观反馈与独立验证引擎：确定性硬门禁、防奖励投机、配对退化检查与 Wilson / MAD / McNemar 统计。'
+      : 'Objective feedback & independent verification: deterministic gates, regression checks & Wilson/MAD/McNemar statistics.',
     install: `npm install -g ${evalPkg.installSpec}`,
     docLink: `${prefix.value}/components/eval.html`,
     repoUrl: evalPkg.repoUrl
@@ -254,8 +254,8 @@ const components = computed(() => [
     badge: readerPkg.npmPublished ? `npm v${readerPkg.npmVersion}` : `pin #${readerPkg.shortCommit}`,
     tone: 'emerald',
     desc: isZh.value
-      ? '零运行时依赖、严格只读的单文件 HTML/Markdown 报告器（含多代理 DAG 视图）与 DSH Web/Desktop 插件。'
-      : 'Zero-dependency, strictly read-only single-file HTML/Markdown reports (with multi-agent DAGs) & DSH Web/Desktop plugin.',
+      ? '人类与 AI 共享的只读审查层：零依赖生成 XSS 隔离 HTML/Markdown 报告与多代理 DAG 可视化。'
+      : 'Shared human/AI read-only review layer: zero-dependency XSS-safe HTML/Markdown reports & multi-agent DAG views.',
     install: readerPkg.requiresAllowGit
       ? `npm install -g --allow-git=all ${readerPkg.installSpec}`
       : `npm install -g ${readerPkg.installSpec}`,
@@ -268,8 +268,8 @@ const components = computed(() => [
     badge: orchPkg.npmPublished ? `npm v${orchPkg.npmVersion}` : `#${orchPkg.shortCommit}`,
     tone: 'indigo',
     desc: isZh.value
-      ? '闭环演化编排器：安全切点发现（--strategy）、候选血缘、null 安全 Pareto 前沿与可续跑归档。'
-      : 'Evolutionary loop orchestrator: safe checkpoint discovery (--strategy), lineage, null-safe Pareto frontier & resumable archive.',
+      ? '可编程实验编排与进化基础设施：可选默认策略（Pareto / UCB）、快照信赖域与可续跑归档。'
+      : 'Programmable orchestration & evolution infrastructure: optional default strategies (Pareto/UCB), snapshots & archive.',
     install: `npm install -g ${orchPkg.installSpec}`,
     docLink: `${prefix.value}/components/orchestrator.html`,
     repoUrl: orchPkg.repoUrl
@@ -301,8 +301,8 @@ const components = computed(() => [
 
           <p class="rsi-tagline">
             {{ isZh
-              ? '让 DeepSeek Harness 的每一次提示词、Skill 与补丁优化都有据可依——受控分叉重放、确定性门禁评测、诚实统计检验与 XSS 安全报告。'
-              : 'Measurable Harness optimization for DeepSeek Harness — controlled forks, deterministic gates, honest statistics, and XSS-safe offline reports.'
+              ? 'AI-first、Agent-native 的递归自我改进实验基础设施。构建可信的实验基础设施，让智能自主发现如何改进。'
+              : 'AI-first, agent-native experimental infrastructure for recursive self-improvement. Build the experimental infrastructure. Let intelligence discover how to improve.'
             }}
           </p>
 
@@ -310,11 +310,11 @@ const components = computed(() => [
             <a :href="`${prefix}/getting-started/first-rsi-experiment.html`" class="rsi-btn rsi-btn-primary">
               {{ isZh ? '开始第一次 RSI 实验' : 'Start First Experiment' }}
             </a>
-            <a href="/demos/eval-aggregate.html" target="_blank" rel="noopener" class="rsi-btn rsi-btn-secondary">
-              {{ isZh ? '打开在线聚合报告 ↗' : 'Live Aggregate Report ↗' }}
+            <a :href="`${prefix}/introduction/design-philosophy.html`" class="rsi-btn rsi-btn-secondary">
+              {{ isZh ? '阅读设计理念' : 'Design Philosophy' }}
             </a>
-            <a :href="`${prefix}/agent-integration/overview.html`" class="rsi-btn rsi-btn-ghost">
-              {{ isZh ? '面向 AI Agent' : 'For AI Agents' }}
+            <a :href="`${prefix}/agent-integration/autonomous-researcher-guide.html`" class="rsi-btn rsi-btn-ghost">
+              {{ isZh ? '面向自主 AI 研究者' : 'For AI Researchers' }}
             </a>
           </div>
         </div>
@@ -335,10 +335,9 @@ const components = computed(() => [
           </div>
           <pre class="rsi-terminal-body"><code>{{ heroInstallCmd }}
 
-# {{ isZh ? '零成本运行 2 任务 × 3 重复离线演示' : 'Run the free 2-task × 3-repeat offline demo' }}
-git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
-cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run demo</code></pre>
+# {{ isZh ? '零成本运行 MiniShop SQLite 完整闭环演示' : 'Run the free MiniShop SQLite RSI loop offline' }}
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo && npm ci && npm run offline</code></pre>
         </div>
       </div>
     </section>
@@ -515,15 +514,17 @@ npm install{{ readerPkg.requiresAllowGit ? ' --allow-git=all' : '' }} && npm run
     <section class="rsi-section">
       <div class="rsi-ai-box">
         <div class="rsi-ai-copy">
-          <div class="rsi-card-eyebrow">{{ isZh ? '零上下文 AI AGENT 入口' : 'ZERO-CONTEXT AI AGENT ENTRY' }}</div>
-          <h2 class="rsi-h2">{{ isZh ? '直接让 Codex 或 Claude Code 接手' : 'Hand it straight to Codex or Claude Code' }}</h2>
+          <div class="rsi-card-eyebrow">{{ isZh ? 'AI-FIRST 研究智能入口' : 'AI-FIRST RESEARCH ENTRYPOINT' }}</div>
+          <h2 class="rsi-h2">{{ isZh ? '面向前沿 AI Agent 的自主研究环境' : 'Built for autonomous frontier AI researchers' }}</h2>
           <p class="rsi-sub">
             {{ isZh
-              ? '把下面提示词复制给任意带终端权限的 Agent，它会自行读取 llms.txt 与 SKILL.md 完成实验闭环。'
-              : 'Paste this prompt into any coding agent with shell access — it reads llms.txt and SKILL.md to run the full loop.'
+              ? '人类定义研究目标与实验边界，AI 自主发现改进方法。复制提示词交给任意带终端权限的 Agent，即可在 Mode A 或 Mode B 下开展实验。'
+              : 'Humans define objectives and boundaries. AI agents discover how to improve — in Mode A (Proposer) or Mode B (Autonomous Researcher).'
             }}
           </p>
           <div class="rsi-demo-links">
+            <a :href="`${prefix}/introduction/design-philosophy.html`" class="rsi-demo-chip">{{ isZh ? '设计理念' : 'Design Philosophy' }}</a>
+            <a :href="`${prefix}/agent-integration/autonomous-researcher-guide.html`" class="rsi-demo-chip">{{ isZh ? '研究者指南' : 'Researcher Guide' }}</a>
             <a href="/llms.txt" target="_blank" rel="noopener" class="rsi-demo-chip">llms.txt</a>
             <a href="/llms-full.txt" target="_blank" rel="noopener" class="rsi-demo-chip">llms-full.txt</a>
             <a href="/skills/harness-rsi/SKILL.md" target="_blank" rel="noopener" class="rsi-demo-chip">SKILL.md</a>

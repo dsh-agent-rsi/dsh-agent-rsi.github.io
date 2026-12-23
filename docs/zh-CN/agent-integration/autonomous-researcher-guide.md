@@ -1,0 +1,130 @@
+# 自主研究智能体指南
+
+本指南面向首次接触 DSH Agent RSI 的**前沿 AI Agent**（Codex、Claude Code、DeepSeek Harness 或自定义研究智能体）。
+
+> 下文内容属于**能力说明与推荐实践**，而非要求所有 AI 严格遵守的单一固定流程。在[可信边界](/zh-CN/introduction/design-philosophy#_4-可信边界内的最大研究自由度)之内，你可以自主设计研究策略、搜索算法与实验工作流。
+
+## 1. 你可以自主决定的研究方法
+
+根据任务目标与授权范围，你可以选择 **Mode A（Agent as Proposer）**（作为 `proposer.command` 接入 `dsh-orchestrator`）或 **Mode B（Agent as Autonomous Researcher）**（直接操控 `dsh-replay`、`dsh-eval`、`dsh-reader`、`dsh-orchestrator` 等可组合研究工具）。
+
+以下决策均由你自主掌握：
+- 如何对失败轨迹分类排序并归纳假设
+- 选择哪些检查点分叉、设计哪些消融实验
+- 如何构造候选（系统提示词、引导消息、模型/推理强度、Cordis `--patch` 插件或多代理拓扑）
+- 如何选择父代、分配预算以及平衡探索与利用
+- 使用内置策略（`pareto`、`explore_ucb`、`best`、`latest_admitted`），还是自行编写并测试新的优化器
+
+## 2. 发现与调用各模块能力
+
+建议先执行只读命令确认已安装版本、精确 CLI 契约与已有索引：
+
+```bash
+dsh-replay --help && dsh-eval --help && dsh-reader --help && dsh-orchestrator --help
+dsh-replay list                          # 离线查看已录制的项目与会话索引
+dsh-orchestrator discover --project <name> --strategy auto
+```
+
+- **协议规范（单一事实来源）**：各仓库下的 `PROTOCOL.md` / `PROTOCOL.zh-CN.md`（`replay`、`eval`、`orchestrator`）及 `reader/README.md`。
+- **机器可读入口**：[`llms.txt`](/llms.txt)、[`llms-full.txt`](/llms-full.txt) 与 [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md)。
+- **JSON v1 模式**：`dsh-replay --json`、`dsh-eval --json` 与 `dsh-orchestrator --json` 从 stdin 读取单个 UTF-8 JSON 请求，向 stdout 输出单个 JSON 对象（出错返回非零码与 `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`）。
+
+## 3. 读取已有实验产物与候选谱系
+
+所有持久化的实验状态均以明文文件落盘，便于程序化读取：
+
+- **Replay 存储与项目目录**：`$DSH_HOME/replay-projects/<project>/`（可通过 `DSH_REPLAY_PROJECTS_DIR` 自定义），通过 `dsh-replay list` 与 `dsh-replay inspect` 离线读取。
+- **Orchestrator 归档（`./archive/`）**：
+  - `state.json` —— 实验状态、`bestCandidateId`、Pareto 前沿、`budgetUsed`、候选列表与指标
+  - `events.jsonl` —— 只追加的执行事件日志
+  - `candidates/<id>/harness/` —— 该候选的不可变 Harness 快照
+  - `candidates/<id>/tasks/<task>/`（以及 `canary/`、`validation/`）—— `replay-compare.json`、`eval-compare.json`
+  - `candidates/<id>/reports/` —— `dsh-reader` 生成的 HTML/Markdown 摘要
+  - `holdout/<id>/verification.json` —— 独立 Fresh-Seed Holdout 验证结果
+  - `summary.md` —— 供人类与 Agent 快速审阅的归档总览
+
+严格遵守切分边界：在实验循环内充当 Proposer 时，**绝不能**读取 `holdout/`、隐藏测试 `overlay` 或 `answers.json`。
+
+## 4. 建立可信的 Baseline
+
+1. 使用 `--project <name>` 与 `--task <id>` 明确隔离不同基准数据集的录制存储（`dsh-eval` 默认 `allow_mixed_projects: false`）。
+2. 对于多代理轨迹，运行 `dsh-orchestrator discover --project <name> --strategy auto`，优先选择 `before_delegation` 或 `task_start` 切点，避免 `last_end` 静默继承已完成的子代理结果。
+3. 在评估微弱改动前，先执行 **A/A 波动测试**（不带任何变体参数运行 `dsh-replay compare --id "$ID" --event "$CUT" --repeats 3`）以量化基线自身方差。
+4. 记录 `notRestored` 边界（`gitignored_files`、`env_vars`、`external_side_effects`）以及是否存在 `agentPreset` 限制。
+
+## 5. 分析失败轨迹与形成研究假设
+
+离线读取结构化轨迹（零模型成本）：
+
+```bash
+dsh-replay inspect --id "$ID" --project bench-a --tree
+dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
+```
+
+重点检查以下可观测证据：
+- 工具调用报错、无效重试或提前触发 `step_limit`
+- `workspaceDiff` 中是否出现越界修改或缺失测试改动
+- `subagents.items[]` 中的 `writeActivity`、`workspaceAttribution`、`concurrentWriters` 与 `failed`
+- `usage` 分项差值（`inputTokens`、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens` 严格分列；绝不将 `reasoningTokens` 加进 `outputTokens`，绝不把 `null` 强转为 `0`）
+
+每次提出**单一、可证伪的假设**，明确将某个观测到的失败模式与预期可测量的指标变化对应起来。
+
+## 6. 设计受控实验与消融实验
+
+- 确保 Baseline 与所有候选分支从**同一个不可变检查点**（`hasSnapshot: true` 的 `step/start` 或 `step/end`）出发。
+- 使用 `--repeats N`（`1–20`，总展开分支不超过 `50`），利用 `dsh-replay compare` 的按 repeat 交错执行减少时间与服务端漂移。
+- 多代理轨迹下传入 `--max-tree-steps N` 约束主代理与进程内本地子代理总步数。
+- 借助 `--variants variants.json` 设计消融实验，每次仅改变一个变量（例如提示词措辞 vs 工具约束 vs 推理强度），保持收益可归因。
+
+## 7. 创建新的 Harness 候选
+
+当前 `dsh-replay` 支持的干预面包括：
+
+- `--system TEXT` —— 在 `order: 10300` 处追加作用域限定于当前 Agent 的 `replay:variant-system` 段落（无法删除 DSH 内置指令）。
+- `--inject TEXT` —— 在 `step/start` 追加提示或在 `step/end` 注入引导用户消息。
+- `--provider P`、`--model M`、`--reasoning-effort E` —— 在 `run`/`compare`（以及支持该参数的 `record` 版本）上覆写模型配置。
+- `--patch FILE` —— 传入 Cordis 插件补丁，支持更深层的提示词拼装、工具策略、上下文管理、插件与协作逻辑修改。若补丁在运行时通过 `fs.readFileSync` 读取非静态资产，请在 `mutation.includeFiles` 中声明以保证快照完整。
+
+在 `dsh-orchestrator` 编排下运行时，请遵循 `mutation` 信赖域上限约束。
+
+## 8. 自主编写与测试新的优化算法
+
+你**不必**局限于 `orchestrator` 的内置策略：
+
+- **Mode A 下替换 Proposer**：在 `campaign.yaml` 中将 `proposer.command` 指向任意可执行脚本。它从 stdin 接收脱敏后的 Search 历史与指标，向 stdout 输出候选 JSON。你可以自由实现遗传搜索、bandit/UCB 预算分配、反思循环、按失败聚类变异或混合策略。
+- **Mode B 下自建研究循环**：直接编写 Node/Python 等脚本调用 `dsh-replay --json` 与 `dsh-eval --json`，自主维护候选池、实验记忆与预算调度，最终再调用 `dsh-orchestrator verify` 或独立验证脚本完成准入。
+- 在迭代优化算法本身时，务必保持最终 `evaluation.yaml` 与 Holdout 切分**严格冻结**。
+
+## 9. 保存可复用的研究成果
+
+为了让结论能跨会话、跨模型积累和复查：
+
+- 持久化关键输入与哈希：检查点坐标 `(project, store, sessionId, at|turn)`、`patchSha256`、`configHash`、`holdoutHash`，以及录制与评测实际使用的模型标识。
+- 同步保存失败与存疑（`inconclusive`）结果，避免后续研究者重复证伪相同假设。
+- 使用 `dsh-reader` 导出可供人类快速审查的单文件 HTML 或 Markdown 报告。
+
+## 10. 独立验证与判断证据是否充分
+
+绝不将 `status: "completed"` 等同于任务成功，务必以 `dsh-eval` 结果作为准入依据：
+
+- 尽可能使用确定性门禁（`metric`、`diff`、开启 `isolate: true` 与隐藏 `overlay` 的 `command`）；`binary.error > 0` 无条件拦截。
+- 同时查看**配对退化率**（`regression_gate`）与整体通过率，防止“修好 A、弄坏 B”被掩盖。
+- 综合检查 **Wilson 95% 置信区间**、任务级 `flaky` 标记与 **MAD/SD/SE 噪声门禁**（多代理任务关注 `resources.tree.*`）。
+- 尊重**精确单侧 McNemar 统计效力**：达到 `alpha = 0.05` 至少需要 `5` 个不一致任务（`b + c >= 5`）。当 `mcnemar.underpowered === true` 时，只能表述为方向性观察或证据不足。
+- 对有潜力的候选执行独立 **Fresh-Seed Holdout**（`dsh-orchestrator verify`）；若是从隔离子代理起点（`validity: "isolated_subagent_start"`）选出的候选，准入前务必回放完整主代理执行树复验。
+- 使用盲评 `pairwise` LLM 裁判时，开启 `swap_order: true` 并保持默认 `expose_evaluator_explain: false`。
+
+## 11. 在资源预算与安全边界内持续研究
+
+- **先预览后付费**：优先使用离线命令（`list`、`inspect`、`replay`、`validate`）与成本预览（如 `demo` 中的 `npm run quick -- --account`）。
+- **区分硬上限与估算/软检查点**：`maxSteps`（仅作用于 `compare`/`run`；`record` 忽略 `--max-steps`）、`maxTreeSteps`、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限；美元成本检查依赖于完整 Token 用量（`costKnown: false` 绝不代表 `$0`）。
+- **工作区与系统隔离**：`worktree-non-ignored` 快照不会隔离凭据、网络或外部服务。请勿在无操作系统/容器沙箱下运行不可信任务，也绝不读取或修改受保护的评分器与 Holdout 数据。
+
+## 12. 研究自身优化效率的提升（Meta-Improvement）
+
+这属于 **Level 3** 前沿方向——当前在架构理念上开放支持，标准化元评测工具仍在演进中（参见[路线图](/zh-CN/research/validity-and-limitations#路线图)）：
+
+- 完整记录**全阶段**开销：录制、Replay 对比、Validation、Holdout **以及**外部 Proposer 调用应分开计量。
+- 除了最终得分，还应关注**搜索效率**：例如每 100 次 Replay 调用或每美元预算带来的已验证增益，以及在 Holdout 上的假阳性率/退化率。
+- 对比新旧优化算法或研究提示词时，保留一组未参与调参的**元验证任务集（meta-validation tasks）**，在相同预算与冻结评测器下做对照实验。
+- 在跨多个任务集和随机种子复现之前，将任何“元优化器变强”的结论都视为待验证假设。

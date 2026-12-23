@@ -5,7 +5,9 @@ description: Run controlled, measurable Harness Recursive Self-Improvement (RSI)
 
 # Harness RSI Workflow (`dsh-agent-rsi`)
 
-Follow this procedure when optimizing a DeepSeek Harness (`dsh`) prompt, system instruction, skill, model setting, or Cordis patch using `dsh-agent-rsi`.
+DSH Agent RSI is an **AI-first, agent-native experimental infrastructure for recursive self-improvement**: *Build the experimental infrastructure. Let intelligence discover how to improve.*
+
+Operate in either **Mode A (Agent as Proposer)** inside `dsh-orchestrator` or **Mode B (Agent as Autonomous Researcher)** invoking `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh-orchestrator` directly with your own search algorithms and research workflow. The steps below are **recommended practices**, not a rigid prescribed algorithm — keep final evaluation specs, hidden tests, and Holdout strictly protected.
 
 ## 1. Install pinned components
 
@@ -19,16 +21,21 @@ npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-
 
 ## 2. Verify the toolchain offline first (zero model cost)
 
-Before spending live model credits, verify `dsh-eval` and `dsh-reader` against the bundled offline demo:
+Before spending live model credits, verify all four CLIs (`replay`, `eval`, `reader`, `orchestrator`) end to end with the minimal runnable [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) framework (MiniShop SQLite, deterministic seed `20260401`):
 
 ```bash
-git clone https://github.com/dsh-agent-rsi/dsh-agent-rsi.github.io.git
-cd dsh-agent-rsi.github.io/examples/offline-rsi-demo
-npm install
-npm run demo
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor -- --json
+npm run quick -- --account --json
+npm run offline -- --json
+npm run reset
 ```
 
-Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./out/`.
+Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidate-b-semantic-verify"`, `outcome.overall: "improved"`, `holdout.status: "admitted"`, and check `budgetSummary.costKnown`. Paid modes (`quick`, `minimal`, `autonomous`) preview by default and require explicit `--live` plus a budget cap (use `npm.cmd` on Windows PowerShell); follow [`demo/AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md) and pass `DSH_DEMO_PROPOSER_CMD="<cmd>"` only when explicitly requested and budgeted.
+
+*(Lightweight `eval` + `reader`-only fallback: run `examples/offline-rsi-demo` inside `dsh-agent-rsi.github.io` with `npm install && npm run demo` and confirm `Aggregate verdict : pass`.)*
 
 ## 3. Execute the 8-step RSI loop
 
@@ -101,9 +108,13 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 ## 5. Canonical references
 
+- Design Philosophy: `https://dsh-agent-rsi.github.io/introduction/design-philosophy.html`
+- Autonomous Researcher Guide: `https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html`
 - Docs index: `https://dsh-agent-rsi.github.io/llms.txt`
 - Full English docs: `https://dsh-agent-rsi.github.io/llms-full.txt`
 - Replay JSON v1 protocol: `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md`
 - Eval JSON v1 protocol: `https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md`
 - Reader README: `https://github.com/dsh-agent-rsi/reader/blob/main/README.md`
 - Orchestrator JSON v1 protocol: `https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md`
+- Demo repository (MiniShop SQLite): `https://github.com/dsh-agent-rsi/demo`
+- Demo `AGENTS.md`: `https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md`

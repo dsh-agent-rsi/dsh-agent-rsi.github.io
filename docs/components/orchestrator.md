@@ -1,6 +1,6 @@
 # Orchestrator (`@dsh-agent-rsi/orchestrator`)
 
-`dsh-orchestrator` (alias `dsh-rsi-orchestrator`) closes the Harness RSI experiment loop strictly over JSON v1 — coordinating target discovery, candidate lineage, admission gates, Pareto frontier tracking, and resumable filesystem archiving without any private sibling imports.
+`dsh-orchestrator` (alias `dsh-rsi-orchestrator`) is **programmable experimental orchestration, candidate management, and evolutionary execution infrastructure** strictly over JSON v1. Its built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`, tiered screening) are **reliable defaults and baselines — not the sole research decision center**. External frontier agents can plug in as `proposer.command` (**Mode A**) or drive the entire toolchain directly (**Mode B**) — see [Design Philosophy](/introduction/design-philosophy) and [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide).
 
 - Repository: [dsh-agent-rsi/orchestrator](https://github.com/dsh-agent-rsi/orchestrator)
 - Protocol: [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md)

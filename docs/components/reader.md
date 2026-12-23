@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/dsh-agent-rsi/reader) · [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md)
 
-`dsh-reader` (alias `dsh-rsi-reader`) is a **zero-runtime-dependency, strictly read-only** human viewer and report generator for `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts.
+`dsh-reader` (alias `dsh-rsi-reader`) is the **shared human and AI review layer** — a zero-runtime-dependency, strictly read-only viewer that renders `dsh-agent-rsi/replay` and `dsh-agent-rsi/eval` JSON v1 artifacts into single-file HTML/Markdown reports, DAGs, and comparison views. While Reader focuses on human supervision, debugging, and synthesis, **machine-readable experimental data** comes directly from `replay`, `eval`, and `orchestrator` (see [Design Philosophy](/introduction/design-philosophy)).
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note

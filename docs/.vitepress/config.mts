@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: 'DSH Agent RSI',
-  description: 'Measurable Harness Recursive Self-Improvement toolkit: Replay, Eval, Reader, and Orchestrator.',
+  description: 'AI-first, agent-native experimental infrastructure for recursive self-improvement: Replay, Eval, Reader, and Orchestrator.',
   base: '/',
   cleanUrls: false,
   lastUpdated: true,
@@ -46,11 +46,11 @@ export default defineConfig({
       lang: 'en-US',
       themeConfig: {
         nav: [
+          { text: 'Philosophy', link: '/introduction/design-philosophy' },
           { text: 'Guide', link: '/getting-started/first-rsi-experiment' },
           { text: 'Concepts', link: '/concepts/core-concepts' },
           { text: 'Components', link: '/components/replay' },
           { text: 'For Agents', link: '/agent-integration/overview' },
-          { text: 'Releases', link: '/reference/releases' },
           { text: 'Reference', link: '/reference/cli-and-protocol' }
         ],
         sidebar: [
@@ -58,7 +58,8 @@ export default defineConfig({
             text: 'Introduction',
             items: [
               { text: 'What is DSH Agent RSI?', link: '/introduction/what-is-dsh-agent-rsi' },
-              { text: 'Architecture & Philosophy', link: '/introduction/architecture' }
+              { text: 'Design Philosophy', link: '/introduction/design-philosophy' },
+              { text: 'Architecture & Operating Modes', link: '/introduction/architecture' }
             ]
           },
           {
@@ -87,7 +88,8 @@ export default defineConfig({
           {
             text: 'Agent Integration',
             items: [
-              { text: 'Codex, Claude Code & Custom Agents', link: '/agent-integration/overview' }
+              { text: 'Agent Integration Overview', link: '/agent-integration/overview' },
+              { text: 'Autonomous Researcher Guide', link: '/agent-integration/autonomous-researcher-guide' }
             ]
           },
           {
@@ -106,14 +108,14 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       title: 'DSH Agent RSI',
-      description: '面向 DeepSeek Harness 的可度量 Harness 递归自改进工具链：Replay、Eval、Reader 与 Orchestrator（支持多代理执行树）。',
+      description: 'AI-first、Agent-native 的递归自我改进实验基础设施：Replay、Eval、Reader 与 Orchestrator。',
       themeConfig: {
         nav: [
+          { text: '设计理念', link: '/zh-CN/introduction/design-philosophy' },
           { text: '快速实验', link: '/zh-CN/getting-started/first-rsi-experiment' },
           { text: '核心概念', link: '/zh-CN/concepts/core-concepts' },
           { text: '组件说明', link: '/zh-CN/components/replay' },
           { text: 'Agent 集成', link: '/zh-CN/agent-integration/overview' },
-          { text: '版本动态', link: '/zh-CN/reference/releases' },
           { text: '参考手册', link: '/zh-CN/reference/cli-and-protocol' }
         ],
         sidebar: [
@@ -121,7 +123,8 @@ export default defineConfig({
             text: '简介',
             items: [
               { text: '什么是 DSH Agent RSI？', link: '/zh-CN/introduction/what-is-dsh-agent-rsi' },
-              { text: '架构与设计理念', link: '/zh-CN/introduction/architecture' }
+              { text: '设计理念', link: '/zh-CN/introduction/design-philosophy' },
+              { text: '架构与操作模式', link: '/zh-CN/introduction/architecture' }
             ]
           },
           {
@@ -150,7 +153,8 @@ export default defineConfig({
           {
             text: 'Agent 集成',
             items: [
-              { text: 'Codex、Claude Code 与自定义 Agent', link: '/zh-CN/agent-integration/overview' }
+              { text: 'Agent 集成总览', link: '/zh-CN/agent-integration/overview' },
+              { text: '自主研究智能体指南', link: '/zh-CN/agent-integration/autonomous-researcher-guide' }
             ]
           },
           {

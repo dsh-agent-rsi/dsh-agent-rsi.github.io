@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/dsh-agent-rsi/eval) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-`dsh-eval` (alias `dsh-rsi-eval`) evaluates single `dsh-replay run` results, compares `dsh-replay compare` arms with admission and Pareto logic, and aggregates repeated multi-task experiments with rigorous statistics.
+`dsh-eval` (alias `dsh-rsi-eval`) is the **objective experimental feedback and independent verification tool** for AI agents. It evaluates single `dsh-replay run` outputs, compares `dsh-replay compare` arms with admission and Pareto checks, and aggregates repeated multi-task experiments — distinguishing quality gains, cost changes, regressions, sampling noise, and insufficient evidence to guard against reward hacking (see [Design Philosophy](/introduction/design-philosophy)).
 
 ## CLI Actions
 

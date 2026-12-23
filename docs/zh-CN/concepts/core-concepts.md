@@ -66,3 +66,11 @@ DeepSeek Harness 将每次会话持久化为按 `seq`（从 `0` 开始）递增�
 - **结构信赖域**：为每个候选生成不可变 `candidates/<id>/harness/` 快照（每次任务 Replay 前后执行 SHA-256 复验），叠加 `mutation` 文件/行数/字符上限与 `freezeEvalSpecs` 深度冻结。
 - **Project 作用域隔离（`v0.2.1+`）**：`--project` 将不同基准的快照库、分支与录制索引隔离（`dsh-eval` 默认 `allow_mixed_projects: false`）。
 - **Search / Validation / Holdout 分离**：Search 可见完整轨迹；Validation 仅反馈脱敏聚合指标；Holdout 仅在搜索结束、候选固定后使用 Fresh-Seed 基线独立验收（`dsh-orchestrator verify` / `holdoutHash`），并强制跨数据集 `(project, store, sessionId, at|turn)` 隔离。
+
+## 8. 可进化研究对象与可信基础设施（Mode A / Mode B）
+
+DSH Agent RSI 严格区分鼓励 AI 自由探索的对象与必须独立保护的可信边界：
+
+- **可进化的研究对象**：System prompts、Skills、工具策略、上下文/记忆机制、规划/验证/委派策略、Cordis 插件、搜索算法、变异算子与元优化工作流。
+- **受保护的可信基础设施**：最终评价标准、隐藏测试与答案、独立 Holdout 切分、SHA-256 快照与规范防篡改校验、权限边界、操作系统级隔离、资源上限与可追溯归档。
+- **两种操作模式**：**Mode A（Agent as Proposer）** 将 AI 接入 `dsh-orchestrator` 循环；**Mode B（Agent as Autonomous Researcher）** 由前沿 AI 直接操控 `replay`、`eval`、`reader` 与 `orchestrator`。详见[设计理念](/zh-CN/introduction/design-philosophy)与[架构与操作模式](/zh-CN/introduction/architecture)。

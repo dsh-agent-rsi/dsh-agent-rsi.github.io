@@ -1,6 +1,6 @@
 # Orchestrator（`@dsh-agent-rsi/orchestrator`）
 
-`dsh-orchestrator`（别名 `dsh-rsi-orchestrator`）严格通过 JSON v1 协议闭环编排 Harness RSI 实验——统一管理目标发现、候选血缘继承、准入门禁、Pareto 前沿与可续跑文件系统 Archive，不依赖任何私有同级源码导入。
+`dsh-orchestrator`（别名 `dsh-rsi-orchestrator`）是严格基于 JSON v1 的**可编程实验编排、候选管理与进化执行基础设施**。内置策略（`pareto`、`explore_ucb`、`best`、`latest_admitted`、分层筛选）属于**可靠默认值与实验基线，而非唯一的研究决策中心**。外部前沿 Agent 既可作为 `proposer.command` 接入现有循环（**Mode A**），也可直接操控整条工具链（**Mode B**）——详见[设计理念](/zh-CN/introduction/design-philosophy)与[自主研究智能体指南](/zh-CN/agent-integration/autonomous-researcher-guide)。
 
 - 仓库地址：[dsh-agent-rsi/orchestrator](https://github.com/dsh-agent-rsi/orchestrator)
 - 协议文档：[中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md)

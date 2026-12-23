@@ -8,18 +8,206 @@
 ⑧ 迭代 ◄── ⑦ Review (Reader) ◄── ⑥ Aggregate ◄── ⑤ Evaluate
 ```
 
-你可以选择两条路线：
+你可以根据目标选择下面三条路线之一：
 
 | 路线 | 适用人群 | 模型费用 |
 | --- | --- | --- |
-| **[路线 A：免费离线演示](#路线-a-免费离线演示)** | 首次了解项目或验证工具链安装 | **免费**（内置脱敏合成数据） |
-| **[路线 B：真实在线实验](#路线-b-真实在线实验)** | 希望实际优化自己的 Harness 提示词、Skill 或补丁 | 使用自己的 DSH 模型额度 |
+| **[路线 A：最小可运行 RSI 框架](#路线-a-最小可运行-rsi-框架)** *（推荐）* | 首次上手，希望在真实 SQLite 数据集上完整跑通 `replay → eval → reader → orchestrator` 闭环 | `offline` **免费**；可选真实 `quick` / `minimal` / `autonomous` 模式 |
+| **[路线 B：轻量静态离线演示](#路线-b-轻量静态离线演示)** | 仅想快速验证 `eval` 与 `reader`（基于预录制脱敏 JSON 产物） | **免费**（内置脱敏合成数据） |
+| **[路线 C：自有仓库在线实验](#路线-c-自有仓库在线实验)** | 希望在自己的 Git 仓库里实际优化 Harness 提示词、Skill 或补丁 | 使用自己的 DSH 模型额度 |
 
 ---
 
-## 路线 A：免费离线演示
+## 路线 A：最小可运行 RSI 框架
 
-该路线在本地使用 `dsh-eval` 和 `@dsh-agent-rsi/reader`，评测两份脱敏合成的 `replay compare` 产物（每任务 3 次重复，`baseline` vs `guided-diff`），所有路径和会话 ID 均为虚构值（`/workspace/demo/...`）。
+[`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) 是一个自包含、跨平台（**Linux / macOS / Windows**）的最小可运行 **Agent Harness RSI** 实验框架，基于确定性本地生成的 **MiniShop SQLite** 数据集（随机种子 `20260401`，无需下载外部数据库或真实隐私数据）。它通过 JSON v1 协议将四个核心工具（`replay`、`eval`、`reader`、`orchestrator`）完整串接在一起：
+
+- **确定性本地数据集**：7 张业务表（`customers`、`products`、`inventory`、`orders`、`order_items`、`payments`、`refunds`）和 12 道 SQL 任务（**Easy 3 / Medium 5 / Hard 4**），切分为 **Search 6 / Validation 3 / Holdout 3**。
+- **多层只读 SQLite 护栏**：所有任务仅通过 `harness/tools/readonly-sql.mjs` 访问 `data/minishop.sqlite`（启用 `readOnly: true`、`PRAGMA query_only = ON`、注释/字面量感知的语句校验与写关键字拦截）。
+- **物理与哈希隔离评分器**：`evaluators/answers.json` 与 `evaluators/sql-result.mjs` 不会被复制到 `.demo/agent-workspace/`，并由 `dsh-orchestrator` 的 `freezeEvalSpecs` 与 `mutation.extraFrozenFiles` 全程校验哈希。
+- **完整治理闭环**：包含变更信赖域（`mutation` 上限）、L0 `preflight` 预检、Search/Validation 门禁与 Fresh-Seed Holdout 独立验证（`dsh-orchestrator verify`）。
+
+环境要求：**Node.js `>= 22`**（内置 `node:sqlite`，零原生 C++ 编译依赖）与 **Git**。
+
+| 模式 | 最大任务执行次数 | 优化层级 | 成本 | 目标 |
+| --- | --- | --- | --- | --- |
+| `offline` | 42 次（模拟） | **L1**（预设选择） | **免费** | 无 API Key 验证完整 `orchestrator → eval → reader` 工具链 |
+| `quick` | **12**（无 Canary） | **L1**（预设选择） | 极低（默认仅预览，需 `--live`） | 最低成本的首次真实 Harness RSI 体验（2 Search / 1 Val / 1 Holdout） |
+| `minimal` | **54**（启用 Canary） | **L1**（预设选择） | 较低（默认仅预览，需 `--live`） | 使用内置确定性优化器完成完整 MiniShop 真实实验 |
+| `autonomous` | **126**（启用 Canary） | **L2**（独立临时目录外部 CLI） | 可控（默认仅预览，需 `--live`） | 通过外部 CLI 优化器动态生成系统提示词 |
+
+*（注：L3 结构化/工具/多代理 Harness 重写不在本入门 Demo 的覆盖范围内。`demo` 中的预置策略、模拟模型与 12 任务 MiniShop 切分仅用于教学、可复现性与低成本验证，**不**代表整个框架的能力上限或最终研究范式。详见[设计理念](/zh-CN/introduction/design-philosophy)。）*
+
+### 第一步：克隆、安装并运行环境检查（`doctor`）
+
+```bash
+git clone https://github.com/dsh-agent-rsi/demo.git
+cd demo
+npm ci
+npm run doctor
+```
+
+预期输出（已实测）：
+
+```text
+DSH Agent RSI Demo — Environment Doctor
+  Platform     : linux (x64)
+  Node.js      : v22.23.5 [OK]
+  node:sqlite  : DatabaseSync available [OK]
+  git          : git version 2.56.1 [OK]
+  dsh-replay   : 0.2.1 [OK]
+  dsh-eval     : 0.3.0 [OK]
+  dsh-reader   : 0.3.0 [OK]
+  dsh-orchestrator: 0.3.2 [OK]
+  dsh          : not installed (required for quick/minimal/autonomous only)
+  Provider cfg : (none detected; pass --account if logged into DSH)
+  Proposer env : not set (required for autonomous mode)
+  Detected CLI : (none detected)
+
+  Mode         | Runtime | Provider | Auth         | Proposer | Ready
+  ------------ | ------- | -------- | ------------ | -------- | -----
+  offline      | YES     | YES      | not_required | YES      | YES
+  quick        | NO      | NO       | not_checked  | YES      | NO
+  minimal      | NO      | NO       | not_checked  | YES      | NO
+  autonomous   | NO      | NO       | not_checked  | NO       | NO
+
+  Note: Doctor does not make paid API calls. Auth stays "not_checked" unless explicitly tested.
+```
+
+*（提示：`npm ci` 会直接在本地安装全部 4 个 `@dsh-agent-rsi/*` CLI，无需全局安装。`@dsh-agent-rsi/demo` 目前尚未发布至 npm，请通过克隆仓库使用。）*
+
+### 第二步：零费用离线跑通完整 RSI 闭环
+
+```bash
+npm run offline
+npm run report
+```
+
+已实测输出（本机路径已脱敏为 `./`）：
+
+```text
+DSH Agent RSI — Offline Experiment (simulated model, real SQLite DB)
+
+[1/6] Preparing environment
+  SQLite database generated (seed=20260401, sha256=e61d4eabf925)
+  Read-only policy verified (160 orders readable, DELETE blocked)
+  12 tasks loaded (6 search / 3 validation / 3 holdout)
+
+[2/6] Recording baseline
+  Search pass rate: 3/6
+
+[3/6] Analyzing failures
+  Detected missing_refund_filter (2 task(s))
+  Detected wrong_join_fanout (1 task(s))
+
+[4/6] Proposing improvements (L1 presets)
+  candidate-a-schema-first: Inspect schema and distinct status/flag values before querying to eliminate wrong column assumptions and missing status filters.
+  candidate-b-semantic-verify: Pre-aggregate child tables per key in CTEs and subtract approved refunds from captured payments to prevent JOIN fan-out and refund leakage.
+
+[5/6] Evaluating candidates (with Canary fast-fail when enabled)
+  candidate-a-schema-first: Search 4/6 | Val: 2/3 — admitted
+  candidate-b-semantic-verify: Search 5/6 | Val: 3/3 — admitted
+
+[6/6] Holdout verification & integrity check
+  Baseline (Fresh Seed): 1/3
+  Candidate (candidate-b-semantic-verify): 2/3 — improved
+  Verdict: improved — Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  DB integrity: verified (e61d4eabf925)
+  Arms: 42 | Model calls: 159
+  Reports generated:
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+```
+
+运行 `npm run report` 会打印分阶段结论与所有生成的报告路径：
+
+```text
+DSH Agent RSI Demo — Latest Report (OFFLINE)
+  Verdict    : improved
+  Search     : improved
+  Validation : admitted
+  Holdout    : improved
+  Headline   : Admitted "candidate-b-semantic-verify" (50.0% -> 83.3% on Search); Holdout verdict: improved (33.3% -> 66.7%).
+  Best       : candidate-b-semantic-verify
+  DB Hash    : verified
+  Files      :
+    - ./.demo/runs/offline/reports/demo-summary.html
+    - ./.demo/runs/offline/reports/demo-summary.md
+    - ./.demo/runs/offline/archive/summary.md
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
+    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
+```
+
+用浏览器打开 `./.demo/runs/offline/reports/demo-summary.html`（含 CSP 隔离的总览报告）与 `./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html`（`dsh-reader` 统计报告）。可以看到整个流程完整演示了：**Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**，自动归类出两类复合根因（`missing_refund_filter`、`wrong_join_fanout`），通过 Validation 检查（`2/3` 与 `3/3`），最终在 Fresh-Seed Holdout 上完成泛化验收（**`1/3 → 2/3`，`improved`**），并确认 SQLite 哈希全程一致。
+
+### 第三步：先预览成本，再切换到真实模型（`quick` / `minimal` / `autonomous`）
+
+所有付费模式（`quick`、`minimal`、`autonomous`）**默认仅输出执行预览与费用估算**——除非显式传入 `--live`，否则不会触发任何付费模型调用。
+
+```bash
+# 安全预览（零 API 费用）—— 打印分阶段任务数、调用上界与预估费用区间
+npm run quick -- --account
+```
+
+已实测预览输出（`--account`，使用内置 `deepseek-flash` 价格模型）：
+
+```text
+  TOTAL (min .. max)   : 7 .. 12
+  Model calls ceiling  : <= 72 (incl. 0 proposer call(s))
+  Est. cost (off-peak) : $0.0261 – $0.0594
+  Est. cost (peak)       : $0.0522 – $0.1188
+```
+
+确认已安装并登录 `dsh` `0.3.x`（`npm run doctor -- --json` 中 `modes.<mode>.readyToExecute === true`）后，显式传入 `--live` 与预算护栏：
+
+```bash
+# Quick 模式（最多 12 次任务执行，L1 预设选择）
+npm run quick -- --live --account --max-total-model-calls 60
+
+# Minimal 模式（最多 54 次任务执行，启用 Canary，L1 预设选择）
+npm run minimal -- --live --account --max-cost-usd 0.50
+
+# Autonomous 模式（最多 126 次任务执行，启用 Canary，独立临时目录运行外部 CLI 优化器）
+DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300
+```
+
+::: tip Windows PowerShell 参数传递提示（`npm.ps1`）
+在 Windows PowerShell 下，`npm run ... -- --flag` 可能因 `npm.ps1` 解析问题导致 `--` 后的参数丢失。请始终改用 `npm.cmd` 或直接调用 `node`：
+
+```powershell
+npm.cmd run quick -- --live --account --max-total-model-calls 60
+# 或跨平台直接调用：
+node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --account --max-total-model-calls 60
+```
+
+由于付费模式默认仅预览、必须显式传入 `--live`，即使参数传递异常也不会意外消耗模型额度。
+:::
+
+常用参数包括 `--live`、`--dry-run`、`--quick`、`--provider`、`--model`、`--reasoning-effort`、`--repeats`、`--max-steps`、`--max-rounds`、`--max-candidates`、`--max-replay-calls`、`--max-total-model-calls`、`--max-cost-usd`、`--input-price-per-1m`、`--output-price-per-1m`、`--proposer-cmd`、`--resume` 与 `--json`。
+
+::: warning 诚实结论、预算护栏与模型一致性
+- **五档诚实结论 + 分阶段判定**：每次实验同时输出 `overall`（`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`）以及独立的 `search`、`validation`、`holdout` 状态。例如当候选在 Search 提升（`0/2 → 1/2`）但未通过 Validation（`0/1`）时，结果明确记录为 `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }`——既不会误报为 `search: "regressed"`，也不会把平局误报为改进。
+- **硬上限 vs 估算/软检查点**：`maxSteps`（仅作用于 `compare`/`run` 分支；`dsh-replay record` 忽略 `--max-steps`）、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限；`--max-total-model-calls` 与 `--max-cost-usd` 为任务间/候选间软检查点（按 `maxCandidates` 逐个通过 `--resume` 推进）。当缺少 Token 用量或存在未计量 Proposer 调用时，`budgetSummary.costKnown` 会诚实标记为 `false`（`estimatedCostUsd: null`），绝不伪造为 `$0`。外部优化器调用费用与 `replay` 消耗分开统计（`budgetSummary.proposer` vs `budgetSummary.replay`）。
+- **录制与评测模型对齐**：`--provider`、`--model` 与 `--reasoning-effort` 会在受支持时同步透传给 `dsh-replay record`（兼容回退 `replay@0.2.1`），并在报告中同时展示 `models.record` 与 `models.evaluate`（及 `models.aligned`）。
+- **结果不保证与统计效力**：真实实验中候选完全可能全部被拒绝或存疑；Holdout 仅在存在准入的非 seed 候选且预算充足时按需录制。MiniShop 为控制耗时采用小样本切分（**6 Search / 3 Validation / 3 Holdout**），因此精确单侧 McNemar 默认设置为 `required: false`（`alpha = 0.05` 至少需要 `5` 个不一致任务）。
+:::
+
+### 第四步：清理环境与 AI Agent 入口
+
+初始化（包括自定义 `DSH_DEMO_HOME`）和 `reset` 都会校验 `.dsh-demo-root` 标记，拒绝操作非空且未标记的目录。实验完成后，可自动恢复冻结快照的只读权限并安全删除已知 Demo 产物（自动跳过无关文件）：
+
+```bash
+npm run reset
+```
+
+如果由 Codex、Claude Code 或其他编程 Agent 代为操作，请直接让它阅读 [`dsh-agent-rsi/demo` 的 `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md)，其中定义了安全执行顺序（`doctor --json` → `quick --account --json` 预览 → `offline --json` → 限预算 `--live` 实验 → `reset`）与防篡改红线。
+
+---
+
+## 路线 B：轻量静态离线演示
+
+如果你只想验证 `dsh-eval` 与 `@dsh-agent-rsi/reader`（不运行 SQLite 与 `dsh-orchestrator`），该路线会在本地评测两份脱敏合成的 `replay compare` 产物（每任务 3 次重复，`baseline` vs `guided-diff`），所有路径和会话 ID 均为虚构值（`/workspace/demo/...`）。
 
 ### 第一步：安装并运行
 
@@ -77,7 +265,7 @@ Gates             :
 
 ---
 
-## 路线 B：真实在线实验
+## 路线 C：自有仓库在线实验
 
 请先完成[安装指南](/zh-CN/getting-started/installation)（需要 `dsh` `0.3.x`），并进入一个**小型、受信任的 Git 仓库根目录**。
 

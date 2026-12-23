@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/dsh-agent-rsi/replay) · [JSON Protocol v1](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [CHANGELOG](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-`dsh-replay` (alias `dsh-rsi-replay`) records Git worktree checkpoints during DeepSeek Harness sessions, lets you inspect history offline, and runs controlled A/A or A/B branches from the exact same boundary.
+`dsh-replay` (alias `dsh-rsi-replay`) is the **controlled experimentation and counterfactual branching tool** for AI agents. It records Git worktree checkpoints during DeepSeek Harness sessions, supports offline trace inspection, and forks isolated A/A or A/B branches from the exact same boundary to study how local interventions affect final outcomes (see [Design Philosophy](/introduction/design-philosophy) and [Validity & Limitations](/research/validity-and-limitations) for runtime restoration boundaries).
 
 ## Actions Overview
 

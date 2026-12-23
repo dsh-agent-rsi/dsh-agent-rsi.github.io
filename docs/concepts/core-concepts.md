@@ -66,3 +66,11 @@ When running iterative campaigns in `dsh-orchestrator`, three additional layers 
 - **Structural trust region**: Immutable `candidates/<id>/harness/` snapshots (verified via SHA-256 before/after every task Replay) plus `mutation` file/line/char caps and deep `freezeEvalSpecs` hashes.
 - **Project scoping (`v0.2.1+`)**: `--project` isolates snapshot stores, branches, and recordings across benchmarks (`allow_mixed_projects: false` by default in `dsh-eval`).
 - **Search / Validation / Holdout separation**: Search sees full traces; Validation returns sanitized aggregate metrics only; Holdout runs once post-search against a Fresh-Seed baseline (`dsh-orchestrator verify` / `holdoutHash`), with strict cross-split `(project, store, sessionId, at|turn)` isolation.
+
+## 8. Research Surface vs. Trusted Infrastructure (Mode A & Mode B)
+
+DSH Agent RSI cleanly separates what an AI agent is encouraged to evolve from what must remain independently protected:
+
+- **Evolvable research surface**: System prompts, skills, tool policies, context/memory mechanisms, planning/verification/delegation strategies, Cordis plugins, search algorithms, mutation operators, and meta-optimization workflows.
+- **Protected trustworthy infrastructure**: Final evaluation criteria, hidden tests/answers, independent Holdout splits, SHA-256 snapshot/spec integrity, permission boundaries, OS-level isolation, resource caps, and traceable archives.
+- **Operating modes**: **Mode A (Agent as Proposer)** plugs an AI into `dsh-orchestrator`'s loop; **Mode B (Agent as Autonomous Researcher)** lets a frontier AI drive `replay`, `eval`, `reader`, and `orchestrator` directly. See [Design Philosophy](/introduction/design-philosophy) and [Architecture & Operating Modes](/introduction/architecture).

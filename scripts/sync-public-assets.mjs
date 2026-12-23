@@ -11,7 +11,8 @@ const publicDemoDir = join(publicDir, 'demos')
 const fullDocSources = [
   { title: 'Skill: harness-rsi', path: 'skills/harness-rsi/SKILL.md', url: 'https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md' },
   { title: 'What is DSH Agent RSI?', path: 'docs/introduction/what-is-dsh-agent-rsi.md', url: 'https://dsh-agent-rsi.github.io/introduction/what-is-dsh-agent-rsi.html' },
-  { title: 'Architecture & Design Philosophy', path: 'docs/introduction/architecture.md', url: 'https://dsh-agent-rsi.github.io/introduction/architecture.html' },
+  { title: 'Design Philosophy', path: 'docs/introduction/design-philosophy.md', url: 'https://dsh-agent-rsi.github.io/introduction/design-philosophy.html' },
+  { title: 'Architecture & Operating Modes', path: 'docs/introduction/architecture.md', url: 'https://dsh-agent-rsi.github.io/introduction/architecture.html' },
   { title: 'Installation', path: 'docs/getting-started/installation.md', url: 'https://dsh-agent-rsi.github.io/getting-started/installation.html' },
   { title: 'Quick Start', path: 'docs/getting-started/quick-start.md', url: 'https://dsh-agent-rsi.github.io/getting-started/quick-start.html' },
   { title: 'Your First RSI Experiment', path: 'docs/getting-started/first-rsi-experiment.md', url: 'https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html' },
@@ -21,6 +22,7 @@ const fullDocSources = [
   { title: 'Component: Reader', path: 'docs/components/reader.md', url: 'https://dsh-agent-rsi.github.io/components/reader.html' },
   { title: 'Component: Orchestrator', path: 'docs/components/orchestrator.md', url: 'https://dsh-agent-rsi.github.io/components/orchestrator.html' },
   { title: 'Agent Integration', path: 'docs/agent-integration/overview.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/overview.html' },
+  { title: 'Autonomous Researcher Guide', path: 'docs/agent-integration/autonomous-researcher-guide.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html' },
   { title: 'Evaluation Validity & Known Limitations', path: 'docs/research/validity-and-limitations.md', url: 'https://dsh-agent-rsi.github.io/research/validity-and-limitations.html' },
   { title: 'CLI & Protocol Reference', path: 'docs/reference/cli-and-protocol.md', url: 'https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html' },
   { title: 'Upstream Releases & Sync', path: 'docs/reference/releases.md', url: 'https://dsh-agent-rsi.github.io/reference/releases.html' }
