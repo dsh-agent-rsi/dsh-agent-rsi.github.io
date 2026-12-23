@@ -25,6 +25,10 @@
 - **步数上限范围**：`--max-steps` **仅作用于根 Agent**；如需限制主代理与进程内本地子代理合计步数，请传入 `--max-tree-steps N`（进程外子代理不受拦截）。单步内可能包含重试与多次工具调用。
 - **多代理有效性边界与归因**：子代理隔离重放会标记 `validity: "isolated_subagent_start"`，因其作为独立根会话运行、脱离了原始父委派上下文，局部最优结论需放回完整父执行树复验后再作最终准入。`workspaceAttribution` 对 shell/opaque 工具、`~/` 路径、`workspace-root/change` 与缺失日志一律 fail-closed 为 `ambiguous` / `unknown`。
 - **Token 统计规则**：`inputTokens` 不含缓存读写；`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens` 独立记录；缺失或未完成统计（`accountingComplete: false`）为 `null`，绝不填 `0`。
+- **DSH 运行时与变异表面限制**：
+  - 带有 `agentPreset` 的会话目前不支持通过 `dsh-replay run`/`compare` 直接回放执行。
+  - `--system` 仅在 `order: 10300` 处追加 `replay:variant-system` 片段，无法删除或改写 DSH 内置系统指令；深度改造需使用 Cordis `--patch`（若插件通过 `fs.readFileSync` 读取非静态导入资源，需显式声明 `mutation.includeFiles`）。
+  - `orchestrator` 已对 JSON 反馈脱敏（且默认在 `run`/`status` 中隐藏 `internalError`），但**不提供操作系统级文件权限隔离**；同机运行带 Shell 权限的自主 Proposer 时需自行隔离目录权限。
 - **分发状态**：全部四个包（`replay`、`eval`、`reader`、`orchestrator`）均已通过 npm Trusted Publishing 正式发布（详见[安装指南](/zh-CN/getting-started/installation)）。
 - **批量对比中途失败**：若 `compare` 在预检后中途失败，会在 `--out` 目录下写入 `.replay-progress.json`，并保留已创建的分支目录与子会话供排查。
 
@@ -38,6 +42,9 @@
 | P1 | 交互式首页与上游版本文档自动同步流水线 | 已完成 |
 | P1 | 将 `@dsh-agent-rsi/reader` 正式发布至 npm | 已完成 |
 | P1 | 多代理全树计账、DAG 视图、工作区写入归因与 `orchestrator`（`v0.2.0`） | 已完成 |
+| P1 | Project 作用域隔离与录制索引（`replay` / `eval` / `reader` / `orchestrator` `v0.2.1`） | 已完成 |
+| P1 | 分层 L0 `preflight` 与 L1 `canary` 预筛（`orchestrator` `v0.2.2`） | 已完成 |
+| P1 | 不可变 Harness 快照、`mutation` 信赖域、`freezeEvalSpecs`、配对 `regression_gate`、完整性护栏、脱敏 `validation` 与 Fresh-Seed `holdout`（`v0.3.0`–`v0.3.2`） | 已完成 |
 | P1 | 子代理局部优化候选回注完整父执行树的二次验收闭环 | 规划中 |
 | P1 | 在 GitHub Pages 提供纯静态拖拽版 Reader | 规划中 |
 | P2 | 建立标准多任务 `benchmarks` 仓库（`>= 10` 个配对任务，满足 McNemar 统计效力） | 规划中 |

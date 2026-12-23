@@ -13,7 +13,7 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
+npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.3.2
 ```
 <!-- END:AUTO:SKILL_INSTALL -->
 
@@ -32,25 +32,27 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 ## 3. Execute the 8-step RSI loop
 
-1. **Record a baseline session** (inside the root of a small, trusted Git repository; pass `--account` if using a saved DeepSeek account):
+1. **Record baseline sessions** (inside the root of a small, trusted Git repository; pass `--project <name>` and `--task <id>` to isolate batch recordings, and `--account` if using a saved DeepSeek account):
    ```bash
-   dsh-replay record "Your baseline task prompt." > recorded.json
+   dsh-replay record --project bench-a --task task-1 "Your baseline task prompt." > recorded.json
+   dsh-replay list --project bench-a
    ```
    Save the returned session `id` (and `store` if overridden).
 
 2. **Inspect checkpoints & discover safe cut boundaries** (read-only, zero model calls):
    ```bash
-   dsh-replay inspect --id "$ID" --tree
-   dsh-replay replay --id "$ID" --turn 1 --count 2 --text
-   dsh-orchestrator discover --record recorded.json --strategy auto
+   dsh-replay inspect --id "$ID" --project bench-a --tree
+   dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 2 --text
+   dsh-orchestrator discover --project bench-a --strategy auto
    ```
    Choose a boundary sequence number `$CUT` where `hasSnapshot: true`. On multi-agent traces, prefer `before_delegation` or `task_start` over `last_end` so subagent results are not silently inherited.
 
 3. **Propose one focused hypothesis** — e.g. a concise `--system` instruction, steering `--inject`, `--model`, `--reasoning-effort`, or a Cordis `--patch` file. Keep hypotheses minimal so deltas stay attributable.
+   - **DSH surface note**: `--system` only appends a `replay:variant-system` section at `order: 10300` (it cannot delete or rewrite built-in DSH instructions). Use a Cordis `--patch` for deeper prompt/tool/context/plugin edits, and declare any non-static assets read via `fs.readFileSync` under `mutation.includeFiles`.
 
 4. **Run repeated, interleaved A/B comparisons** (use A/A with `--repeats N` and no variant first to measure baseline variance if unsure; pass `--max-tree-steps` on multi-agent traces to bound root + in-process subagents):
    ```bash
-   dsh-replay compare --id "$ID" --event "$CUT" \
+   dsh-replay compare --id "$ID" --project bench-a --event "$CUT" \
      --name concise \
      --system "Keep tool calls minimal and verify edge cases before finishing." \
      --max-steps 6 --max-tree-steps 12 \
@@ -66,13 +68,13 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
    ```
 
-6. **Aggregate across repeats and tasks** (stamp unique `task` IDs on every task entry in multi-task arrays; never duplicate `resultId` across arms):
+6. **Aggregate across repeats and tasks** (stamp unique `task` IDs on every task entry in multi-task arrays; never duplicate `resultId` across arms; configure `regression_gate`, `allow_mixed_projects: false`, and integrity bounds like `min_strict_pass_rate`, `max_errors`, `max_inconclusive_rate` in `aggregate.yaml`):
    ```bash
    dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
    ```
    For multi-task runs, pass a JSON array of `eval compare` outputs (`[task1, task2, ...]`) with unique non-empty `task` strings.
 
-7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown, including multi-agent DAGs):
+7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown, including multi-agent DAGs, `project` badges, `err:N`/`inc:N` integrity badges, and conditional `Regression` column):
    ```bash
    dsh-reader compare.replay.json --out replay-compare.html --force
    dsh-reader compare.eval.json --out eval-compare.html --force
@@ -80,18 +82,20 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    dsh-reader aggregate.eval.json --out eval-aggregate.md --force
    ```
 
-8. **Iterate or orchestrate** only when required gates pass and statistical evidence supports the change. For multi-round campaigns with Pareto frontier tracking and `--resume` archives, run:
+8. **Orchestrate trust-region campaigns & independent holdout verification**: For multi-round campaigns with immutable harness snapshots (`candidates/<id>/harness/`), structural `mutation` budgets, deep `freezeEvalSpecs`, L0 `preflight`, L1 `canary`, sanitized L3 `validation`, Pareto frontier tracking, `--resume` archives, and Fresh-Seed `holdout` verification:
    ```bash
    dsh-orchestrator validate --config campaign.yaml
    dsh-orchestrator run --config campaign.yaml --archive ./archive
+   dsh-orchestrator verify --config holdout.yaml --archive ./archive
    ```
 
 ## 4. Machine protocol & correctness guardrails
 
 - **JSON v1 mode**: All CLIs support structured stdout JSON. `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` read one UTF-8 JSON request from stdin and write one JSON object to stdout (errors return nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
-- **Distinguish `status` from `verdict.status`**: A replay arm with `status: "completed"` only means the model turn ended cleanly — it does NOT establish task success. Only `dsh-eval` `verdict.status === "pass"` (and `admissionVerdict` when pairwise checks exist) establishes task admission.
+- **Distinguish `status` from `verdict.status` & never mask errors**: A replay arm with `status: "completed"` only means the model turn ended cleanly — it does NOT establish task success. Only `dsh-eval` `verdict.status === "pass"` (and `admissionVerdict` when pairwise checks exist) establishes admission. Any `binary.error > 0` forces `error` status; never accept `0% -> 0%` zero-pass admissions or ignore `regression.rate` / `strictRegressionRate`.
 - **Token accounting**: Treat the 5 usage fields separately (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`). **Never** add `reasoningTokens` into `outputTokens`. Preserve `null` as unknown/`inconclusive` — never coerce to `0`, and never fall back from `accountingComplete: false` tree metrics to root-only cost.
-- **Reproducibility boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`), `validity: "conditional_new_turn"`, and (for subagent starts) `validity: "isolated_subagent_start"`. Replay snapshots exclude gitignored files, submodules, symlinks, processes, and external side effects. Treat `workspaceAttribution: "ambiguous" | "unknown"` conservatively.
+- **Reproducibility & DSH boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`), `validity: "conditional_new_turn"`, and (for subagent starts) `validity: "isolated_subagent_start"`. Replay snapshots exclude gitignored files (e.g. `node_modules/`, `.venv/`), submodules, symlinks, processes, and external side effects; sessions with `agentPreset` cannot run in `dsh-replay`. Treat `workspaceAttribution: "ambiguous" | "unknown"` conservatively.
+- **Trust region, anti-tampering & holdout isolation**: Respect `mutation` caps and `freezeEvalSpecs` manifests — never bypass `harness_tampered` or `eval_tampered` halts. Keep Search, Validation, and Holdout datasets strictly disjoint by `(project, store, sessionId, checkpoint)`. `orchestrator` sanitizes Validation JSON outputs and hides `internalError` from `run`/`status` by default, but if running an autonomous agent with local shell access on the same host, use OS-level permissions to block reading holdout specs or `archive/`.
 - **Statistical power**: Exact one-sided McNemar operates strictly on **task-level paired outcomes** and requires `>= 5` discordant tasks to reach `alpha = 0.05`. Never claim statistical significance when `mcnemar.underpowered === true`.
 - **Blind judging**: When using `external` with `scope: "pairwise"`, keep `expose_evaluator_explain: false` (default) and enable `swap_order: true` to guard against position bias.
 

@@ -5,10 +5,10 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_TABLE -->
 | Component | Published on npm? | Verified install source |
 | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | Yes (`0.2.0`) | `@dsh-agent-rsi/replay@0.2.0` |
-| `@dsh-agent-rsi/eval` | Yes (`0.2.0`) | `@dsh-agent-rsi/eval@0.2.0` |
-| `@dsh-agent-rsi/reader` | Yes (`0.2.0`) | `@dsh-agent-rsi/reader@0.2.0` |
-| `@dsh-agent-rsi/orchestrator` | Yes (`0.2.0`) | `@dsh-agent-rsi/orchestrator@0.2.0` |
+| `@dsh-agent-rsi/replay` | Yes (`0.2.1`) | `@dsh-agent-rsi/replay@0.2.1` |
+| `@dsh-agent-rsi/eval` | Yes (`0.3.0`) | `@dsh-agent-rsi/eval@0.3.0` |
+| `@dsh-agent-rsi/reader` | Yes (`0.3.0`) | `@dsh-agent-rsi/reader@0.3.0` |
+| `@dsh-agent-rsi/orchestrator` | Yes (`0.3.2`) | `@dsh-agent-rsi/orchestrator@0.3.2` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -22,7 +22,7 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
+npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.3.2
 ```
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
@@ -45,7 +45,7 @@ Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-read
 If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):
 
 ```bash
-dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.0
+dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.1
 ```
 
 ### Web/Desktop viewer plugin (`reader`)
@@ -53,7 +53,7 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.0
 Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:
 
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 ```
 <!-- END:AUTO:DSH_PLUGINS -->
 

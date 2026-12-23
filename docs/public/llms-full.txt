@@ -23,7 +23,7 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
+npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.3.2
 ```
 <!-- END:AUTO:SKILL_INSTALL -->
 
@@ -42,25 +42,27 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
 
 ## 3. Execute the 8-step RSI loop
 
-1. **Record a baseline session** (inside the root of a small, trusted Git repository; pass `--account` if using a saved DeepSeek account):
+1. **Record baseline sessions** (inside the root of a small, trusted Git repository; pass `--project <name>` and `--task <id>` to isolate batch recordings, and `--account` if using a saved DeepSeek account):
    ```bash
-   dsh-replay record "Your baseline task prompt." > recorded.json
+   dsh-replay record --project bench-a --task task-1 "Your baseline task prompt." > recorded.json
+   dsh-replay list --project bench-a
    ```
    Save the returned session `id` (and `store` if overridden).
 
 2. **Inspect checkpoints & discover safe cut boundaries** (read-only, zero model calls):
    ```bash
-   dsh-replay inspect --id "$ID" --tree
-   dsh-replay replay --id "$ID" --turn 1 --count 2 --text
-   dsh-orchestrator discover --record recorded.json --strategy auto
+   dsh-replay inspect --id "$ID" --project bench-a --tree
+   dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 2 --text
+   dsh-orchestrator discover --project bench-a --strategy auto
    ```
    Choose a boundary sequence number `$CUT` where `hasSnapshot: true`. On multi-agent traces, prefer `before_delegation` or `task_start` over `last_end` so subagent results are not silently inherited.
 
 3. **Propose one focused hypothesis** — e.g. a concise `--system` instruction, steering `--inject`, `--model`, `--reasoning-effort`, or a Cordis `--patch` file. Keep hypotheses minimal so deltas stay attributable.
+   - **DSH surface note**: `--system` only appends a `replay:variant-system` section at `order: 10300` (it cannot delete or rewrite built-in DSH instructions). Use a Cordis `--patch` for deeper prompt/tool/context/plugin edits, and declare any non-static assets read via `fs.readFileSync` under `mutation.includeFiles`.
 
 4. **Run repeated, interleaved A/B comparisons** (use A/A with `--repeats N` and no variant first to measure baseline variance if unsure; pass `--max-tree-steps` on multi-agent traces to bound root + in-process subagents):
    ```bash
-   dsh-replay compare --id "$ID" --event "$CUT" \
+   dsh-replay compare --id "$ID" --project bench-a --event "$CUT" \
      --name concise \
      --system "Keep tool calls minimal and verify edge cases before finishing." \
      --max-steps 6 --max-tree-steps 12 \
@@ -76,13 +78,13 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.eval.json
    ```
 
-6. **Aggregate across repeats and tasks** (stamp unique `task` IDs on every task entry in multi-task arrays; never duplicate `resultId` across arms):
+6. **Aggregate across repeats and tasks** (stamp unique `task` IDs on every task entry in multi-task arrays; never duplicate `resultId` across arms; configure `regression_gate`, `allow_mixed_projects: false`, and integrity bounds like `min_strict_pass_rate`, `max_errors`, `max_inconclusive_rate` in `aggregate.yaml`):
    ```bash
    dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
    ```
    For multi-task runs, pass a JSON array of `eval compare` outputs (`[task1, task2, ...]`) with unique non-empty `task` strings.
 
-7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown, including multi-agent DAGs):
+7. **Generate a human-reviewable report** (XSS-safe single-file HTML or Markdown, including multi-agent DAGs, `project` badges, `err:N`/`inc:N` integrity badges, and conditional `Regression` column):
    ```bash
    dsh-reader compare.replay.json --out replay-compare.html --force
    dsh-reader compare.eval.json --out eval-compare.html --force
@@ -90,18 +92,20 @@ Confirm exit code `0`, `Aggregate verdict : pass`, and generated files under `./
    dsh-reader aggregate.eval.json --out eval-aggregate.md --force
    ```
 
-8. **Iterate or orchestrate** only when required gates pass and statistical evidence supports the change. For multi-round campaigns with Pareto frontier tracking and `--resume` archives, run:
+8. **Orchestrate trust-region campaigns & independent holdout verification**: For multi-round campaigns with immutable harness snapshots (`candidates/<id>/harness/`), structural `mutation` budgets, deep `freezeEvalSpecs`, L0 `preflight`, L1 `canary`, sanitized L3 `validation`, Pareto frontier tracking, `--resume` archives, and Fresh-Seed `holdout` verification:
    ```bash
    dsh-orchestrator validate --config campaign.yaml
    dsh-orchestrator run --config campaign.yaml --archive ./archive
+   dsh-orchestrator verify --config holdout.yaml --archive ./archive
    ```
 
 ## 4. Machine protocol & correctness guardrails
 
 - **JSON v1 mode**: All CLIs support structured stdout JSON. `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` read one UTF-8 JSON request from stdin and write one JSON object to stdout (errors return nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
-- **Distinguish `status` from `verdict.status`**: A replay arm with `status: "completed"` only means the model turn ended cleanly — it does NOT establish task success. Only `dsh-eval` `verdict.status === "pass"` (and `admissionVerdict` when pairwise checks exist) establishes task admission.
+- **Distinguish `status` from `verdict.status` & never mask errors**: A replay arm with `status: "completed"` only means the model turn ended cleanly — it does NOT establish task success. Only `dsh-eval` `verdict.status === "pass"` (and `admissionVerdict` when pairwise checks exist) establishes admission. Any `binary.error > 0` forces `error` status; never accept `0% -> 0%` zero-pass admissions or ignore `regression.rate` / `strictRegressionRate`.
 - **Token accounting**: Treat the 5 usage fields separately (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`). **Never** add `reasoningTokens` into `outputTokens`. Preserve `null` as unknown/`inconclusive` — never coerce to `0`, and never fall back from `accountingComplete: false` tree metrics to root-only cost.
-- **Reproducibility boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`), `validity: "conditional_new_turn"`, and (for subagent starts) `validity: "isolated_subagent_start"`. Replay snapshots exclude gitignored files, submodules, symlinks, processes, and external side effects. Treat `workspaceAttribution: "ambiguous" | "unknown"` conservatively.
+- **Reproducibility & DSH boundaries**: Always inspect `notRestored` (`["gitignored_files", "env_vars", "external_side_effects"]`), `validity: "conditional_new_turn"`, and (for subagent starts) `validity: "isolated_subagent_start"`. Replay snapshots exclude gitignored files (e.g. `node_modules/`, `.venv/`), submodules, symlinks, processes, and external side effects; sessions with `agentPreset` cannot run in `dsh-replay`. Treat `workspaceAttribution: "ambiguous" | "unknown"` conservatively.
+- **Trust region, anti-tampering & holdout isolation**: Respect `mutation` caps and `freezeEvalSpecs` manifests — never bypass `harness_tampered` or `eval_tampered` halts. Keep Search, Validation, and Holdout datasets strictly disjoint by `(project, store, sessionId, checkpoint)`. `orchestrator` sanitizes Validation JSON outputs and hides `internalError` from `run`/`status` by default, but if running an autonomous agent with local shell access on the same host, use OS-level permissions to block reading holdout specs or `archive/`.
 - **Statistical power**: Exact one-sided McNemar operates strictly on **task-level paired outcomes** and requires `>= 5` discordant tasks to reach `alpha = 0.05`. Never claim statistical significance when `mcnemar.underpowered === true`.
 - **Blind judging**: When using `external` with `scope: "pairwise"`, keep `expose_evaluator_explain: false` (default) and enable `swap_order: true` to guard against position bias.
 
@@ -170,37 +174,38 @@ DSH Agent RSI follows a **small-tools, explicit-contract** architecture. Each re
                      │
                      ▼
         ┌────────────────────────────────┐
-        │   @dsh-agent-rsi/orchestrator  │   Discovers safe checkpoints (--strategy)
-        │       (dsh-orchestrator)       │   Manages lineage, Pareto, resume archive
+        │   @dsh-agent-rsi/orchestrator  │   Discovers checkpoints (--project / --strategy)
+        │       (dsh-orchestrator)       │   Snapshots, mutation budget, L0/L1/L2/L3/Holdout
         └────────────┬───────────────────┘
-                     │  JSON v1 (discover / run / resume / report)
+                     │  JSON v1 (discover / run / verify / resume / report)
                      ▼
         ┌────────────────────────────────┐
-        │      @dsh-agent-rsi/replay     │   Checkpoints, forks, A/A & A/B runs
+        │      @dsh-agent-rsi/replay     │   Project-scoped checkpoints, list index, A/B runs
         │          (dsh-replay)          │   Full-tree DAG, subagent attribution
         └────────────┬───────────────────┘
-                     │  JSON v1 (replay / compare / run / inspect / fork)
+                     │  JSON v1 (record / list / replay / compare / run / inspect / fork)
                      ▼
         ┌────────────────────────────────┐
         │       @dsh-agent-rsi/eval      │   Validates YAML/JSON specs (version: 1)
-        │           (dsh-eval)           │   Gates, tree deltas, Wilson/MAD/McNemar
+        │           (dsh-eval)           │   Gates, regression_gate, integrity, McNemar
         └────────────┬───────────────────┘
                      │  JSON v1 (validate / evaluate / compare / aggregate)
                      ▼
         ┌────────────────────────────────┐
         │      @dsh-agent-rsi/reader     │   Read-only HTML & Markdown reports
-        │          (dsh-reader)          │   DAG views & sandboxed iframe plugin
+        │          (dsh-reader)          │   DAG, project, err/inc & Regression views
         └────────────────────────────────┘
 ```
 
 ## Core Design Principles
 
 1. **Counterfactual fairness before statistics**: Branch baseline and treatment arms from the **exact same immutable Git tree and history prefix**, interleaving repeat execution (`repeat 1` across all variants, then `repeat 2`, etc.) to reduce temporal drift.
-2. **Deterministic gates before LLM judges**: Hard constraints (`status == completed`, `toolErrors == 0`, allowed/forbidden diff paths, unit tests via `command`) run without model SDKs. External LLM judges or blind pairwise checks plug in cleanly via stdin/stdout JSON (`scope: "pairwise"`, `swap_order: true`).
-3. **Never hide missing data or collapse metrics**: Missing token counters stay `null` (rendered as `N/A`, never coerced to `0`). `reasoningTokens` is **never** summed into `outputTokens`. Top-level `verdict.score` defaults to `null`. Partial multi-agent tree metrics (`accountingComplete: false`) never fall back to root-only cost.
-4. **Separate exploration from infrastructure**: DSH Agent RSI provides reliable instrumentation, evaluation, orchestration, and review — leaving hypothesis generation to **any** human or external AI agent.
-5. **Dual human + machine interfaces**: Every CLI provides human-readable reports (`dsh-reader`) alongside strict JSON v1 contracts (`--json` mode) plus [`llms.txt`](/agent-integration/overview) and `skills/harness-rsi/SKILL.md`.
-6. **Zero-trust rendering**: `dsh-reader` treats every string inside a JSON artifact (`finalText`, diffs, prompts, errors, file paths) as untrusted text, escaping HTML/Markdown and sandboxing DSH Web/Desktop iframes without `allow-same-origin`.
+2. **Trust-region & anti-tampering guardrails**: Materialize immutable `candidates/<id>/harness/` snapshots (verified via SHA-256 before/after every task Replay), constrain edits via structural `mutation` budgets, freeze eval specs/overlays/scripts (`freezeEvalSpecs`), and separate Search, sanitized Validation, and Fresh-Seed Holdout splits (`holdoutHash`).
+3. **Deterministic gates & error integrity before LLM judges**: Hard constraints (`status == completed`, `toolErrors == 0`, allowed/forbidden diff paths, unit tests via `command`), paired `regression_gate`, and unconditional `binary.error > 0` integrity checks run without model SDKs. External LLM judges or blind pairwise checks plug in cleanly via stdin/stdout JSON (`scope: "pairwise"`, `swap_order: true`).
+4. **Never hide missing data or collapse metrics**: Missing token counters stay `null` (rendered as `N/A`, never coerced to `0`). `reasoningTokens` is **never** summed into `outputTokens`. Top-level `verdict.score` defaults to `null`. Partial multi-agent tree metrics (`accountingComplete: false`) never fall back to root-only cost.
+5. **Separate exploration from infrastructure**: DSH Agent RSI provides reliable instrumentation, evaluation, orchestration, and review — leaving hypothesis generation to **any** human or external AI agent.
+6. **Dual human + machine interfaces**: Every CLI provides human-readable reports (`dsh-reader`) alongside strict JSON v1 contracts (`--json` mode) plus [`llms.txt`](/agent-integration/overview) and `skills/harness-rsi/SKILL.md`.
+7. **Zero-trust rendering**: `dsh-reader` treats every string inside a JSON artifact (`finalText`, diffs, prompts, errors, file paths) as untrusted text, escaping HTML/Markdown and sandboxing DSH Web/Desktop iframes without `allow-same-origin`.
 
 ## Organization Layout
 
@@ -225,10 +230,10 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_TABLE -->
 | Component | Published on npm? | Verified install source |
 | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | Yes (`0.2.0`) | `@dsh-agent-rsi/replay@0.2.0` |
-| `@dsh-agent-rsi/eval` | Yes (`0.2.0`) | `@dsh-agent-rsi/eval@0.2.0` |
-| `@dsh-agent-rsi/reader` | Yes (`0.2.0`) | `@dsh-agent-rsi/reader@0.2.0` |
-| `@dsh-agent-rsi/orchestrator` | Yes (`0.2.0`) | `@dsh-agent-rsi/orchestrator@0.2.0` |
+| `@dsh-agent-rsi/replay` | Yes (`0.2.1`) | `@dsh-agent-rsi/replay@0.2.1` |
+| `@dsh-agent-rsi/eval` | Yes (`0.3.0`) | `@dsh-agent-rsi/eval@0.3.0` |
+| `@dsh-agent-rsi/reader` | Yes (`0.3.0`) | `@dsh-agent-rsi/reader@0.3.0` |
+| `@dsh-agent-rsi/orchestrator` | Yes (`0.3.2`) | `@dsh-agent-rsi/orchestrator@0.3.2` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -242,7 +247,7 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.2.0 @dsh-agent-rsi/eval@0.2.0 @dsh-agent-rsi/reader@0.2.0 @dsh-agent-rsi/orchestrator@0.2.0
+npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.3.2
 ```
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
@@ -265,7 +270,7 @@ Each CLI also installs an alias (`dsh-rsi-replay`, `dsh-rsi-eval`, `dsh-rsi-read
 If you want recording available whenever you run `dsh headless` directly (it stays idle until `DSH_REPLAY_STORE` is set to an absolute path):
 
 ```bash
-dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.0
+dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.1
 ```
 
 ### Web/Desktop viewer plugin (`reader`)
@@ -273,7 +278,7 @@ dsh plugin --profile headless add @dsh-agent-rsi/replay@0.2.0
 Claims `*.replay.json` and `*.eval.json` files inside the session workspace and adds a **DSH Reader** sidebar tab:
 
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 ```
 <!-- END:AUTO:DSH_PLUGINS -->
 
@@ -317,14 +322,15 @@ Open `./out/eval-aggregate.html` in your browser, or view the pre-generated copi
 Once you have `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` installed:
 
 ```bash
-# Record a baseline session
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
+# Record a baseline session (optionally grouped under --project)
+dsh-replay record --project bench-a --task greet-bug "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
 # Inspect recorded checkpoints & multi-agent DAG tree (offline)
-dsh-replay inspect --id "$ID" --tree
+dsh-replay list --project bench-a
+dsh-replay inspect --id "$ID" --project bench-a --tree
 
 # Run a 3-repeat interleaved A/B comparison from checkpoint $CUT
-dsh-replay compare --id "$ID" --event "$CUT" \
+dsh-replay compare --id "$ID" --project bench-a --event "$CUT" \
   --name guided-diff \
   --system "Check edge cases and add a minimal focused unit test." \
   --max-steps 6 --repeats 3 > compare.replay.json
@@ -334,9 +340,10 @@ dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.e
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 
-# Or run a resumable multi-round campaign via Orchestrator
-dsh-orchestrator discover --record recorded.json --strategy auto
+# Or run a resumable L0/L1/L2/L3/Holdout campaign via Orchestrator
+dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
+dsh-orchestrator verify --config holdout.yaml --archive ./archive
 ```
 
 Next, read the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).
@@ -497,9 +504,9 @@ dsh-reader aggregate.eval.json --out eval-aggregate.md --force
 
 Keep a change only when:
 - Required gates (`required: true`) pass on the treatment group.
-- `admissionVerdict` does not regress compared to `baseline`.
+- `admissionVerdict` does not regress compared to `baseline`, `binary.error === 0`, and paired `regression` rate stays within `regression_gate`.
 - Gains exceed noise thresholds (and McNemar is powered when evaluating multi-task benchmarks).
-- You have inspected `notRestored` boundaries and diffs in `dsh-reader`.
+- You have inspected `notRestored` boundaries and diffs in `dsh-reader`, and (for multi-round campaigns) verified the final candidate via `dsh-orchestrator verify --config holdout.yaml --archive ./archive`.
 
 ---
 
@@ -559,12 +566,21 @@ Never equate `status: "completed"` with task success. `dsh-eval` separates execu
 
 ## 6. Statistical Reliability
 
-`dsh-eval aggregate` provides four safeguards against noisy conclusions:
+`dsh-eval aggregate` provides six safeguards against noisy or misleading conclusions:
 
 1. **Wilson 95% CI**: Gives honest pass-rate intervals on small sample sizes (e.g., `6/6` yields `[0.610, 1.000]`, not a naive `100% ± 0%`).
 2. **Task-level flakiness**: `binary.flaky` tracks whether *any task* had inconsistent repeat outcomes (`flakyTasks > 0`), never confusing cross-task difficulty differences with flakiness.
 3. **Noise gates (`MAD` / `SD` / `SE`)**: Require treatment improvements over paired tasks to beat `max(min_delta, multiplier × noise)` (with `min_repeats`).
 4. **Exact one-sided McNemar**: Evaluates **task-level paired outcomes** (`b` = fail→pass, `c` = pass→fail) using exact `BigInt` binomial summation for `b + c <= 1022`. When fewer than `5` discordant tasks exist for `alpha = 0.05`, it explicitly flags `underpowered: true` and returns `inconclusive`.
+5. **Paired regression gate (`v0.3.0+`)**: Overall pass rate can stay flat while fixing one task and breaking another. `regression_gate` bounds pass→fail flips (`regressedCount`, `rate`, `strictRegressionRate`).
+6. **Evaluation integrity guards (`v0.3.0+`)**: `min_strict_pass_rate`, `max_errors`, `max_inconclusive_rate`, and the unconditional `binary.error > 0` check prevent infrastructure failures or missing verdicts from masquerading as passes.
+
+## 7. Harness Trust Region & Dataset Splits
+
+When running iterative campaigns in `dsh-orchestrator`, three additional layers protect against policy drift and overfitting:
+- **Structural trust region**: Immutable `candidates/<id>/harness/` snapshots (verified via SHA-256 before/after every task Replay) plus `mutation` file/line/char caps and deep `freezeEvalSpecs` hashes.
+- **Project scoping (`v0.2.1+`)**: `--project` isolates snapshot stores, branches, and recordings across benchmarks (`allow_mixed_projects: false` by default in `dsh-eval`).
+- **Search / Validation / Holdout separation**: Search sees full traces; Validation returns sanitized aggregate metrics only; Holdout runs once post-search against a Fresh-Seed baseline (`dsh-orchestrator verify` / `holdoutHash`), with strict cross-split `(project, store, sessionId, at|turn)` isolation.
 
 ---
 
@@ -581,9 +597,10 @@ Never equate `status: "completed"` with task success. `dsh-eval` separates execu
 
 | Action | Model calls? | Purpose |
 | --- | --- | --- |
-| `record` | Yes | Run `dsh headless` with checkpoint recording enabled; returns session `id`, `store`, `checkpoints`, `missingCheckpoints` |
+| `record` | Yes | Run `dsh headless` with checkpoint recording enabled (`--project`, `--task`); returns session `id`, `store`, `checkpoints`, `missingCheckpoints` |
 | `recorder` | No | Emit a standalone Cordis patch YAML for manual `dsh headless --patch ...` recording |
-| `inspect` | No | List event prefix through inclusive endpoint with `hasSnapshot` markers |
+| `list` | No | List recorded projects or sessions under `--project` (optionally filtered by `--task`) |
+| `inspect` | No | List event prefix through inclusive endpoint with `hasSnapshot` markers (`--project`, `--tree`) |
 | `replay` | No | Read a window of recorded events or turns (`--text` exposes message/tool output) |
 | `fork` | No | Restore a Git checkout and create a persisted child session |
 | `run` | Yes | Fork and run a bounded branch (`--max-steps`, defaults to `1`) with optional variant overrides |
@@ -625,6 +642,11 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 - **Offline tree inspection**: `dsh-replay inspect --id "$ID" --tree` reads `subagent/catalog` offline and skips fork-inherited prefixes.
 - **Isolated subagent replay**: `record` captures `subagentCheckpoints` (`step/start, step 1`), allowing `run`/`compare` to replay preset-free subagent sessions (`validity: "isolated_subagent_start"`).
 - **Fail-closed workspace write attribution**: `subagents.items[]` exposes `writeActivity`, `workspaceAttribution` (`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`), optional `touchedPaths` / `opaqueTools`, and optional `workspaceDiff` computed via literal Git pathspecs only when provably safe.
+
+## Project Scoping (`v0.2.1+`)
+
+- Pass `--project <name>` (and optional `--task <id>`) on `record` to store snapshots under `<projectsDir>/<project>/stores/<repo-hash>`, branches under `<projectsDir>/<project>/branches/`, and recording index entries under `DSH_REPLAY_PROJECTS_DIR` (default `$DSH_HOME/replay-projects`).
+- List projects or indexed sessions offline with `dsh-replay list [--project <name> [--task <id>]]`, and pass `--project <name>` to `inspect`, `replay`, `fork`, `run`, and `compare`.
 
 ## Token Accounting & Safety Notes
 
@@ -686,7 +708,9 @@ Key invariants enforced automatically:
 - **Anti-duplication**: Duplicate non-empty `resultId` values across arms/runs and missing/duplicate `taskId` values in multi-task inputs are rejected.
 - **Exact one-sided McNemar**: Runs on task-level paired outcomes (`BigInt` binomial sum for `b + c <= 1022`). Marks `underpowered: true` when discordant tasks are too few for `alpha`.
 - **Noise gates**: Compare paired tasks shared by baseline and treatment using `mad`, `sd`, or `se`, with a zero-variance `min_delta` floor.
-- **Reliability gates**: Check `min_pass_rate`, `min_wilson_low`, `require_no_flaky`, and `min_repeats`.
+- **Reliability & integrity gates (`v0.3.0+`)**: Check `min_pass_rate`, `min_strict_pass_rate`, `min_wilson_low`, `max_errors`, `max_inconclusive_rate`, `require_no_flaky`, and `min_repeats`. Any `binary.error > 0` unconditionally forces `error` status so operational failures never masquerade as passes.
+- **Paired regression gate (`v0.3.0+`)**: Reports task-level paired `regression` (`regressedCount`, `regressedTaskIds`, `rate`, `strictRegressionRate`) and enforces optional `regression_gate` bounds (`max_rate`, `max_strict_rate`, `max_count`, `max_strict_count`).
+- **Project scoping (`v0.2.1+`)**: Propagates `project` labels across `evaluate`, `compare`, and `aggregate`, and rejects mixed or partially tagged projects unless `allow_mixed_projects: true` is configured.
 - **Multi-agent resources (`v0.2.0+`)**: `evaluate` and `compare` pass through `resources.tree.*` and `resources.subagents.*` summaries (`count`, `activations`, `maxDepth`, `failed`, `accountingComplete`, `concurrentWriters`) and emit `resourceDeltas.tree` / `resourceDeltas.subagentCount`. `aggregate` and `noise_gates` support `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*`, keeping `null` strictly `inconclusive`.
 
 See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md).
@@ -704,7 +728,7 @@ See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eva
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
-Install from npm: `npm install -g @dsh-agent-rsi/reader@0.2.0`.
+Install from npm: `npm install -g @dsh-agent-rsi/reader@0.3.0`.
 :::
 <!-- END:AUTO:READER_INSTALL_NOTE -->
 
@@ -741,17 +765,19 @@ Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-ag
 
 <!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 ```
 <!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - Automatically claims `*.replay.json` and `*.eval.json` inside the session workspace (leaves generic `*.json` untouched).
 - Adds a **DSH Reader** Guide tab in the right sidebar for dragging, picking, or pasting any `.json` artifact.
 
-## Multi-Agent Views (`v0.2.0+`)
+## Multi-Agent, Project & Integrity Views (`v0.2.0`–`v0.3.0`)
 
 - Renders execution **DAG graphs**, **full-tree metrics** and comparison deltas, and **`subagentCheckpoints`** tables across single-file HTML, Markdown, and the DSH Web/Desktop plugin (`lib/client.js`).
 - Surfaces `@dsh-agent-rsi/eval` multi-agent `resourceDeltas.tree` and `subagentCount` inside `eval` compare reports while keeping single-agent reports uncluttered.
+- **`project` & `task` badges (`v0.2.1+`)**: Displays `project`, `projects[]` / `untaggedTaskCount` (on mixed `eval aggregate` runs), and `record` `task` labels with strict HTML/Markdown escaping.
+- **Aggregate integrity & regression (`v0.3.0+`)**: Shows `err:N` / `inc:N` integrity badges in `Group Reliability` and a conditional escaped `Regression` column (showing paired `regression` rate/count, `strictRegressionRate` when distinct, and `regressedTaskIds`).
 
 ## Security Model
 
@@ -785,18 +811,21 @@ All strings inside JSON artifacts (`finalText`, events, diffs, variant prompts, 
 ```bash
 dsh-orchestrator validate --config campaign.yaml
 dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
 dsh-orchestrator run --config campaign.yaml --archive ./archive --resume
+dsh-orchestrator verify --config holdout.yaml --archive ./archive
 dsh-orchestrator status --archive ./archive
 dsh-orchestrator report --archive ./archive
 ```
 
 | Action | Purpose |
 | --- | --- |
-| `validate` | Validate `campaign.yaml`/JSON and emit a deterministic SHA-256 `configHash` (excluding `budget`, so caps can be raised safely on `--resume`). |
-| `discover` | Recommend a root checkpoint via `--strategy auto\|before_delegation\|task_start\|before_failure\|last_end` (default `auto`: `before_delegation` → `task_start` → `last_end`, returning `root.selectedStrategy` & `root.candidates`), and join `dsh-replay inspect --tree` with `subagentCheckpoints` to surface isolated subagent targets plus `accountingComplete` and `concurrentWriters` warnings. |
-| `run` | Execute static `candidates[]` batches and optional iterative external `proposer` loops with atomic archive writes, Reader report generation, and `--resume` support. |
-| `status` | Read `state.json` and return campaign progress, Pareto frontier IDs, and candidate summaries. |
+| `validate` | Validate `campaign.yaml`/JSON (including `project`, `preflight`, `canary`, `mutation`, `validation`, `holdout`, and cross-split `(project, store, sessionId, at\|turn)` identity isolation) and emit a deterministic SHA-256 `configHash` (excluding `budget` and `holdout`). |
+| `discover` | Recommend a root checkpoint via `--strategy auto\|before_delegation\|task_start\|before_failure\|last_end` (default `auto`: `before_delegation` → `task_start` → `last_end`), either for one `--record` or in batch via `--project <NAME>`, and join `dsh-replay inspect --tree` with `subagentCheckpoints` plus `accountingComplete` and `concurrentWriters` warnings. |
+| `run` | Execute static `candidates[]` batches or iterative external `proposer` loops through immutable harness snapshots, `mutation` trust region checks, L0 `preflight`, L1 `canary`, L2 full search, sanitized L3 `validation`, and optional post-search Fresh-Seed `holdout` verification with `--resume` support. |
+| `verify` | Run standalone Fresh-Seed `holdout` verification against an existing archive (`verification.json` / `holdoutHash`) without reopening search. |
+| `status` | Read `state.json` and return campaign progress, Pareto frontier IDs, and candidate summaries (`internalError` is stripped by default unless `--include-internal-errors` / `--debug` is passed). |
 | `report` | Render `summary.md` from archive state (optionally writing to `--out <FILE>`). |
 
 ## Safe root checkpoint discovery (`--strategy`)
@@ -807,14 +836,18 @@ Starting from `last_end` on a multi-agent trace can silently inherit already-com
 2. `task_start` — falls back to the start of the task (turn 1).
 3. `last_end` — last resort, emitting a warning when it sits at final completion.
 
-Use `--strategy before_failure` to target failure recovery or inspect `root.candidates` to pick a cut manually.
+Use `--strategy before_failure` to target failure recovery, `--project <NAME>` to scan recorded project sessions in batch, or inspect `root.candidates` to pick a cut manually.
 
-## Admission, Pareto frontier & archive
+## Trust region, tiered screening, Pareto frontier & archive
 
-- **Admission modes**: `pass`, `improve_or_maintain`, and `pareto_non_dominated`, with optional `requireAggregatePass`, `minPassRate`, `maxTreeSteps`, and `maxTreeOutputTokens` caps.
+- **Tiered L0 / L1 screening (`v0.2.2+`)**: Zero-replay L0 `preflight` filters invalid or pure-refactor candidates before calling models; L1 `canary` screens on a small task subset before full L2 search.
+- **Immutable harness snapshots & `mutation` trust region (`v0.3.0`–`v0.3.2`)**: Materializes each candidate under `candidates/<id>/harness/` (copying Cordis patch files plus transitively referenced `.yml`/`.yaml`/`.json`/`.mjs`/`.js`/`.cjs` deps and `includeFiles`), enforces SHA-256 verification before/after every task Replay (`harness_tampered` on mismatch), and bounds edits via `mutation` (`allowFields`/`frozenFields`, `maxChangedFiles`, `maxChangedLines`, `maxChangedChars`, `maxTotalChars`, `maxTotalLines`, `maxSystemChars`, `extraFrozenFiles`). Equal candidates tie-break by Occam `complexity` (`totalChars`, `totalLines`).
+- **Anti-tampering & dataset isolation (`v0.3.0`–`v0.3.2`)**: `freezeEvalSpecs` hashes search/validation specs, `aggregateConfig`, `command` overlays/scripts, transitive deps, and `extraFrozenFiles` (`eval_tampered` on change); cross-split duplicate `(project, store, sessionId, at|turn)` checkpoints — including mixing `at` and `turn` on the same session — are rejected.
+- **Admission integrity, regression & seed-drift gates**: Supports `pass`, `improve_or_maintain`, and `pareto_non_dominated`, with `requireAggregatePass`, `minPassRate`, `maxEvalErrors` (default `0`), `allowZeroPass` (default `false`), `requireCompletePairs`, `maxInconclusiveRate`, `minStrictPassRate`, `maxRegressions`, `maxRegressionRate`, `maxStrictRegressionRate`, `maxTreeSteps`, `maxTreeOutputTokens`, and cached seed-drift guards (`maxSeedPassRateDrop`, `maxSeedTreeStepsRatio`, `maxSeedTreeOutputTokensRatio`).
+- **Validation & Fresh-Seed holdout**: Optional in-loop `validation` returns strictly sanitized aggregate metrics to `proposer-input.json` (exception `internalError` stays archive-internal unless `--include-internal-errors` / `--debug` is set). Post-search `holdout` (and standalone `verify`) compares against a freshly sampled seed baseline, tracks `holdoutHash` for safe `--resume` invalidation, and marks exhausted-budget reruns as `unverified`.
 - **Strict null preservation**: Missing or partial (`accountingComplete: false`) tree metrics stay `null`/`inconclusive` and never fall back to root-only cost or falsely dominate another candidate.
 - **Parent selection policies**: `best`, `pareto`, `latest_admitted`, and `explore_ucb`.
-- **Filesystem archive**: atomic `state.json`, append-only `events.jsonl`, per-candidate `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
+- **Filesystem archive**: Atomic `state.json`, append-only `events.jsonl`, per-candidate `harness/` snapshots, `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, `verification.json`, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
 
 ## CLI resolution order
 
@@ -854,15 +887,18 @@ Read https://dsh-agent-rsi.github.io/llms.txt and
 https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 
 1. Verify the offline demo runs cleanly in a temporary directory.
-2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml.
-3. Record a baseline session, pick a valid checkpoint (prefer before_delegation or
-   task_start on multi-agent traces via dsh-orchestrator discover --strategy auto),
-   and propose one focused harness change to reduce unnecessary tool calls without
-   regressing required gates.
+2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml
+   (plus regression_gate / reliability integrity bounds in aggregate.yaml).
+3. Record baseline sessions under a project (dsh-replay record --project <name> --task <id>),
+   pick valid checkpoints (prefer before_delegation or task_start on multi-agent traces
+   via dsh-orchestrator discover --project <name> --strategy auto), and propose one focused
+   harness change (prefer Cordis --patch for deeper edits since --system only appends at
+   order 10300) within the mutation trust region.
 4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3
-   (or orchestrate a resumable campaign with dsh-orchestrator run).
+   (or orchestrate a resumable L0/L1/L2/L3/Holdout campaign with dsh-orchestrator run
+   and standalone dsh-orchestrator verify).
 5. Evaluate with dsh-eval compare and dsh-eval aggregate. Report Wilson 95% CI,
-   noise gates, and McNemar power honestly (never claim significance if underpowered).
+   regression rate, integrity counts, noise gates, and McNemar power honestly.
 6. Generate HTML and Markdown reports with dsh-reader.
 ```
 
@@ -877,7 +913,7 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 - Install `dsh-reader` in `web` profile to inspect `*.replay.json` and `*.eval.json` directly inside the DSH right sidebar.
 
 ### Automated & Custom Orchestration Loops
-Use `dsh-orchestrator` for declarative, resumable campaigns (`validate`, `discover --strategy`, `run --resume`, `status`, `report`), or call the CLIs programmatically with `--json` mode:
+Use `dsh-orchestrator` for declarative, resumable campaigns (`validate`, `discover --strategy --project`, `run --resume`, `verify`, `status`, `report`), or call the CLIs programmatically with `--json` mode:
 
 ```bash
 printf '{"action":"validate","spec":"evaluation.yaml"}\n' | dsh-eval --json
@@ -892,11 +928,13 @@ All errors exit nonzero and print a structured JSON error envelope:
 
 ## Guardrails Every Agent Should Respect
 
-1. Never treat `status: "completed"` as task success — check `dsh-eval` `verdict.status` / `admissionVerdict`.
+1. Never treat `status: "completed"` as task success — check `dsh-eval` `verdict.status` / `admissionVerdict` and never mask `binary.error > 0` or `inconclusive` runs.
 2. Never add `reasoningTokens` into `outputTokens`; keep `null` as unknown/`inconclusive` (and never fall back from `accountingComplete: false` tree metrics to root-only cost).
-3. Never hide `notRestored` boundaries, `validity: "conditional_new_turn"`, or `validity: "isolated_subagent_start"`.
-4. Never claim statistical significance when `mcnemar.underpowered === true`.
-5. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.
+3. Never hide `notRestored` boundaries, `validity: "conditional_new_turn"`, `validity: "isolated_subagent_start"`, or `agentPreset` / `gitignored_files` limitations.
+4. Never claim statistical significance when `mcnemar.underpowered === true`; always inspect paired `regression` rates alongside overall pass rate.
+5. Respect `mutation` trust-region caps, immutable harness snapshots, and `freezeEvalSpecs` manifests — never bypass `harness_tampered` or `eval_tampered` halts.
+6. Isolate Validation/Holdout data: `orchestrator` sanitizes JSON outputs (and strips `internalError` from `run`/`status` by default), but if an autonomous agent has local shell access on the same host, enforce OS-level filesystem permissions so it cannot read holdout specs or `archive/`.
+7. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.
 
 ---
 
@@ -930,6 +968,10 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 - **Step limits**: `--max-steps` applies to the **root agent only**. Use `--max-tree-steps N` to bound combined root + in-process local subagent steps (external out-of-process subagents are not intercepted). A single step may include retries and multiple tool calls.
 - **Multi-agent validity & attribution**: Isolated subagent turn-start replays report `validity: "isolated_subagent_start"` because the child runs as a new root session outside its original parent context — validate promising child variants against the full parent tree before final admission. Subagent `workspaceAttribution` fails closed to `ambiguous` / `unknown` for shell/opaque tools, `~/` paths, `workspace-root/change`, or missing logs.
 - **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt/tree totals (`accountingComplete: false`) are `null` — never coerced to `0`.
+- **DSH runtime & mutation surface constraints**:
+  - Sessions recorded with an `agentPreset` cannot currently be executed via `dsh-replay run`/`compare`.
+  - `--system` appends a `replay:variant-system` section at `order: 10300`; it cannot delete or rewrite built-in DSH system instructions. Use a Cordis `--patch` (and `mutation.includeFiles` for non-static assets read via `fs.readFileSync`) for deeper harness changes.
+  - `orchestrator` sanitizes JSON feedback (and strips `internalError` from `run`/`status` by default), but does **not** enforce OS-level filesystem isolation against a same-host autonomous Proposer with shell access.
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
@@ -943,6 +985,9 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 | P1 | Interactive landing page & automated upstream release docs sync | Ready |
 | P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Ready |
 | P1 | Multi-agent full-tree accounting, DAG views, workspace attribution & `orchestrator` (`v0.2.0`) | Ready |
+| P1 | Project scoping & batch recording index (`replay` / `eval` / `reader` / `orchestrator` `v0.2.1`) | Ready |
+| P1 | Tiered L0 `preflight` & L1 `canary` screening (`orchestrator` `v0.2.2`) | Ready |
+| P1 | Immutable harness snapshots, `mutation` trust region, `freezeEvalSpecs`, paired `regression_gate`, integrity guards, sanitized `validation` & Fresh-Seed `holdout` (`v0.3.0`–`v0.3.2`) | Ready |
 | P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
 | P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |
@@ -962,16 +1007,16 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 <!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | Component | Version / Source | CLI Binaries | Protocol |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.0` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.2.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.2.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
-| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.2.0` | `dsh-orchestrator`, `dsh-rsi-orchestrator` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.1` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.3.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.3.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.3.2` | `dsh-orchestrator`, `dsh-rsi-orchestrator` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| Requirement | Replay `0.2.0` | Eval `0.2.0` | Reader `0.2.0` | Orchestrator `0.2.0` |
+| Requirement | Replay `0.2.1` | Eval `0.3.0` | Reader `0.3.0` | Orchestrator `0.3.2` |
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | Required | Only if no `workspaceDiff` | Not required | Via `replay` / `eval` |
@@ -986,30 +1031,32 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 Captured verbatim from the currently pinned package versions during `npm run sync:upstream`.
 
 <!-- BEGIN:AUTO:CLI_HELP -->
-### `dsh-replay --help` (`0.2.0`)
+### `dsh-replay --help` (`0.2.1`)
 
 ```text
-dsh-replay (dsh-rsi-replay) 0.2.0
-  record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
+dsh-replay (dsh-rsi-replay) 0.2.1
+  record (<PROMPT> | --prompt TEXT) [--project NAME] [--task ID] [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
   recorder --out PATCH.yml [--store DIR] [--account]
-  inspect --id ID [--event N] [--store DIR] [--text] [--tree]
-  replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
-  fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
-  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
+  list [--project NAME [--task ID]]
+  inspect --id ID [--project NAME] [--event N] [--store DIR] [--text] [--tree]
+  replay --id ID [--project NAME] (--turn N | --event N) [--count N] [--store DIR] [--text]
+  fork --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR]
+  run --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
       [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
-  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
+  compare --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
       (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
   --json    Read one request from stdin. See PROTOCOL.md.
   --version Print version.
-Store defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash>.
-Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.
+Store defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash> (or <projectsDir>/<project>/stores/<repo-hash> when --project is set).
+Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/ (or <projectsDir>/<project>/branches/ when --project is set).
+Projects root defaults to DSH_REPLAY_PROJECTS_DIR or $DSH_HOME/replay-projects.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.2.0`)
+### `dsh-eval --help` (`0.3.0`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.2.0
+dsh-eval (dsh-rsi-eval) 0.3.0
   evaluate --result (<FILE> | -) --spec <FILE>
   compare --result (<FILE> | -) --spec <FILE>
   aggregate --result (<FILE> | -) [--config <FILE>]
@@ -1020,10 +1067,10 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`0.2.0`)
+### `dsh-reader --help` (`0.3.0`)
 
 ```text
-dsh-reader (dsh-rsi-reader) 0.2.0
+dsh-reader (dsh-rsi-reader) 0.3.0
 Read-only viewer and report generator for DeepSeek Harness replay JSON artifacts.
 
 Usage:
@@ -1046,14 +1093,15 @@ Output safety:
   Refuses to overwrite an existing --out file unless --force / -f is passed.
 ```
 
-### `dsh-orchestrator --help` (`0.2.0`)
+### `dsh-orchestrator --help` (`0.3.2`)
 
 ```text
-dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0
+dsh-orchestrator (dsh-rsi-orchestrator) 0.3.2
   validate --config <FILE>
-  discover (--id <SESSION_ID> | --record <RECORD.json>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
-  run --config <FILE> --archive <DIR> [--resume] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
-  status --archive <DIR>
+  discover (--id <SESSION_ID> [--project <NAME>] | --record <RECORD.json> | --project <NAME>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
+  run --config <FILE> --archive <DIR> [--resume] [--include-internal-errors] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  verify --archive <DIR> --holdout <FILE> [--candidate <ID>] [--out <FILE>] [--replay-bin <BIN>] [--eval-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  status --archive <DIR> [--include-internal-errors]
   report --archive <DIR> [--out <FILE>]
   --json     Read one UTF-8 JSON request from stdin. See PROTOCOL.md.
   --version  Print version.
@@ -1081,7 +1129,7 @@ dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0
 
 This page is **generated automatically** from `data/ecosystem.json`, `data/cli-help.json`, and `data/upstream-changelogs.json`.
 
-- Last semantic sync: `2026-12-22T19:26:55.194Z`
+- Last semantic sync: `2026-12-23T15:19:51.083Z`
 - Tested DeepSeek Harness: `0.3.0-rc.4`
 - Node.js requirement: `>= 22`
 
@@ -1089,10 +1137,10 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 | Package | Channel | Version / Tag | Main Commit | Install Spec |
 | --- | --- | --- | --- | --- |
-| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.0` (`v0.2.0`) | [`8a879c3`](https://github.com/dsh-agent-rsi/replay/commit/8a879c37be4912f1d303ed4fcc3ec162ecf3124a) | `@dsh-agent-rsi/replay@0.2.0` |
-| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.2.0` (`v0.2.0`) | [`70afacd`](https://github.com/dsh-agent-rsi/eval/commit/70afacd1a184738269b0ebe0ae848bf6614793bb) | `@dsh-agent-rsi/eval@0.2.0` |
-| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.2.0` (`v0.2.0`) | [`1eafc07`](https://github.com/dsh-agent-rsi/reader/commit/1eafc078d5ee6aaf2158520091307f508497c775) | `@dsh-agent-rsi/reader@0.2.0` |
-| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.2.0` (`v0.2.0`) | [`75a94db`](https://github.com/dsh-agent-rsi/orchestrator/commit/75a94db16ddb907653a85386bbee925125b6a24e) | `@dsh-agent-rsi/orchestrator@0.2.0` |
+| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.1` (`v0.2.1`) | [`d12cb52`](https://github.com/dsh-agent-rsi/replay/commit/d12cb52ef91922a47c3f3398bc54c047b7fd9e24) | `@dsh-agent-rsi/replay@0.2.1` |
+| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.3.0` (`v0.3.0`) | [`91b2962`](https://github.com/dsh-agent-rsi/eval/commit/91b2962e39a6892f96a2de7bddaa1f051dd1b849) | `@dsh-agent-rsi/eval@0.3.0` |
+| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.3.0` (`v0.3.0`) | [`8132b83`](https://github.com/dsh-agent-rsi/reader/commit/8132b83d60b17fb4a9065f010598b59dcd77e9a7) | `@dsh-agent-rsi/reader@0.3.0` |
+| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.3.2` (`v0.3.2`) | [`22ea429`](https://github.com/dsh-agent-rsi/orchestrator/commit/22ea429d473b6efa48de902fb27c761b304d7bbe) | `@dsh-agent-rsi/orchestrator@0.3.2` |
 
 ## How Auto-Sync Works
 
@@ -1100,7 +1148,19 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 2. A daily scheduled workflow (`sync-docs.yml`) also checks npm and GitHub for new releases as a fallback.
 3. `scripts/sync-ecosystem.mjs` updates `data/ecosystem.json`, captures verbatim `--help` outputs, refreshes `examples/offline-rsi-demo` and its HTML reports, and opens/updates a PR **only when semantic data changes** (never empty timestamp-only PRs).
 
-## dsh-agent-rsi/replay (`0.2.0`)
+## dsh-agent-rsi/replay (`0.2.1`)
+
+### [0.2.1] - 2026-12-23
+
+#### Added
+- First-class `--project <name>` support (`projects.mjs`) with isolated per-project stores (`<projectsDir>/<project>/stores/<repo-hash>`), default branch checkouts (`<projectsDir>/<project>/branches/`), and concurrency-safe atomic per-session recording indices (`<projectsDir>/<project>/records/<safe-id>.json`, `mode: 0o600`), configurable via absolute `DSH_REPLAY_PROJECTS_DIR` (default `$DSH_HOME/replay-projects`).
+- Optional `--task <ID>` label on `record` and `list` (confined to `record`/`list` so it never collides with `eval`'s spec-derived `task`), plus strict lowercase 32-char Windows-safe project ID validation and `outside(root, projectDir)` worktree protection.
+- New read-only `dsh-replay list [--project <NAME> [--task <ID>]]` JSON v1 action reporting projects, sorted recording summaries (excluding `finalText`), and bounded `corruptFiles` reasons (`invalid_json` | `invalid_record` | `id_mismatch`).
+- Verified project membership checks on consuming actions (`inspect`, `replay`, `fork`, `run`, `compare`) matching both root and recorded `subagentCheckpoints`/`missingCheckpoints` session IDs strictly in `cli.mjs` (keeping `plugin.mjs` project-unaware), plus a helpful missing-snapshot hint when `--project`/`--store` is omitted.
+
+#### Fixed
+- Replaced `git clone --branch <s-64hex-seq>` in `restore()` with `git init` + `git fetch` (via `file://` URL) + `git checkout -B replay FETCH_HEAD` (removing `FETCH_HEAD` afterward) and persisted `core.longpaths=true` in newly created bare snapshot stores and restored checkouts. Eliminates ~85 characters of Git ref/lockfile path overhead (`refs/remotes/origin/s-<64hex>-<seq>.lock`) to prevent Windows `update_ref failed` errors on deep output/archive directories.
+
 
 ### [0.2.0] - 2026-12-22
 
@@ -1139,18 +1199,26 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Fixed `snapshot.ignored` overcounting on nested ignored directories by switching to `git status --porcelain=v1 --ignored=matching --no-renames -z`.
 - Reused each arm's computed final Git tree SHA (`workspaceDiff.tree`) in `compareWorkspaces` and `comparison.stability`, avoiding redundant Git tree recomputation across large repeated comparisons.
 
-
-### [0.1.4] - 2026-12-21
-
-#### Added
-- `compare --repeats N` (1–10, capped at 10 total arms) supporting pure A/A variance tests (`compare --id <ID> --turn <T> --repeats 2` with no variant) and repeated multi-arm A/B runs, tagging arms with `group` and `repeat` and reporting per-group `comparison.stability` (`allSameStatus`, `allSameFinalText`, `allSameWorkspace`).
-- Snapshot completeness metadata: `snapshot.ignored` counts top-level gitignored entries skipped at capture time (using `git ls-files --directory`), and `fork`/`run`/`compare` declare `notRestored: ["gitignored_files", "env_vars", "external_side_effects"]`.
-- Wall-clock phase timing breakdown (`timing`: `{ totalMs }` on `record`; `{ forkMs, runMs, totalMs }` on `run`; `{ forkMs, runMs, diffMs, totalMs }` on `compare`).
-- Lightweight provenance fields on `record`, `run`, and `compare` responses: `engineVersion`, `startedAt`, `finishedAt`, and `variant.patchSha256` whenever a Cordis `--patch` file is used.
-
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/eval (`0.2.0`)
+## dsh-agent-rsi/eval (`0.3.0`)
+
+### [0.3.0] - 2026-12-23
+
+#### Added
+- Paired `regression` summary on every `aggregate` comparison (`pairedTasks`, `excludedTasks`, `unpairedBaselineTasks`, `unpairedTreatmentTasks`, `completePairs`, `baselinePassCount`, `strictBaselinePassCount`, `regressedCount`, `nonPassFromPassCount`, `fixedCount`, `regressionRate`, `strictRegressionRate`, `regressedTaskIds`, `nonPassFromPassTaskIds`, `fixedTaskIds`).
+- Optional `regression_gate` in `aggregateConfig` (`max_rate`, `max_strict_rate`, `max_count`, `max_non_pass_from_pass`, `require_complete_pairs`, `required`) and integrity fields in `reliability_gates` (`min_strict_pass_rate`, `max_errors`, `max_inconclusive_rate`); omitting them preserves existing `configHash` values.
+
+#### Fixed
+- Prevented configured `aggregate` gates (e.g., `reliability_gates` checking decisive `passRate`) from masking treatment/A-A evaluation `error` runs as `pass`: unless a required `reliability_gate` explicitly permits the observed error count via `max_errors`, any `error` run now produces `status: "error"`.
+
+
+### [0.2.1] - 2026-12-23
+
+#### Added
+- Stateless `project` label validation and pass-through in `evaluate` and `compare` (reducing matching labels to one task-level `project` and rejecting conflicting labels).
+- Fail-closed cross-project isolation guard in `aggregate` across all four input shapes (single compare, array, `{ tasks }`, `{ runs }`): rejects mixed or partially tagged projects by default and rejects wrapper-level `project` keys; supports opt-in `allow_mixed_projects: true` in `aggregateConfig` to emit sorted `projects[]` and `untaggedTaskCount` (preserving existing `configHash` when omitted).
+
 
 ### [0.2.0] - 2026-12-22
 
@@ -1159,29 +1227,22 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Optional `resourceDeltas.tree` and `resourceDeltas.subagentCount` in `compare` when either arm reports multi-agent tree/subagent metrics.
 - `aggregate` resource series and `noise_gates` support for `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*` (`count`, `activations`, `maxDepth`, `failed`), preserving `null` values as `inconclusive`.
 
-
-### [0.1.0] - 2026-12-22
-
-#### Added
-- Pure-Node cross-platform CLI (`dsh-eval` and `dsh-rsi-eval`) and ESM library (`index.mjs`) with JSON v1 protocol (`schemaVersion: 1`, `producer: "dsh-agent-rsi/eval"`), supporting `validate`, `evaluate`, `compare`, `aggregate`, `--result -` piping, and `--json` stdin mode.
-- Declarative YAML/JSON v1 spec validator (`spec.mjs`) with strict schema/key checks, deterministic `specHash`, glob matching, and cross-platform POSIX path validation for command overlays.
-- Uniform `{ status, score, explain }` verdicts with strict gate precedence (`error > fail > inconclusive > pass > skipped`) without forcing a composite score across quality, cost, and latency.
-- Deterministic built-in evaluators with zero model SDK dependencies:
-  - `metric`: prototype-safe dotted path checks (`equals`, `min`, `max`, `exists`) treating missing/null numeric fields as `inconclusive`.
-  - `diff`: workspace path constraints (`forbidden_paths`, `allowed_paths`, `required_paths`, `max_files`, `require_changes`) using precomputed `workspaceDiff` or an isolated Git fallback.
-  - `command`: test/script runner with optional temporary workspace isolation (`isolate`), file `overlay`, stdout regex checks, and timeouts.
-- Extensible `external` stdin/stdout evaluator contract supporting trajectory checks, LLM-as-judge (`specDir`, `workspaceDiff.patch`/`stat`, `min_score`), and blind pairwise comparison:
-  - Strict candidate whitelist isolating blind judges from arm identity metadata and stripping evaluator `verdict.explain` by default (opt-in via `expose_evaluator_explain` and `expose_fields`).
-  - `swap_order` verification checking winner consistency, verdict status agreement, and `scoreDelta`.
-  - `run_if_status` gating and `admissionVerdict` aggregation so required pairwise failures block admission while advisory pairwise errors stay non-blocking.
-- Multi-arm comparison (`compare`) with strict explicit `baseline` validation, `gateChange`, `evaluatorDeltas`, `resourceDeltas`, Pareto `relation` + `observedRelation` (returning `incomparable` when missing dimensions prevent dominance claims), and `group`/`repeat`/`resources` pass-through compatible with `@dsh-agent-rsi/replay` v0.1.4+.
-- Offline statistical aggregation (`aggregate` + zero-dependency `stats.mjs`) supporting repeat pass-rate & Wilson 95% confidence intervals, numeric dispersion (`mean`, `median`, `sd`, `se`, consistency-scaled `MAD`, `IQR`), task-level paired exact one-sided McNemar tests (preventing repeat pseudo-replication), noise gates (`mad`/`sd`/`se` with `min_delta` floor), reliability gates, and single-group A/A summaries.
-- Automated GitHub Actions CI (`ci.yml`) and tag-driven release workflow (`release.yml`) with Ubuntu + Windows verification, `CHANGELOG.md`-driven GitHub Release notes, tarball checksums, and npm OIDC Trusted Publishing with provenance.
-- Adaptive light/dark SVG banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and bilingual documentation (`README.md`, `README.zh-CN.md`, `PROTOCOL.md`, `PROTOCOL.zh-CN.md`).
-
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/reader (`0.2.0`)
+## dsh-agent-rsi/reader (`0.3.0`)
+
+### [0.3.0] - 2026-12-23
+
+#### Added
+- Render optional paired `regression` rates/counts (including `strictRegressionRate` when it differs and escaped `regressedTaskIds`) as a conditional `Regression` column in `eval-aggregate` HTML and Markdown reports.
+- Display evaluation integrity badges (`err:N`, `inc:N`) in the `Group Reliability` table when error, inconclusive, or skipped runs are present, and rebuild `lib/client.js`.
+
+
+### [0.2.1] - 2026-12-23
+
+#### Added
+- Extract and display optional `project` (plus `projects[]` / `untaggedTaskCount` on mixed `eval aggregate` outputs and `task` on `replay record`) across HTML topbars, Markdown headers, and the rebuilt DSH Web/Desktop plugin (`lib/client.js`), with strict HTML and Markdown escaping.
+
 
 ### [0.2.0] - 2026-12-22
 
@@ -1190,54 +1251,42 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Support for `@dsh-agent-rsi/eval` multi-agent `resourceDeltas.tree` and `subagentCount` in `eval` compare reports.
 - Adaptive light/dark SVG cover banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and aligned README navigation and Shields.io status badges, bundled in npm tarballs.
 
-
-### [0.1.0] - 2026-12-22
-
-#### Added
-- Zero-dependency ESM core (`src/`, zero `node:*` imports) and dual CLI (`dsh-reader` and `dsh-rsi-reader`) supporting file input, async chunked stdin piping (avoiding non-blocking `EAGAIN`), offline single-file HTML / Markdown output, atomic temp-file writes, and input-overwrite / `--force` protection (including symlink/hardlink checks).
-- `@dsh-agent-rsi/replay` JSON v1 views (`compare`, `inspect`, `replay`, `run`, `record`, `fork`, `recorder`, and error envelope):
-  - Sequential `Turn -> Step` state-machine timeline preserving exact `seq` order even when events omit `turn`/`step` or start mid-step.
-  - 5 strictly separate token fields (`inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `reasoningTokens`) with `reasoningTokens` never summed into `outputTokens` and `null` preserved as `N/A`.
-  - Side-by-side `finalText` diff, `workspaceDiff` & `crossDiff` unified diff viewers with truncation alerts, and Bash/PowerShell copyable `dsh-replay` commands preserving custom `--store`.
-- `@dsh-agent-rsi/eval` JSON v1 views (`validate`, `evaluate`, `compare`, `aggregate`, and error envelope):
-  - `compare`: verdict banner, provenance, arms verdicts, treatment comparison matrix (`single` / `pairwise` / `admission` / `gateChange` / `pareto`), `resourceDeltas`, collapsible evaluator evidence, and pairwise `winner` column.
-  - `aggregate`: group reliability table (pass rate, strict pass rate, Wilson 95% CI, `flaky` flag, task-level pass rate), task-level exact one-sided McNemar comparisons, collapsible noise/reliability gates, and numeric dispersion stats (`mean`, `median`, `min`, `max`, `sd`, `se`, `mad`, `iqr`).
-- DSH Web/Desktop plugin (`@dsh-agent-rsi/reader/client`, `cordis.patch.yml`, `lib/client.js`):
-  - Claims dedicated `*.replay.json` / `*.eval.json` workspace files and adds a sidebar Guide tab to drop, pick, or paste any `.json` report.
-  - Renders inside `<iframe sandbox="allow-scripts" srcdoc="...">` (strictly omitting `allow-same-origin`) for XSS isolation.
-  - Supports both Base64 string (`0.3.0-rc.4`) and `Uint8Array` `workspaceFiles.readBytes` payloads with strict Base64 validation, 2 MiB paged reads stitching multi-byte UTF-8 boundaries, and `workspace-file/too-large` retry.
-  - Cross-platform POSIX module ID resolution in `scripts/build-dsh-client.mjs`.
-- Security hardening across HTML and Markdown outputs: strict HTML entity escaping, safe JSON-in-`<script>` escaping (`<` → `\u003c`, `\u2028`, `\u2029`), strict CSP (`default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;`), DOM `textContent`-only client script, dynamic backtick fences (`mdFence`), and complete inline/cell/code Markdown escaping (`mdCell`, `mdInline`, `mdCode`).
-- Automated GitHub Actions CI (`ci.yml`) on `ubuntu-latest` and `windows-latest`, and tag-driven release workflow (`release.yml`) with `CHANGELOG.md`-driven GitHub Release notes, tarball checksums, and npm OIDC Trusted Publishing with provenance.
-
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/reader/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/orchestrator (`0.2.0`)
+## dsh-agent-rsi/orchestrator (`0.3.2`)
 
-### [0.2.0] - 2026-12-22
-
-#### Added
-- Adaptive light/dark SVG cover banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and aligned README navigation and Shields.io status badges, bundled in npm tarballs.
+### [0.3.2] - 2026-12-23
 
 #### Fixed
-- Changed `discover` default root checkpoint recommendation from `last_end` (which can inherit completed subagent/tool outputs and produce false wins) to `strategy: "auto"` (`before_delegation` → `task_start` → `last_end`), added `--strategy auto|before_delegation|task_start|before_failure|last_end`, exposed `root.selectedStrategy` and `root.candidates` (`task_start`, `before_delegation`, `before_failure`, `last_end`), and warned when `last_end` is at final completion.
-- Added Windows `.cmd`/`.bat` shim resolution (`parseWin32Shim`, `buildWin32CmdInvocation`, `resolveWin32Command`) in `tools.mjs` (used for `dsh-replay`, `dsh-eval`, `dsh-reader`, and array-form `proposer` commands) and E2E `dsh` detection in `orchestrator.test.mjs`.
+- Rejected mixing `at` and `turn` checkpoint styles on the same `(project, store, sessionId)` across search `tasks`, `validation.tasks`, and `holdout.tasks` (including standalone `verify` via `state.reservedTasks`), closing the `turn: 1` vs `at: 6` cross-split alias gap with zero extra subprocess overhead (`config.mjs`).
+- Added per-task pre- and post-Replay `checkHarnessSnapshot` verification for both baseline and candidate inside `runTaskEvaluation` (covering canary, full L2, validation, and holdout), halting immediately with `harness_tampered` if a snapshot is modified between tasks (`loop.mjs`).
+- Stripped archive-internal `internalError` from `run` and `status` CLI JSON responses by default so direct CLI callers cannot observe private validation `sessionId`s, exposing it only with explicit `--include-internal-errors` / `--debug` (`includeInternalErrors: true`) (`cli.mjs`).
 
 
-### [0.1.2] - 2026-12-22
+### [0.3.1] - 2026-12-23
 
 #### Fixed
-- Added `npm ci` to the `publish-npm` job in `.github/workflows/release.yml` so `prepublishOnly` (`npm test`) has `yaml` installed before `npm publish --provenance` runs.
-
-
-### [0.1.1] - 2026-12-22
-
-#### Changed
-- Excluded `budget` from `configHash` so campaigns can increase `maxRounds`, `maxCandidates`, or `maxReplayCalls` and resume cleanly with `--resume` without hitting a `configHash mismatch`.
-- Updated `compareParetoPair()` to skip dimensions that are `null` on both candidates (e.g., `score` on pass/fail-only specs) while keeping one-sided `null` values and all-`null` pairs strictly `incomparable`.
+- Added `holdoutHash` (`computeHoldoutHash`) covering holdout tasks/checkpoints, eval spec & dependency file hashes, aggregate/admission config, repeats, and candidate/seed `manifestHash`. On `--resume`, cached `state.holdout` results are reused only when `holdoutHash` matches and status is neither `error` nor `unverified`; when holdout changes with insufficient remaining `replayCalls` budget, `state.holdout` is overwritten with `status: "unverified"` (`holdout_unverified` event) instead of keeping a stale `admitted` verdict (`harness.mjs`, `loop.mjs`).
+- Separated persistent `state.evalFreeze` (search/validation specs only, allowing operators to swap holdout specs legitimately before `--resume`) from an in-memory session holdout freeze so mid-run holdout tampering by a proposer still halts immediately with `eval_tampered`.
+- Added `verifyHarnessSnapshot(candidate)` enforcing `manifest.json`, inline `.md` content, file-level `sha256` (with path-traversal checks), `filesHash`, and `manifestHash` before parent inheritance, before Replay execution, on `--resume`, after preflight, and during `validation`/`holdout` verification. Removed the silent fallback in `resolveExecVariant`; tampering logs `harness_snapshot_violation` and fails closed with `HARNESS_SNAPSHOT_TAMPERED` (`status: "error"`, `stopReason: "harness_tampered"`).
+- Sanitized operational exceptions thrown during the `validation` stage so raw `err.message` (which may contain private validation `sessionId`s) is preserved only in archive-internal `candidate.internalError`, while `candidate.reason` and `proposer-input.json` always expose `"Validation infrastructure error."` (with defense-in-depth masking in `summarizeCandidatesForProposer`).
+- Enforced cross-split task identity isolation (`(project, store, sessionId, at|turn)`) across search `tasks`, `validation.tasks`, and `holdout.tasks` so renaming a task ID cannot leak the same session checkpoint across splits (`config.mjs`).
 
 #### Added
-- Expanded real `@dsh-agent-rsi/eval` integration test coverage to verify treatment rejection through `aggregate` alongside admission and `baselineMode: "parent"` inheritance.
-- First release published via GitHub Actions OIDC Trusted Publishing with npm provenance.
+- Documented a recommended strict autonomous RSI configuration template in `PROTOCOL.md` and `PROTOCOL.zh-CN.md`.
+
+
+### [0.3.0] - 2026-12-23
+
+#### Added
+- Immutable per-candidate harness snapshots (`candidates/<id>/harness/` with `manifest.json`, inline `.md` files, and `files/` recursively copying Cordis patch files plus transitively referenced `.yml`/`.yaml`/`.json`/`.mjs`/`.js`/`.cjs` plugins/configs and `includeFiles`), inheriting parent snapshots when `variantDelta.patch` is omitted and adding Occam `complexity` (`totalChars`, `totalLines`) tie-breaking in `selectBestCandidate` (`harness.mjs`, `archive.mjs`, `loop.mjs`).
+- Structural `mutation` trust region (`allowFields` / `frozenFields`, `maxChangedFiles`, `maxChangedLines`, `maxChangedChars`, `maxTotalChars`, `maxTotalLines`, `maxSystemChars`, `includeFiles`, `extraFrozenFiles`, `freezeEvalSpecs`) comparing immutable parent/candidate snapshots so rewriting plugins behind an unchanged YAML patch still trips the mutation budget (`stage: "mutation"`, 0 replay calls).
+- Deep `freezeEvalSpecs` anti-tampering manifest (`state.evalFreeze`) hashing search/validation/holdout specs, `aggregateConfig` files, `command` overlays, `command`/`external` scripts with transitive JS/YAML/JSON deps, and `extraFrozenFiles`, halting immediately with `eval_freeze_violation`, `status: "error"`, and `stopReason: "eval_tampered"` on modification or deletion.
+- Extended `admitCandidate` evaluation integrity, paired regression, zero-pass, and cached seed-drift gates (`maxEvalErrors` default `0`, `allowZeroPass` default `false`, `requireCompletePairs`, `maxInconclusiveRate`, `minStrictPassRate`, `maxRegressions`, `maxRegressionRate`, `maxStrictRegressionRate`, `maxSeedPassRateDrop`, `maxSeedTreeStepsRatio`, `maxSeedTreeOutputTokensRatio`) with `errorCount` checked before pass-rate/mode verdicts so operational errors never masquerade as admissions.
+- Optional in-loop `validation` stage (`stage: "validation"`) running after L2 `admitted` and feeding strictly sanitized aggregate metrics (no task IDs, session IDs, or raw `explain` text) into `proposer-input.json`.
+- Post-search independent `holdout` verification (inline or external YAML/JSON path, excluded from `configHash` alongside `budget`, reserving `holdout.tasks.length` from `budget.maxReplayCalls`) paired against a **Fresh Seed** baseline in Phase 3 (idempotent on `--resume` for the same non-error candidate) and via the new standalone `dsh-orchestrator verify` CLI action, recording `holdout/<id>/verification.json`, `state.holdout`, `status` output, and `## Holdout Verification` in `summary.md` without modifying `frontierIds` or `bestCandidateId`.
+
+#### Fixed
+- Preserved same-drive directory layout in `computeCommonAncestor` when `mutation.includeFiles` contains a path on a different Windows drive, and removed `configPath` from `validateHoldout` return objects so `loadHoldoutConfig(config.holdout)` is idempotent.
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/orchestrator/blob/main/CHANGELOG.md)

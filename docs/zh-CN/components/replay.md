@@ -8,9 +8,10 @@
 
 | Action | 调用模型？ | 作用 |
 | --- | --- | --- |
-| `record` | 是 | 启动 `dsh headless` 并开启检查点录制；返回会话 `id`、`store`、`checkpoints`、`missingCheckpoints` |
+| `record` | 是 | 启动 `dsh headless` 并开启检查点录制（支持 `--project`、`--task`）；返回会话 `id`、`store`、`checkpoints`、`missingCheckpoints` |
 | `recorder` | 否 | 生成独立的 Cordis patch YAML，便于手动 `dsh headless --patch ...` 录制 |
-| `inspect` | 否 | 列出到指定终点为止的事件前缀，并标记 `hasSnapshot` |
+| `list` | 否 | 列出已录制的 project 或指定 `--project` 下的会话索引（可按 `--task` 过滤） |
+| `inspect` | 否 | 列出到指定终点为止的事件前缀，并标记 `hasSnapshot`（支持 `--project`、`--tree`） |
 | `replay` | 否 | 离线读取指定事件或轮次窗口（`--text` 会显示正文与工具输出） |
 | `fork` | 否 | 恢复 Git 工作区快照并创建持久化子会话 |
 | `run` | 是 | 分叉并运行受限步数分支（`--max-steps`，默认 `1`），支持变体注入 |
@@ -50,6 +51,11 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 - **离线树检查**：`dsh-replay inspect --id "$ID" --tree` 离线读取 `subagent/catalog` 并自动跳过 fork 继承前缀。
 - **子代理隔离重放**：`record` 采集 `subagentCheckpoints`（`step/start, step 1`），支持 `run` / `compare` 直接重放无预设子代理（标记 `validity: "isolated_subagent_start"`）。
 - **Fail-closed 工作区写入归因**：`subagents.items[]` 提供 `writeActivity`、`workspaceAttribution`（`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`）、可选 `touchedPaths` / `opaqueTools`，仅在可证明安全时用字面 Git pathspec 计算 `workspaceDiff`。
+
+## 项目作用域（`v0.2.1+`）
+
+- 在 `record` 上传入 `--project <name>`（及可选 `--task <id>`），可将快照库（`<projectsDir>/<project>/stores/<repo-hash>`）、分支目录（`<projectsDir>/<project>/branches/`）与录制索引隔离在 `DSH_REPLAY_PROJECTS_DIR`（默认 `$DSH_HOME/replay-projects`）下。
+- 使用 `dsh-replay list [--project <name> [--task <id>]]` 离线查询项目或录制索引，并在 `inspect` / `replay` / `fork` / `run` / `compare` 上传入 `--project <name>`。
 
 ## Token 统计与安全说明
 

@@ -51,9 +51,18 @@ Never equate `status: "completed"` with task success. `dsh-eval` separates execu
 
 ## 6. Statistical Reliability
 
-`dsh-eval aggregate` provides four safeguards against noisy conclusions:
+`dsh-eval aggregate` provides six safeguards against noisy or misleading conclusions:
 
 1. **Wilson 95% CI**: Gives honest pass-rate intervals on small sample sizes (e.g., `6/6` yields `[0.610, 1.000]`, not a naive `100% ± 0%`).
 2. **Task-level flakiness**: `binary.flaky` tracks whether *any task* had inconsistent repeat outcomes (`flakyTasks > 0`), never confusing cross-task difficulty differences with flakiness.
 3. **Noise gates (`MAD` / `SD` / `SE`)**: Require treatment improvements over paired tasks to beat `max(min_delta, multiplier × noise)` (with `min_repeats`).
 4. **Exact one-sided McNemar**: Evaluates **task-level paired outcomes** (`b` = fail→pass, `c` = pass→fail) using exact `BigInt` binomial summation for `b + c <= 1022`. When fewer than `5` discordant tasks exist for `alpha = 0.05`, it explicitly flags `underpowered: true` and returns `inconclusive`.
+5. **Paired regression gate (`v0.3.0+`)**: Overall pass rate can stay flat while fixing one task and breaking another. `regression_gate` bounds pass→fail flips (`regressedCount`, `rate`, `strictRegressionRate`).
+6. **Evaluation integrity guards (`v0.3.0+`)**: `min_strict_pass_rate`, `max_errors`, `max_inconclusive_rate`, and the unconditional `binary.error > 0` check prevent infrastructure failures or missing verdicts from masquerading as passes.
+
+## 7. Harness Trust Region & Dataset Splits
+
+When running iterative campaigns in `dsh-orchestrator`, three additional layers protect against policy drift and overfitting:
+- **Structural trust region**: Immutable `candidates/<id>/harness/` snapshots (verified via SHA-256 before/after every task Replay) plus `mutation` file/line/char caps and deep `freezeEvalSpecs` hashes.
+- **Project scoping (`v0.2.1+`)**: `--project` isolates snapshot stores, branches, and recordings across benchmarks (`allow_mixed_projects: false` by default in `dsh-eval`).
+- **Search / Validation / Holdout separation**: Search sees full traces; Validation returns sanitized aggregate metrics only; Holdout runs once post-search against a Fresh-Seed baseline (`dsh-orchestrator verify` / `holdoutHash`), with strict cross-split `(project, store, sessionId, at|turn)` isolation.

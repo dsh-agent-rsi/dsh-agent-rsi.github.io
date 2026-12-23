@@ -51,9 +51,18 @@ DeepSeek Harness 将每次会话持久化为按 `seq`（从 `0` 开始）递增�
 
 ## 6. 统计可靠性（Statistical Reliability）
 
-`dsh-eval aggregate` 提供四道统计防线：
+`dsh-eval aggregate` 提供六道统计与完整性防线：
 
 1. **Wilson 95% 置信区间**：在小样本下给出诚实的通过率区间（例如 `6/6` 为 `[0.610, 1.000]`，而非天真的 `100% ± 0%`）。
 2. **任务级稳定性（Flaky）**：`binary.flaky` 仅反映是否存在「同一任务重复结果不一致」（`flakyTasks > 0`），绝不把不同任务的难度差异误标为 flaky。
 3. **噪声门禁（`MAD` / `SD` / `SE`）**：要求配对任务上的改进幅度超过 `max(min_delta, multiplier × noise)`（并检查 `min_repeats`）。
 4. **精确单侧 McNemar 检验**：严格在**任务级配对结果**（`b` = 败→胜，`c` = 胜→败）上使用 `BigInt` 精确二项求和（`b + c <= 1022`）。当 `alpha = 0.05` 下不一致任务数少于 `5` 个时，明确标记 `underpowered: true` 并返回 `inconclusive`。
+5. **配对退化率门禁（`v0.3.0+`）**：整体通过率持平时仍可能出现“修一个、坏一个”。`regression_gate` 直接约束原通过任务的退化数量与比例（`regressedCount`、`rate`、`strictRegressionRate`）。
+6. **评测完整性护栏（`v0.3.0+`）**：`min_strict_pass_rate`、`max_errors`、`max_inconclusive_rate` 以及无条件 `binary.error > 0` 检查，防止基础设施报错或缺失判定伪装成通过。
+
+## 7. Harness 信赖域与三层数据集隔离
+
+在 `dsh-orchestrator` 中运行多轮演化活动时，额外增加三层防漂移与防过拟合机制：
+- **结构信赖域**：为每个候选生成不可变 `candidates/<id>/harness/` 快照（每次任务 Replay 前后执行 SHA-256 复验），叠加 `mutation` 文件/行数/字符上限与 `freezeEvalSpecs` 深度冻结。
+- **Project 作用域隔离（`v0.2.1+`）**：`--project` 将不同基准的快照库、分支与录制索引隔离（`dsh-eval` 默认 `allow_mixed_projects: false`）。
+- **Search / Validation / Holdout 分离**：Search 可见完整轨迹；Validation 仅反馈脱敏聚合指标；Holdout 仅在搜索结束、候选固定后使用 Fresh-Seed 基线独立验收（`dsh-orchestrator verify` / `holdoutHash`），并强制跨数据集 `(project, store, sessionId, at|turn)` 隔离。

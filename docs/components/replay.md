@@ -8,9 +8,10 @@
 
 | Action | Model calls? | Purpose |
 | --- | --- | --- |
-| `record` | Yes | Run `dsh headless` with checkpoint recording enabled; returns session `id`, `store`, `checkpoints`, `missingCheckpoints` |
+| `record` | Yes | Run `dsh headless` with checkpoint recording enabled (`--project`, `--task`); returns session `id`, `store`, `checkpoints`, `missingCheckpoints` |
 | `recorder` | No | Emit a standalone Cordis patch YAML for manual `dsh headless --patch ...` recording |
-| `inspect` | No | List event prefix through inclusive endpoint with `hasSnapshot` markers |
+| `list` | No | List recorded projects or sessions under `--project` (optionally filtered by `--task`) |
+| `inspect` | No | List event prefix through inclusive endpoint with `hasSnapshot` markers (`--project`, `--tree`) |
 | `replay` | No | Read a window of recorded events or turns (`--text` exposes message/tool output) |
 | `fork` | No | Restore a Git checkout and create a persisted child session |
 | `run` | Yes | Fork and run a bounded branch (`--max-steps`, defaults to `1`) with optional variant overrides |
@@ -52,6 +53,11 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 - **Offline tree inspection**: `dsh-replay inspect --id "$ID" --tree` reads `subagent/catalog` offline and skips fork-inherited prefixes.
 - **Isolated subagent replay**: `record` captures `subagentCheckpoints` (`step/start, step 1`), allowing `run`/`compare` to replay preset-free subagent sessions (`validity: "isolated_subagent_start"`).
 - **Fail-closed workspace write attribution**: `subagents.items[]` exposes `writeActivity`, `workspaceAttribution` (`none` / `exact` / `path_filtered` / `ambiguous` / `unknown`), optional `touchedPaths` / `opaqueTools`, and optional `workspaceDiff` computed via literal Git pathspecs only when provably safe.
+
+## Project Scoping (`v0.2.1+`)
+
+- Pass `--project <name>` (and optional `--task <id>`) on `record` to store snapshots under `<projectsDir>/<project>/stores/<repo-hash>`, branches under `<projectsDir>/<project>/branches/`, and recording index entries under `DSH_REPLAY_PROJECTS_DIR` (default `$DSH_HOME/replay-projects`).
+- List projects or indexed sessions offline with `dsh-replay list [--project <name> [--task <id>]]`, and pass `--project <name>` to `inspect`, `replay`, `fork`, `run`, and `compare`.
 
 ## Token Accounting & Safety Notes
 

@@ -27,14 +27,15 @@ npm run demo
 安装好 `dsh-replay`、`dsh-eval`、`dsh-reader` 与 `dsh` `0.3.x` 后：
 
 ```bash
-# 录制基线会话
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
+# 录制基线会话（可选 --project 分组）
+dsh-replay record --project bench-a --task greet-bug "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
-# 查看可用检查点与多代理执行树（离线）
-dsh-replay inspect --id "$ID" --tree
+# 查看录制索引、可用检查点与多代理执行树（离线）
+dsh-replay list --project bench-a
+dsh-replay inspect --id "$ID" --project bench-a --tree
 
 # 从检查点 $CUT 执行 3 次交错重复 A/B 对比
-dsh-replay compare --id "$ID" --event "$CUT" \
+dsh-replay compare --id "$ID" --project bench-a --event "$CUT" \
   --name guided-diff \
   --system "Check edge cases and add a minimal focused unit test." \
   --max-steps 6 --repeats 3 > compare.replay.json
@@ -44,9 +45,10 @@ dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.e
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 
-# 或使用 Orchestrator 编排可续跑的多轮实验活动
-dsh-orchestrator discover --record recorded.json --strategy auto
+# 或使用 Orchestrator 编排可续跑的 L0/L1/L2/L3/Holdout 实验活动
+dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
+dsh-orchestrator verify --config holdout.yaml --archive ./archive
 ```
 
 继续阅读完整的[第一次 RSI 实验教程](/zh-CN/getting-started/first-rsi-experiment)。

@@ -27,14 +27,15 @@ Open `./out/eval-aggregate.html` in your browser, or view the pre-generated copi
 Once you have `dsh-replay`, `dsh-eval`, `dsh-reader`, and `dsh` `0.3.x` installed:
 
 ```bash
-# Record a baseline session
-dsh-replay record "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
+# Record a baseline session (optionally grouped under --project)
+dsh-replay record --project bench-a --task greet-bug "Fix the empty-input bug in src/greet.js and add a test." > recorded.json
 
 # Inspect recorded checkpoints & multi-agent DAG tree (offline)
-dsh-replay inspect --id "$ID" --tree
+dsh-replay list --project bench-a
+dsh-replay inspect --id "$ID" --project bench-a --tree
 
 # Run a 3-repeat interleaved A/B comparison from checkpoint $CUT
-dsh-replay compare --id "$ID" --event "$CUT" \
+dsh-replay compare --id "$ID" --project bench-a --event "$CUT" \
   --name guided-diff \
   --system "Check edge cases and add a minimal focused unit test." \
   --max-steps 6 --repeats 3 > compare.replay.json
@@ -44,9 +45,10 @@ dsh-eval compare --result compare.replay.json --spec evaluation.yaml > compare.e
 dsh-eval aggregate --result compare.eval.json --config aggregate.yaml > aggregate.eval.json
 dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 
-# Or run a resumable multi-round campaign via Orchestrator
-dsh-orchestrator discover --record recorded.json --strategy auto
+# Or run a resumable L0/L1/L2/L3/Holdout campaign via Orchestrator
+dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
+dsh-orchestrator verify --config holdout.yaml --archive ./archive
 ```
 
 Next, read the full walkthrough in [Your First RSI Experiment](/getting-started/first-rsi-experiment).

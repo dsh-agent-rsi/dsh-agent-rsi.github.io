@@ -18,7 +18,7 @@
 - [Quick Start](https://dsh-agent-rsi.github.io/getting-started/quick-start.html): 2-minute offline demo and command cheatsheet.
 - [Your First RSI Experiment](https://dsh-agent-rsi.github.io/getting-started/first-rsi-experiment.html): Flagship 8-step tutorial with Route A (free offline demo) and Route B (live experiment).
 - [Core Concepts](https://dsh-agent-rsi.github.io/concepts/core-concepts.html): Sessions, turns/steps/events, checkpoints, counterfactual replay, admission verdicts, A/A & A/B testing, statistical reliability.
-- [Component: Orchestrator](https://dsh-agent-rsi.github.io/components/orchestrator.html): Safe checkpoint discovery (`--strategy`), candidate lineage, Pareto frontier, and resumable archive.
+- [Component: Orchestrator](https://dsh-agent-rsi.github.io/components/orchestrator.html): Safe checkpoint discovery (`--project`, `--strategy`), immutable harness snapshots, `mutation` trust region, `freezeEvalSpecs`, L0/L1/L2/L3/Holdout `verify`, Pareto frontier, and resumable archive.
 - [Agent Integration](https://dsh-agent-rsi.github.io/agent-integration/overview.html): Integrating Codex, Claude Code, DeepSeek Harness, and custom agents.
 - [Validity & Known Limitations](https://dsh-agent-rsi.github.io/research/validity-and-limitations.html): Reproducibility boundaries, multi-agent validity, statistical power, token accounting, and roadmap.
 - [CLI & Protocol Reference](https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html): Unified CLI summary, compatibility matrix, and troubleshooting.

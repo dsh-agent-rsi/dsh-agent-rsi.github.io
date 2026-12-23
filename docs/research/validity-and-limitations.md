@@ -25,6 +25,10 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 - **Step limits**: `--max-steps` applies to the **root agent only**. Use `--max-tree-steps N` to bound combined root + in-process local subagent steps (external out-of-process subagents are not intercepted). A single step may include retries and multiple tool calls.
 - **Multi-agent validity & attribution**: Isolated subagent turn-start replays report `validity: "isolated_subagent_start"` because the child runs as a new root session outside its original parent context — validate promising child variants against the full parent tree before final admission. Subagent `workspaceAttribution` fails closed to `ambiguous` / `unknown` for shell/opaque tools, `~/` paths, `workspace-root/change`, or missing logs.
 - **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt/tree totals (`accountingComplete: false`) are `null` — never coerced to `0`.
+- **DSH runtime & mutation surface constraints**:
+  - Sessions recorded with an `agentPreset` cannot currently be executed via `dsh-replay run`/`compare`.
+  - `--system` appends a `replay:variant-system` section at `order: 10300`; it cannot delete or rewrite built-in DSH system instructions. Use a Cordis `--patch` (and `mutation.includeFiles` for non-static assets read via `fs.readFileSync`) for deeper harness changes.
+  - `orchestrator` sanitizes JSON feedback (and strips `internalError` from `run`/`status` by default), but does **not** enforce OS-level filesystem isolation against a same-host autonomous Proposer with shell access.
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
@@ -38,6 +42,9 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
 | P1 | Interactive landing page & automated upstream release docs sync | Ready |
 | P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Ready |
 | P1 | Multi-agent full-tree accounting, DAG views, workspace attribution & `orchestrator` (`v0.2.0`) | Ready |
+| P1 | Project scoping & batch recording index (`replay` / `eval` / `reader` / `orchestrator` `v0.2.1`) | Ready |
+| P1 | Tiered L0 `preflight` & L1 `canary` screening (`orchestrator` `v0.2.2`) | Ready |
+| P1 | Immutable harness snapshots, `mutation` trust region, `freezeEvalSpecs`, paired `regression_gate`, integrity guards, sanitized `validation` & Fresh-Seed `holdout` (`v0.3.0`–`v0.3.2`) | Ready |
 | P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
 | P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar) | Planned |

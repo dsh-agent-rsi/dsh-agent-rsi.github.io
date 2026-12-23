@@ -149,6 +149,6 @@ dsh-reader aggregate.eval.json --out eval-aggregate.md --force
 
 仅当满足以下条件时才保留改动：
 - 必需门禁（`required: true`）通过；
-- `admissionVerdict` 相对 `baseline` 没有回归；
+- `admissionVerdict` 相对 `baseline` 没有回归，`binary.error === 0`，且配对退化率满足 `regression_gate`；
 - 收益超过噪声阈值（多任务结论需检查 McNemar 是否满足统计效力）；
-- 已在 `dsh-reader` 中审阅 diff 与 `notRestored` 边界。
+- 已在 `dsh-reader` 中审阅 diff 与 `notRestored` 边界（多轮活动请再通过 `dsh-orchestrator verify --config holdout.yaml --archive ./archive` 做 Fresh-Seed Holdout 验收）。

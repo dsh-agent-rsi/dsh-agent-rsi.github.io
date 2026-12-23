@@ -6,7 +6,7 @@
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info Install note
-Install from npm: `npm install -g @dsh-agent-rsi/reader@0.2.0`.
+Install from npm: `npm install -g @dsh-agent-rsi/reader@0.3.0`.
 :::
 <!-- END:AUTO:READER_INSTALL_NOTE -->
 
@@ -43,17 +43,19 @@ Generated directly from [`examples/offline-rsi-demo/`](https://github.com/dsh-ag
 
 <!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 ```
 <!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - Automatically claims `*.replay.json` and `*.eval.json` inside the session workspace (leaves generic `*.json` untouched).
 - Adds a **DSH Reader** Guide tab in the right sidebar for dragging, picking, or pasting any `.json` artifact.
 
-## Multi-Agent Views (`v0.2.0+`)
+## Multi-Agent, Project & Integrity Views (`v0.2.0`–`v0.3.0`)
 
 - Renders execution **DAG graphs**, **full-tree metrics** and comparison deltas, and **`subagentCheckpoints`** tables across single-file HTML, Markdown, and the DSH Web/Desktop plugin (`lib/client.js`).
 - Surfaces `@dsh-agent-rsi/eval` multi-agent `resourceDeltas.tree` and `subagentCount` inside `eval` compare reports while keeping single-agent reports uncluttered.
+- **`project` & `task` badges (`v0.2.1+`)**: Displays `project`, `projects[]` / `untaggedTaskCount` (on mixed `eval aggregate` runs), and `record` `task` labels with strict HTML/Markdown escaping.
+- **Aggregate integrity & regression (`v0.3.0+`)**: Shows `err:N` / `inc:N` integrity badges in `Group Reliability` and a conditional escaped `Regression` column (showing paired `regression` rate/count, `strictRegressionRate` when distinct, and `regressedTaskIds`).
 
 ## Security Model
 

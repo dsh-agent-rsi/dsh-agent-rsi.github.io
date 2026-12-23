@@ -22,15 +22,18 @@ Read https://dsh-agent-rsi.github.io/llms.txt and
 https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 
 1. Verify the offline demo runs cleanly in a temporary directory.
-2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml.
-3. Record a baseline session, pick a valid checkpoint (prefer before_delegation or
-   task_start on multi-agent traces via dsh-orchestrator discover --strategy auto),
-   and propose one focused harness change to reduce unnecessary tool calls without
-   regressing required gates.
+2. Inspect my repository and define deterministic evaluation gates in evaluation.yaml
+   (plus regression_gate / reliability integrity bounds in aggregate.yaml).
+3. Record baseline sessions under a project (dsh-replay record --project <name> --task <id>),
+   pick valid checkpoints (prefer before_delegation or task_start on multi-agent traces
+   via dsh-orchestrator discover --project <name> --strategy auto), and propose one focused
+   harness change (prefer Cordis --patch for deeper edits since --system only appends at
+   order 10300) within the mutation trust region.
 4. Run repeated interleaved A/B comparisons with dsh-replay compare --repeats 3
-   (or orchestrate a resumable campaign with dsh-orchestrator run).
+   (or orchestrate a resumable L0/L1/L2/L3/Holdout campaign with dsh-orchestrator run
+   and standalone dsh-orchestrator verify).
 5. Evaluate with dsh-eval compare and dsh-eval aggregate. Report Wilson 95% CI,
-   noise gates, and McNemar power honestly (never claim significance if underpowered).
+   regression rate, integrity counts, noise gates, and McNemar power honestly.
 6. Generate HTML and Markdown reports with dsh-reader.
 ```
 
@@ -45,7 +48,7 @@ https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md.
 - Install `dsh-reader` in `web` profile to inspect `*.replay.json` and `*.eval.json` directly inside the DSH right sidebar.
 
 ### Automated & Custom Orchestration Loops
-Use `dsh-orchestrator` for declarative, resumable campaigns (`validate`, `discover --strategy`, `run --resume`, `status`, `report`), or call the CLIs programmatically with `--json` mode:
+Use `dsh-orchestrator` for declarative, resumable campaigns (`validate`, `discover --strategy --project`, `run --resume`, `verify`, `status`, `report`), or call the CLIs programmatically with `--json` mode:
 
 ```bash
 printf '{"action":"validate","spec":"evaluation.yaml"}\n' | dsh-eval --json
@@ -60,8 +63,10 @@ All errors exit nonzero and print a structured JSON error envelope:
 
 ## Guardrails Every Agent Should Respect
 
-1. Never treat `status: "completed"` as task success — check `dsh-eval` `verdict.status` / `admissionVerdict`.
+1. Never treat `status: "completed"` as task success — check `dsh-eval` `verdict.status` / `admissionVerdict` and never mask `binary.error > 0` or `inconclusive` runs.
 2. Never add `reasoningTokens` into `outputTokens`; keep `null` as unknown/`inconclusive` (and never fall back from `accountingComplete: false` tree metrics to root-only cost).
-3. Never hide `notRestored` boundaries, `validity: "conditional_new_turn"`, or `validity: "isolated_subagent_start"`.
-4. Never claim statistical significance when `mcnemar.underpowered === true`.
-5. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.
+3. Never hide `notRestored` boundaries, `validity: "conditional_new_turn"`, `validity: "isolated_subagent_start"`, or `agentPreset` / `gitignored_files` limitations.
+4. Never claim statistical significance when `mcnemar.underpowered === true`; always inspect paired `regression` rates alongside overall pass rate.
+5. Respect `mutation` trust-region caps, immutable harness snapshots, and `freezeEvalSpecs` manifests — never bypass `harness_tampered` or `eval_tampered` halts.
+6. Isolate Validation/Holdout data: `orchestrator` sanitizes JSON outputs (and strips `internalError` from `run`/`status` by default), but if an autonomous agent has local shell access on the same host, enforce OS-level filesystem permissions so it cannot read holdout specs or `archive/`.
+7. Use `swap_order: true` and keep `expose_evaluator_explain: false` for blind pairwise LLM judges.

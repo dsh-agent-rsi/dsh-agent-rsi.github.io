@@ -15,8 +15,8 @@ All paths and session IDs are purely synthetic (`/workspace/demo/...`). No model
 ## Dependency pinning
 
 <!-- BEGIN:AUTO:DEMO_DEPS -->
-- `@dsh-agent-rsi/eval`: `0.2.0` (npm)
-- `@dsh-agent-rsi/reader`: `0.2.0` (npm)
+- `@dsh-agent-rsi/eval`: `0.3.0` (npm)
+- `@dsh-agent-rsi/reader`: `0.3.0` (npm)
 <!-- END:AUTO:DEMO_DEPS -->
 
 ## Run in 2 commands

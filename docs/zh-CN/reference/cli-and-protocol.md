@@ -7,16 +7,16 @@
 <!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | 组件 | 版本 / 来源 | CLI 命令 | 协议文档 |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.0` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.2.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.2.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
-| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.2.0` | `dsh-orchestrator`、`dsh-rsi-orchestrator` | [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.1` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.3.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.3.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.3.2` | `dsh-orchestrator`、`dsh-rsi-orchestrator` | [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## 兼容性矩阵
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| 项目 | Replay `0.2.0` | Eval `0.2.0` | Reader `0.2.0` | Orchestrator `0.2.0` |
+| 项目 | Replay `0.2.1` | Eval `0.3.0` | Reader `0.3.0` | Orchestrator `0.3.2` |
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 | 经由 `replay` / `eval` |
@@ -31,30 +31,32 @@
 由 `npm run sync:upstream` 直接从当前固定版本抓取生成。
 
 <!-- BEGIN:AUTO:CLI_HELP -->
-### `dsh-replay --help` (`0.2.0`)
+### `dsh-replay --help` (`0.2.1`)
 
 ```text
-dsh-replay (dsh-rsi-replay) 0.2.0
-  record (<PROMPT> | --prompt TEXT) [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
+dsh-replay (dsh-rsi-replay) 0.2.1
+  record (<PROMPT> | --prompt TEXT) [--project NAME] [--task ID] [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
   recorder --out PATCH.yml [--store DIR] [--account]
-  inspect --id ID [--event N] [--store DIR] [--text] [--tree]
-  replay --id ID (--turn N | --event N) [--count N] [--store DIR] [--text]
-  fork --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR]
-  run --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
+  list [--project NAME [--task ID]]
+  inspect --id ID [--project NAME] [--event N] [--store DIR] [--text] [--tree]
+  replay --id ID [--project NAME] (--turn N | --event N) [--count N] [--store DIR] [--text]
+  fork --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR]
+  run --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
       [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
-  compare --id ID (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
+  compare --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account] [--repeats N]
       (--variants FILE | [--name LABEL] [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE])
   --json    Read one request from stdin. See PROTOCOL.md.
   --version Print version.
-Store defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash>.
-Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/.
+Store defaults to DSH_REPLAY_STORE or $DSH_HOME/replay-stores/<repo-hash> (or <projectsDir>/<project>/stores/<repo-hash> when --project is set).
+Branch --out defaults to a fresh directory under $DSH_HOME/replay-branches/ (or <projectsDir>/<project>/branches/ when --project is set).
+Projects root defaults to DSH_REPLAY_PROJECTS_DIR or $DSH_HOME/replay-projects.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.2.0`)
+### `dsh-eval --help` (`0.3.0`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.2.0
+dsh-eval (dsh-rsi-eval) 0.3.0
   evaluate --result (<FILE> | -) --spec <FILE>
   compare --result (<FILE> | -) --spec <FILE>
   aggregate --result (<FILE> | -) [--config <FILE>]
@@ -65,10 +67,10 @@ Default evaluators (metric, diff, command) are deterministic and require no mode
 Use external evaluators for trajectory, LLM-as-judge, or pairwise checks.
 ```
 
-### `dsh-reader --help` (`0.2.0`)
+### `dsh-reader --help` (`0.3.0`)
 
 ```text
-dsh-reader (dsh-rsi-reader) 0.2.0
+dsh-reader (dsh-rsi-reader) 0.3.0
 Read-only viewer and report generator for DeepSeek Harness replay JSON artifacts.
 
 Usage:
@@ -91,14 +93,15 @@ Output safety:
   Refuses to overwrite an existing --out file unless --force / -f is passed.
 ```
 
-### `dsh-orchestrator --help` (`0.2.0`)
+### `dsh-orchestrator --help` (`0.3.2`)
 
 ```text
-dsh-orchestrator (dsh-rsi-orchestrator) 0.2.0
+dsh-orchestrator (dsh-rsi-orchestrator) 0.3.2
   validate --config <FILE>
-  discover (--id <SESSION_ID> | --record <RECORD.json>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
-  run --config <FILE> --archive <DIR> [--resume] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
-  status --archive <DIR>
+  discover (--id <SESSION_ID> [--project <NAME>] | --record <RECORD.json> | --project <NAME>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
+  run --config <FILE> --archive <DIR> [--resume] [--include-internal-errors] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  verify --archive <DIR> --holdout <FILE> [--candidate <ID>] [--out <FILE>] [--replay-bin <BIN>] [--eval-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  status --archive <DIR> [--include-internal-errors]
   report --archive <DIR> [--out <FILE>]
   --json     Read one UTF-8 JSON request from stdin. See PROTOCOL.md.
   --version  Print version.

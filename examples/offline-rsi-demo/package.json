@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Self-contained, zero-API-key offline RSI experiment demo for dsh-agent-rsi.",
   "dependencies": {
-    "@dsh-agent-rsi/eval": "0.2.0",
-    "@dsh-agent-rsi/reader": "0.2.0"
+    "@dsh-agent-rsi/eval": "0.3.0",
+    "@dsh-agent-rsi/reader": "0.3.0"
   },
   "scripts": {
     "validate": "dsh-eval validate --spec evaluation.yaml",

@@ -46,7 +46,9 @@ dsh-replay compare --id "$ID" --event "$CUT" --name concise --inject "Be concise
 - **防重复统计**：拒绝重复的非空 `resultId` 及多任务中缺失或重复的 `taskId`。
 - **精确单侧 McNemar**：在任务级配对结果上执行 `BigInt` 精确二项求和（`b + c <= 1022`），不一致任务数不足时明确标记 `underpowered: true`。
 - **噪声门禁**：仅在基线与实验组共享的配对任务上评估 `mad` / `sd` / `se` 门槛（带零方差 `min_delta` 下限）。
-- **可靠性门禁**：检查 `min_pass_rate`、`min_wilson_low`、`require_no_flaky` 与 `min_repeats`。
+- **可靠性与完整性门禁（`v0.3.0+`）**：检查 `min_pass_rate`、`min_strict_pass_rate`、`min_wilson_low`、`max_errors`、`max_inconclusive_rate`、`require_no_flaky` 与 `min_repeats`；只要 `binary.error > 0` 即无条件判定为 `error`，防止评测报错伪装成通过。
+- **配对退化率门禁（`v0.3.0+`）**：输出任务级配对 `regression` 统计（`regressedCount`、`regressedTaskIds`、`rate`、`strictRegressionRate`），并支持 `regression_gate` 上限（`max_rate`、`max_strict_rate`、`max_count`、`max_strict_count`）。
+- **项目隔离（`v0.2.1+`）**：在 `evaluate`、`compare`、`aggregate` 中透传 `project`，默认 `allow_mixed_projects: false` 拒绝跨项目或部分缺标混用。
 - **多代理资源摘要（`v0.2.0+`）**：`evaluate` 与 `compare` 透传 `resources.tree.*` 与 `resources.subagents.*` 标量摘要（`count`、`activations`、`maxDepth`、`failed`、`accountingComplete`、`concurrentWriters`）并输出 `resourceDeltas.tree` / `resourceDeltas.subagentCount`；`aggregate` 与 `noise_gates` 支持针对树级及子代理指标做检验（`null` 严格保持 `inconclusive`）。
 
 完整字段契约见 [`eval/PROTOCOL.zh-CN.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md)。

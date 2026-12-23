@@ -149,6 +149,6 @@ dsh-reader aggregate.eval.json --out eval-aggregate.md --force
 
 Keep a change only when:
 - Required gates (`required: true`) pass on the treatment group.
-- `admissionVerdict` does not regress compared to `baseline`.
+- `admissionVerdict` does not regress compared to `baseline`, `binary.error === 0`, and paired `regression` rate stays within `regression_gate`.
 - Gains exceed noise thresholds (and McNemar is powered when evaluating multi-task benchmarks).
-- You have inspected `notRestored` boundaries and diffs in `dsh-reader`.
+- You have inspected `notRestored` boundaries and diffs in `dsh-reader`, and (for multi-round campaigns) verified the final candidate via `dsh-orchestrator verify --config holdout.yaml --archive ./archive`.

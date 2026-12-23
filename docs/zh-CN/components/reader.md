@@ -6,7 +6,7 @@
 
 <!-- BEGIN:AUTO:READER_INSTALL_NOTE -->
 ::: info 安装提示
-从 npm 安装：`npm install -g @dsh-agent-rsi/reader@0.2.0`。
+从 npm 安装：`npm install -g @dsh-agent-rsi/reader@0.3.0`。
 :::
 <!-- END:AUTO:READER_INSTALL_NOTE -->
 
@@ -43,17 +43,19 @@ dsh-reader compare.eval.json --title "Sprint 12 Gate Check" --out eval-compare.h
 
 <!-- BEGIN:AUTO:READER_PLUGIN_CMD -->
 ```bash
-dsh plugin --profile web add @dsh-agent-rsi/reader@0.2.0
+dsh plugin --profile web add @dsh-agent-rsi/reader@0.3.0
 ```
 <!-- END:AUTO:READER_PLUGIN_CMD -->
 
 - 自动接管会话工作区中的 `*.replay.json` 与 `*.eval.json`（不劫持普通 `*.json`）。
 - 在右侧边栏提供 **DSH Reader** 引导卡片，支持拖拽、选择或粘贴任意 `.json` 产物。
 
-## 多代理视图（`v0.2.0+`）
+## 多代理、项目与完整性视图（`v0.2.0`–`v0.3.0`）
 
 - 在离线 HTML、Markdown 与 DSH Web/Desktop 插件（`lib/client.js`）中统一渲染执行 **DAG 图**、**全树指标及差值**以及 **`subagentCheckpoints`** 表格。
 - 在 `eval compare` 报告中展示 `resourceDeltas.tree` 与 `subagentCount`；单代理报告会自动隐藏空的多代理区块以保持界面简洁。
+- **`project` 与 `task` 徽标（`v0.2.1+`）**：严格转义并展示 `project`、混跑 `eval aggregate` 的 `projects[]` / `untaggedTaskCount` 以及 `record` 的 `task` 标签。
+- **聚合完整性与退化列（`v0.3.0+`）**：在 `Group Reliability` 表展示 `err:N` / `inc:N` 完整性徽标，并条件显示转义的 `Regression` 列（配对退化率/计数、不同值时的 `strictRegressionRate` 及 `regressedTaskIds`）。
 
 ## 安全模型
 

@@ -16,18 +16,21 @@
 ```bash
 dsh-orchestrator validate --config campaign.yaml
 dsh-orchestrator discover --record recorded.json --strategy auto
+dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
 dsh-orchestrator run --config campaign.yaml --archive ./archive --resume
+dsh-orchestrator verify --config holdout.yaml --archive ./archive
 dsh-orchestrator status --archive ./archive
 dsh-orchestrator report --archive ./archive
 ```
 
 | Action | Purpose |
 | --- | --- |
-| `validate` | Validate `campaign.yaml`/JSON and emit a deterministic SHA-256 `configHash` (excluding `budget`, so caps can be raised safely on `--resume`). |
-| `discover` | Recommend a root checkpoint via `--strategy auto\|before_delegation\|task_start\|before_failure\|last_end` (default `auto`: `before_delegation` → `task_start` → `last_end`, returning `root.selectedStrategy` & `root.candidates`), and join `dsh-replay inspect --tree` with `subagentCheckpoints` to surface isolated subagent targets plus `accountingComplete` and `concurrentWriters` warnings. |
-| `run` | Execute static `candidates[]` batches and optional iterative external `proposer` loops with atomic archive writes, Reader report generation, and `--resume` support. |
-| `status` | Read `state.json` and return campaign progress, Pareto frontier IDs, and candidate summaries. |
+| `validate` | Validate `campaign.yaml`/JSON (including `project`, `preflight`, `canary`, `mutation`, `validation`, `holdout`, and cross-split `(project, store, sessionId, at\|turn)` identity isolation) and emit a deterministic SHA-256 `configHash` (excluding `budget` and `holdout`). |
+| `discover` | Recommend a root checkpoint via `--strategy auto\|before_delegation\|task_start\|before_failure\|last_end` (default `auto`: `before_delegation` → `task_start` → `last_end`), either for one `--record` or in batch via `--project <NAME>`, and join `dsh-replay inspect --tree` with `subagentCheckpoints` plus `accountingComplete` and `concurrentWriters` warnings. |
+| `run` | Execute static `candidates[]` batches or iterative external `proposer` loops through immutable harness snapshots, `mutation` trust region checks, L0 `preflight`, L1 `canary`, L2 full search, sanitized L3 `validation`, and optional post-search Fresh-Seed `holdout` verification with `--resume` support. |
+| `verify` | Run standalone Fresh-Seed `holdout` verification against an existing archive (`verification.json` / `holdoutHash`) without reopening search. |
+| `status` | Read `state.json` and return campaign progress, Pareto frontier IDs, and candidate summaries (`internalError` is stripped by default unless `--include-internal-errors` / `--debug` is passed). |
 | `report` | Render `summary.md` from archive state (optionally writing to `--out <FILE>`). |
 
 ## Safe root checkpoint discovery (`--strategy`)
@@ -38,14 +41,18 @@ Starting from `last_end` on a multi-agent trace can silently inherit already-com
 2. `task_start` — falls back to the start of the task (turn 1).
 3. `last_end` — last resort, emitting a warning when it sits at final completion.
 
-Use `--strategy before_failure` to target failure recovery or inspect `root.candidates` to pick a cut manually.
+Use `--strategy before_failure` to target failure recovery, `--project <NAME>` to scan recorded project sessions in batch, or inspect `root.candidates` to pick a cut manually.
 
-## Admission, Pareto frontier & archive
+## Trust region, tiered screening, Pareto frontier & archive
 
-- **Admission modes**: `pass`, `improve_or_maintain`, and `pareto_non_dominated`, with optional `requireAggregatePass`, `minPassRate`, `maxTreeSteps`, and `maxTreeOutputTokens` caps.
+- **Tiered L0 / L1 screening (`v0.2.2+`)**: Zero-replay L0 `preflight` filters invalid or pure-refactor candidates before calling models; L1 `canary` screens on a small task subset before full L2 search.
+- **Immutable harness snapshots & `mutation` trust region (`v0.3.0`–`v0.3.2`)**: Materializes each candidate under `candidates/<id>/harness/` (copying Cordis patch files plus transitively referenced `.yml`/`.yaml`/`.json`/`.mjs`/`.js`/`.cjs` deps and `includeFiles`), enforces SHA-256 verification before/after every task Replay (`harness_tampered` on mismatch), and bounds edits via `mutation` (`allowFields`/`frozenFields`, `maxChangedFiles`, `maxChangedLines`, `maxChangedChars`, `maxTotalChars`, `maxTotalLines`, `maxSystemChars`, `extraFrozenFiles`). Equal candidates tie-break by Occam `complexity` (`totalChars`, `totalLines`).
+- **Anti-tampering & dataset isolation (`v0.3.0`–`v0.3.2`)**: `freezeEvalSpecs` hashes search/validation specs, `aggregateConfig`, `command` overlays/scripts, transitive deps, and `extraFrozenFiles` (`eval_tampered` on change); cross-split duplicate `(project, store, sessionId, at|turn)` checkpoints — including mixing `at` and `turn` on the same session — are rejected.
+- **Admission integrity, regression & seed-drift gates**: Supports `pass`, `improve_or_maintain`, and `pareto_non_dominated`, with `requireAggregatePass`, `minPassRate`, `maxEvalErrors` (default `0`), `allowZeroPass` (default `false`), `requireCompletePairs`, `maxInconclusiveRate`, `minStrictPassRate`, `maxRegressions`, `maxRegressionRate`, `maxStrictRegressionRate`, `maxTreeSteps`, `maxTreeOutputTokens`, and cached seed-drift guards (`maxSeedPassRateDrop`, `maxSeedTreeStepsRatio`, `maxSeedTreeOutputTokensRatio`).
+- **Validation & Fresh-Seed holdout**: Optional in-loop `validation` returns strictly sanitized aggregate metrics to `proposer-input.json` (exception `internalError` stays archive-internal unless `--include-internal-errors` / `--debug` is set). Post-search `holdout` (and standalone `verify`) compares against a freshly sampled seed baseline, tracks `holdoutHash` for safe `--resume` invalidation, and marks exhausted-budget reruns as `unverified`.
 - **Strict null preservation**: Missing or partial (`accountingComplete: false`) tree metrics stay `null`/`inconclusive` and never fall back to root-only cost or falsely dominate another candidate.
 - **Parent selection policies**: `best`, `pareto`, `latest_admitted`, and `explore_ucb`.
-- **Filesystem archive**: atomic `state.json`, append-only `events.jsonl`, per-candidate `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
+- **Filesystem archive**: Atomic `state.json`, append-only `events.jsonl`, per-candidate `harness/` snapshots, `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, `verification.json`, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
 
 ## CLI resolution order
 
