@@ -21,28 +21,26 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
   - `env_vars`
   - `external_side_effects` (APIs, databases, remote pushes, background processes)
 - **Git worktree constraints**: Submodules, symlinks, and merge conflicts are rejected. Git filters/attributes can affect checkout. Use small repositories without concurrent writers.
-- **No OS sandbox**: Separate working directories do not isolate credentials, network access, absolute paths, or external services.
+- **Sandbox boundaries (`isolationLevel`)**: On Linux hosts with user namespaces (`bubblewrap`), `v0.4` enforces kernel mount/PID isolation (`isolationLevel: "bwrap_namespace"`) across Role ① (`agent-exec`), Role ③ (`dsh-replay` candidate sandbox), and Role ④ (`dsh-eval` `command` `sandbox: "bwrap"` with `--unshare-all --clearenv`), physically masking `archive/vault/`, `campaign.yaml`, `holdout.yaml`, `answers.json`, Validation/Holdout specs, and host tokens. On non-Linux or unprivileged hosts, `"auto"` falls back to clean-env local execution and honestly stamps `isolationLevel: "process_untrusted"` in `ledger.json`.
 - **Step limits**: `--max-steps` applies to the **root agent only**. Use `--max-tree-steps N` to bound combined root + in-process local subagent steps (external out-of-process subagents are not intercepted). A single step may include retries and multiple tool calls.
 - **Multi-agent validity & attribution**: Isolated subagent turn-start replays report `validity: "isolated_subagent_start"` because the child runs as a new root session outside its original parent context — validate promising child variants against the full parent tree before final admission. Subagent `workspaceAttribution` fails closed to `ambiguous` / `unknown` for shell/opaque tools, `~/` paths, `workspace-root/change`, or missing logs.
-- **Token accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters or incomplete attempt/tree totals (`accountingComplete: false`) are `null` — never coerced to `0`.
+- **Token & cost accounting**: `usage.inputTokens` excludes cache reads and writes. `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens` are separate fields. Missing counters, un-proxied external Research Agent clients (`untrackedSources`), or incomplete multi-agent totals (`accountingComplete: false`) keep total cost estimates `null` (reporting partial known spend separately as `observedFloorUsd`) — never coerced to `0`.
 - **DSH runtime & mutation surface constraints**:
   - Sessions recorded with an `agentPreset` cannot currently be executed via `dsh-replay run`/`compare`.
   - `--system` appends a `replay:variant-system` section at `order: 10300`; it cannot delete or rewrite built-in DSH system instructions. Use a Cordis `--patch` (and `mutation.includeFiles` for non-static assets read via `fs.readFileSync`) for deeper harness changes.
-  - `orchestrator` sanitizes JSON feedback (and strips `internalError` from `run`/`status` by default), but does **not** enforce OS-level filesystem isolation against a same-host autonomous Proposer with shell access.
+  - Checkpoint-fork replay inherits the recorded prefix; cold-start `fresh_episode` execution for full architectural rewrites is planned for `P1`.
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
-## Architectural Gaps & Future Work for Autonomous AI Research
+## Remaining Gaps & Future Work for Level 2–3 Autonomous Research
 
-To distinguish current capabilities from long-term research vision, the following concrete gaps currently constrain fully autonomous Level 2–3 AI research:
+While `v0.4` delivers append-only dual-view ledgers, graded diagnostic traces, persistent Git `research-workspace` lineage, and Linux `bwrap` four-role sandboxing, the following concrete items remain open for `P1`–`P2`:
 
-1. **OS-level sandboxing & hard Holdout ACLs**: `dsh-orchestrator` sanitizes JSON outputs and hash-locks specs (`freezeEvalSpecs`), but does not enforce OS/container-level isolation preventing a same-host autonomous agent with shell access from reading Holdout files or credentials.
-2. **Cross-campaign experiment memory & lineage index**: Archives are stored cleanly per campaign on disk, yet there is no unified searchable index or knowledge graph linking hypotheses, negative results, and harness deltas across many campaigns.
-3. **Meta-evaluation harness (Level 3)**: While external agents can replace `proposer.command` (Mode A) or run custom Mode B scripts, the toolkit does not yet provide a built-in harness for benchmarking competing *optimization algorithms* against held-out meta-validation task suites under matched cost budgets.
-4. **Subagent candidate re-injection**: Isolated subagent turn-start replays (`validity: "isolated_subagent_start"`) enable cheap local exploration, but automated re-injection back into full parent-tree replay verification is still planned.
-5. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
-6. **Standardized large benchmarks**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI requires larger paired benchmarks (`>= 10`–`50+` tasks) where baseline models have genuine headroom.
-7. **First-class proposer metering**: `dsh-demo` now tracks external proposer JSONL telemetry separately when emitted, while core `dsh-orchestrator` archives do not yet enforce unified, provider-verified billing across arbitrary external proposer CLIs.
+1. **Cross-platform container isolation & isolated Role ③ session stores**: On non-Linux hosts without `bubblewrap`, `"auto"` degrades to `isolationLevel: "process_untrusted"`; a turnkey container wrapper (`podman`/`docker`) and per-experiment isolated `$DSH_HOME` session stores are planned for `P1`.
+2. **Cold-start `Fresh Episode` execution**: Pairing fast `Checkpoint Fork` discovery with cold-start `Fresh Episode` verification is needed when an agent rewrites planning or multi-agent topology from turn 1.
+3. **Subagent candidate re-injection & `firstDivergence` diffing**: Automated re-injection of optimized isolated subagent variants back into full parent-tree replay verification, plus branch trajectory `firstDivergence` localization.
+4. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
+5. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
 
 ## Roadmap
 
@@ -50,7 +48,10 @@ To distinguish current capabilities from long-term research vision, the followin
 | --- | --- | --- |
 | P0 | Organization profile (`.github`) & bilingual VitePress website & wiki (`dsh-agent-rsi.github.io`) | Ready |
 | P0 | Self-contained offline demo + live Reader HTML reports | Ready |
-| P1 | AI agent entrypoints (`llms.txt`, `llms-full.txt`, `SKILL.md`) | Ready |
+| P0 | Graded diagnostic trace projection, secret redaction & slice filtering (`replay` `v0.4`) | Ready |
+| P0 | Multi-batch run coalescing (`merge_task_batches`), per-task failure index, 4-bucket cost ledger & `command` `bwrap` sandbox (`eval` `v0.4`) | Ready |
+| P0 | Dual-view append-only v2 ledger, atomic lab API (`init / register / eval-step / query / diff-candidates / serve / agent-exec / export`), persistent Git `research-workspace`, 2-phase budget & dataset-bound Validation quota (`orchestrator` & `demo` `v0.4`) | Ready |
+| P1 | AI agent entrypoints (`llms.txt`, `llms-full.txt`, `SKILL.md`) & AI-first `Design Philosophy` / `Autonomous Researcher Guide` | Ready |
 | P1 | Interactive landing page & automated upstream release docs sync | Ready |
 | P1 | Publish `@dsh-agent-rsi/reader` to npm with trusted publishing | Ready |
 | P1 | Multi-agent full-tree accounting, DAG views, workspace attribution & `orchestrator` (`v0.2.0`) | Ready |
@@ -58,12 +59,9 @@ To distinguish current capabilities from long-term research vision, the followin
 | P1 | Tiered L0 `preflight` & L1 `canary` screening (`orchestrator` `v0.2.2`) | Ready |
 | P1 | Immutable harness snapshots, `mutation` trust region, `freezeEvalSpecs`, paired `regression_gate`, integrity guards, sanitized `validation` & Fresh-Seed `holdout` (`v0.3.0`–`v0.3.2`) | Ready |
 | P1 | Minimal runnable `dsh-agent-rsi/demo` (MiniShop SQLite, `offline` / `quick` / `minimal` / `autonomous`) | Ready |
-| P1 | AI-first `Design Philosophy` & `Autonomous Researcher Guide` (EN + zh-CN) | Ready |
-| P1 | Candidate re-injection from isolated subagent optimization back into full parent tree replay | Planned |
-| P1 | Static drag-and-drop web build of Reader on GitHub Pages | Planned |
-| P1 | Hard OS/container sandbox integration & separate-process Holdout runner for Mode B agents | Planned |
-| P2 | Standard multi-task `benchmarks` repository (`>= 10` paired tasks for powered McNemar, frontier headroom) | Planned |
-| P2 | Cross-campaign experiment index & structured research memory layer | Planned |
-| P2 | Standardized Level 3 meta-evaluation harness (comparing search algorithms under matched budgets) | Planned |
-| P2 | Runtime adapter layer beyond DeepSeek Harness & unified proposer cost accounting | Planned |
+| P1 | Cold-start `Fresh Episode` execution mode paired with `Checkpoint Fork` replay | Planned |
+| P1 | Branch `firstDivergence` diffing, subagent candidate re-injection & parallel scheduling | Planned |
+| P1 | Static drag-and-drop web build of Reader on GitHub Pages & cross-platform container sandbox wrapper | Planned |
+| P2 | 100–200 paired-task powered benchmark & 4-arm controlled experiment (Fixed vs. GEPA vs. Proposer vs. Autonomous Lab) | Planned |
+| P2 | Cross-distribution OOD Meta-RSI transfer evaluation & runtime adapter layer beyond DeepSeek Harness | Planned |
 | P2 | Applied tutorials (reproducing failures, skill evaluation, plugin A/B, token reduction) | Planned |
