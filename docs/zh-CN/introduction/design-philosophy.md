@@ -45,10 +45,13 @@ DSH Agent RSI 的首要操作主体是具备自主研究、推理、编程与工
 - 如何生成候选与选择父代
 - 如何在探索与利用之间分配实验预算
 - 如何设计、组合或替换新的搜索算法与变异算子
+- 如何在 `research-workspace/` 中组织、继承、查询、修订或舍弃自己的研究记忆与科研工具
 - 如何修改 Harness 结构、插件与多代理协作策略
 - 如何改进自己的研究流程与优化方法
 
-我们鼓励 AI Agent 在受控实验边界内自行编写、测试和迭代新的优化算法。
+我们鼓励 AI Agent 在受控实验边界内自行编写、测试和迭代新的优化算法与研究记忆机制。
+
+为兼顾实验可复现性与开放式探索，DSH 将**不可变的实验记录**（由基础设施维护的 `archive/public/`）与**可修订的研究认知**（由 AI 自主管理的 `research-workspace/`）明确分离。在记录层内，**原始测量事实**（指标、轨迹、`evaluationContext`、`comparability`）与**研究者提交的假设**、**持续演化的研究解释**严格区分——不同条件下的矛盾认知可以共存，并可随时被修正、重建或遗忘。核心基础设施不预设固定记忆 Schema、标准目录结构、强制总结节奏或默认记忆注入流程；只有在实验证据表明存在通用文件系统与 Git 无法有效覆盖的跨方法共性需求时，才考虑将相关能力提升为核心原语。
 
 ### 3. 随前沿模型扩展（Frontier-Model Scalable）
 
@@ -91,4 +94,4 @@ AI Agent **可以**提出新的辅助诊断或评价方法以帮助分析失败�
 - [架构与操作模式](/zh-CN/introduction/architecture) —— 对比 **Mode A（Agent as Proposer）** 与 **Mode B（Agent as Autonomous Researcher）** 及系统架构图。
 - [自主研究智能体指南](/zh-CN/agent-integration/autonomous-researcher-guide) —— 面向首次接入的前沿 AI Agent 的能力说明与推荐研究实践。
 - [可信度、已知限制与路线图](/zh-CN/research/validity-and-limitations) —— 完整的复现边界、统计效力说明以及当前限制 AI 自主研究的技术缺口。
-- [正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions) —— 有意不硬编码进核心包与 `demo` 的 6 项正交研究思路与归属边界。
+- [正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions) —— 有意不硬编码进核心包与 `demo` 的 7 项正交研究思路与归属边界。

@@ -30,6 +30,7 @@
   - `--system` 仅在 `order: 10300` 处追加 `replay:variant-system` 片段，无法删除或改写 DSH 内置系统指令；深度改造需使用 Cordis `--patch`（若插件通过 `fs.readFileSync` 读取非静态导入资源，需显式声明 `mutation.includeFiles`）。
   - 断点分叉重放（`checkpoint_fork`）继承录制前缀；面向完整架构重写的零前缀冷启动模式（`fresh_episode`）规划在 `P1` 落地。
 - **分发状态**：全部四个包（`replay`、`eval`、`reader`、`orchestrator`）均已通过 npm Trusted Publishing 正式发布（详见[安装指南](/zh-CN/getting-started/installation)）。
+- **研究工作区谱系边界（`workspaceRef` 与 `inherit`）**：`v0.4` 记录 `research-workspace` 的 `headCommit` 与 `dirty` 状态，`workspace.mode: "inherit"` 复制源工作目录内容（排除 `.git`）；当前尚未将脏工作区中的未提交改动保存为不可变内容快照。
 - **批量对比中途失败**：若 `compare` 在预检后中途失败，会在 `--out` 目录下写入 `.replay-progress.json`，并保留已创建的分支目录与子会话供排查。
 
 ## 面向 Level 2–3 自主研究的后续演进方向（Future Work）
@@ -39,10 +40,11 @@
 1. **跨平台容器沙箱封装与 Role ③ 独立会话库**：在不支持 `bubblewrap` 的非 Linux 主机上，`"auto"` 当前降级为 `isolationLevel: "process_untrusted"`；开箱即用的 `podman`/`docker` 容器封装与单次实验隔离的 `$DSH_HOME` 会话库规划在 `P1` 完成。
 2. **`Fresh Episode` 冷启动执行模式**：将低成本 `Checkpoint Fork` 局部发现与零前缀 `Fresh Episode` 完整架构验证组合成双速实验闭环。
 3. **子代理候选自动回注主树与 `firstDivergence` 定位**：将隔离子代理局部优胜变体自动回注完整父执行树复验，并定位两分支首次行为分叉点。
-4. **跨 Agent 运行时适配层**：在线 `record`/`run`/`compare` 当前面向 `dsh` `0.3.x`，接入更多 Agent 运行时需抽象统一的 JSON v1 适配协议。
-5. **高统计功效基准与二阶 Meta-RSI 验证**：`demo` 的 MiniShop（6/3/3 切分）仅用于教学与快速复现；正式算法对比与跨任务分布（OOD）Meta-RSI 验证需建设 `100`～`200` 个配对任务并统一核算外部研究 Agent 客户端的总推理成本。
+4. **有边界的研究工作区快照、分支隔离工作区与可控历史可见性**：在实证验证存在跨方法共性需求时，作为 `P1` 可选扩展提供 `research-workspace/` 精确内容快照（支持 `dirty` / `inherit` 严格谱系）、按分支独立工作区与可选只读快照挂载，以及跨挂载视图与 RPC `query` 的历史信息可见性控制。
+5. **跨 Agent 运行时适配层**：在线 `record`/`run`/`compare` 当前面向 `dsh` `0.3.x`，接入更多 Agent 运行时需抽象统一的 JSON v1 适配协议。
+6. **高统计功效基准与二阶 Meta-RSI 验证**：`demo` 的 MiniShop（6/3/3 切分）仅用于教学与快速复现；正式算法对比与跨任务分布（OOD）Meta-RSI 验证需建设 `100`～`200` 个配对任务并统一核算外部研究 Agent 客户端的总推理成本。
 
-关于有意保留在核心包与 `demo` 之外的 6 项可选研究模式（定期删减轮次、L0 防记忆、隐性摩擦挖掘、异构宪法 Critic、前置信号元证伪与轨迹实时监督），详见[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)。
+关于有意保留在核心包与 `demo` 之外的 7 项可选研究模式（定期删减轮次、L0 防记忆、隐性摩擦挖掘、异构宪法 Critic、前置信号元证伪、轨迹实时监督与研究记忆策略），详见[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)。
 
 ## 路线图
 
@@ -63,6 +65,7 @@
 | P1 | 最小可运行示例 `dsh-agent-rsi/demo`（MiniShop SQLite，`offline` / `quick` / `minimal` / `autonomous`） | 已完成 |
 | P1 | `Fresh Episode` 冷启动执行模式（与 `Checkpoint Fork` 组成双速发现/验证闭环） | 规划中 |
 | P1 | 分支首次行为分叉定位（`firstDivergence`）、子代理候选回注父树与并行实验调度 | 规划中 |
+| P1 | 有边界的 Research Workspace 快照、按分支独立工作区与只读快照挂载、可控历史信息可见性 | 规划中 |
 | P1 | GitHub Pages 纯静态拖拽版 Reader 与跨平台容器沙箱封装 | 规划中 |
 | P2 | 100～200 配对任务高统计功效基准集与四组同总成本科学对照实验 | 规划中 |
 | P2 | 跨任务分布（OOD Benchmark）二阶 Meta-RSI 迁移评测与跨 Agent 运行时适配层 | 规划中 |

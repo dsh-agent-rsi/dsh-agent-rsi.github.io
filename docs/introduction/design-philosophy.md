@@ -45,10 +45,13 @@ An external AI agent is free to decide and iterate on:
 - How to generate candidates and choose parent harnesses
 - How to allocate budgets across exploration and exploitation
 - How to invent, combine, and replace search algorithms or mutation operators
+- How to organize, inherit, query, revise, or discard research memory and research tools inside `research-workspace/`
 - How to rewrite harness structure, plugins, and coordination policies
 - How to refine its own research workflow and optimization methodology
 
-Agents are encouraged to write, test, and iterate on their own optimization algorithms inside controlled experimental boundaries.
+Agents are encouraged to write, test, and iterate on their own optimization algorithms and research memory mechanisms inside controlled experimental boundaries.
+
+To keep research both reproducible and open-ended, DSH separates **immutable experimental records** (`archive/public/`, maintained by infrastructure) from **revisable research cognition** (`research-workspace/`, owned by the AI agent). Within those records, **raw measured facts** (metrics, traces, `evaluationContext`, `comparability`) remain distinct from **researcher-supplied hypotheses** and **evolving interpretations** — interpretations may coexist in contradiction under different conditions, and may be revised, rebuilt, or discarded at any time. Core infrastructure does not prescribe a fixed memory schema, directory layout, summarization cadence, or injection workflow; new core primitives are considered only when empirical evidence demonstrates a cross-method infrastructure need that general-purpose filesystems and Git cannot cleanly address.
 
 ### 3. Frontier-Model Scalable
 

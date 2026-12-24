@@ -13,6 +13,7 @@
 - 选择哪些检查点分叉、设计哪些消融实验
 - 如何构造候选（系统提示词、引导消息、模型/推理强度、Cordis `--patch` 插件或多代理拓扑）
 - 如何选择父代、分配预算以及平衡探索与利用
+- 是否在 `research-workspace/` 中维护研究记忆，以及如何组织、检索、修订或舍弃它
 - 使用内置策略（`pareto`、`explore_ucb`、`best`、`latest_admitted`），还是自行编写并测试新的优化器
 
 ## 2. 发现与调用各模块能力
@@ -29,14 +30,15 @@ dsh-orchestrator discover --project <name> --strategy auto
 - **机器可读入口**：[`llms.txt`](/llms.txt)、[`llms-full.txt`](/llms-full.txt) 与 [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md)。
 - **JSON v1 模式**：`dsh-replay --json`、`dsh-eval --json` 与 `dsh-orchestrator --json` 从 stdin 读取单个 UTF-8 JSON 请求，向 stdout 输出单个 JSON 对象（出错返回非零码与 `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`）。
 
-## 3. 读取已有实验产物与候选谱系
+## 3. 读取已有实验产物、候选谱系与研究工作区
 
-所有持久化的实验状态均以明文文件落盘，便于程序化读取：
+所有持久化的实验状态均以明文文件落盘，清晰分为基础设施维护的记录与你自主管理的目录：
 
 - **Replay 存储与项目目录**：`$DSH_HOME/replay-projects/<project>/`（可通过 `DSH_REPLAY_PROJECTS_DIR` 自定义），通过 `dsh-replay list` 与 `dsh-replay inspect` 离线读取。
 - **Orchestrator 归档（`./archive/`）**：
-  - 在 `archiveVersion: 2` 实验账本模式（`dsh-orchestrator init`）下，研究 Agent 仅读取只读 `public/`（`state.json`、`candidates/<id>/harness/`、`experiments/<expId>/` 与仅 Search 分区的 `runs/<runId>/trace.diagnostic.json`）；`vault/`、Holdout 产物与逐任务 Validation 明细仅限宿主机访问。
+  - 在 `archiveVersion: 2` 实验账本模式（`dsh-orchestrator init`）下，研究 Agent 只读访问 `public/`（`state.json`、`candidates/<id>/harness/`、`experiments/<expId>/` 与仅 Search 分区的 `runs/<runId>/trace.diagnostic.json`）及结构化 RPC 查询（`query`、`diff-candidates`）。注意 `public/` 中既包含原始测量数据（`metrics`、`evaluationContext`、`comparability`），也包含研究者提交的元数据（如 `candidate.json` 中的 `hypothesis`）；`vault/`、Holdout 产物与逐任务 Validation 明细仅限宿主机访问。
   - 兼容的 v1 `dsh-orchestrator run` 归档仍将 `state.json`、`events.jsonl`、`candidates/<id>/`、`holdout/<id>/verification.json` 与 `summary.md` 直接保存在 `./archive/` 下。
+- **研究工作区（`research-workspace/`）**：在 `v2` 实验模式下，`init` 提供基于 Git 的可写工作区（`workspace.mode` 支持 `persistent`、`inherit`、`ephemeral`），`register` 支持附带可选 `workspaceRef`（`gitCommit`、`notesRef`）。该目录是存放分析脚本、自定义优化器与任何研究记忆的通用载体——框架不预设记忆 Schema、目录结构、总结规则或默认注入流程。
 
 严格遵守切分边界：充当 Proposer 或研究 Agent 时，**绝不能**读取 `vault/`、`holdout/`、隐藏测试 `overlay` 或 `answers.json`。
 
@@ -90,13 +92,13 @@ dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 - **Mode B 下自建研究循环**：在 `dsh-orchestrator serve` 或 `agent-exec`（自动通过 `DSH_RSI_CONTROLLER_SOCKET` 代理）下，研究 Agent 自主编排 **4 个白名单动作**（`query`、`register`、`eval-step`、`diff-candidates`），自行维护候选池、分析脚本与 Git 研究工作区。`init`、`verify --holdout holdout.yaml` 与 `export` 属于**仅宿主机（Host-only）**操作——最终 Holdout 验收始终由特权宿主机独立执行，绝不由研究 Agent 自行调用。
 - 在迭代优化算法本身时，务必保持最终 `evaluation.yaml` 与 Holdout 切分**严格冻结**。
 
-## 9. 保存可复用的研究成果
+## 9. 持久化、历史查询与复测能力
 
-为了让结论能跨会话、跨模型积累和复查：
+`archive/public/` 保留追加式实验记录，`research-workspace/` 提供基于 Git 的可选空间，用于保存你自行决定维护的笔记、索引或工具：
 
-- 持久化关键输入与哈希：检查点坐标 `(project, store, sessionId, at|turn)`、`patchSha256`、`configHash`、`holdoutHash`，以及录制与评测实际使用的模型标识。
-- 同步保存失败与存疑（`inconclusive`）结果，避免后续研究者重复证伪相同假设。
-- 使用 `dsh-reader` 导出可供人类快速审查的单文件 HTML 或 Markdown 报告。
+- **事实查询与引用**：使用 `dsh-orchestrator query`（`overview`、`candidates`、`experiments`、`runs`、`tasks_matrix`、`budget`）与 `diff-candidates` 查看历史候选、`patchSha256`/`configHash`、`evaluationContext` 与 `comparability`，并使用 `dsh-reader` 导出可供人类审查的 HTML/Markdown 快照。
+- **条件性负面证据与主动复测**：失败与 `inconclusive` 结果始终附带特定 `modelLock`、父候选（`parentIds`）、`evaluationContext`、`comparability` 与统计效力（`mcnemar.underpowered`）条件。基础设施不会硬拦截复测——你可以主动重跑相同或相近配置，用于 A/A 噪声标定（`--calibration`）、独立复现或累计采样（`mergePriorRuns`）。
+- **对研究记忆的完全自主权**：是否维护研究记忆、采用何种存储形式，以及何时读取、修订或舍弃既有解释，均由你自主决定。注意历史结论与既往 `hypothesis` 文本可能对后续探索产生偏置；关于可选的记忆研究策略与认知风险，参见[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions#_7-研究记忆策略、历史锚定与经验继承)。
 
 ## 10. 独立验证与判断证据是否充分
 
@@ -124,4 +126,4 @@ dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 - 对比新旧优化算法或研究提示词时，保留一组未参与调参的**元验证任务集（meta-validation tasks）**，在相同预算与冻结评测器下做对照实验。
 - 在跨多个任务集和随机种子复现之前，将任何“元优化器变强”的结论都视为待验证假设。
 
-延伸阅读：[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)（说明定期删减、L0 防记忆、隐性摩擦挖掘、宪法 Critic、前置信号元证伪与轨迹实时监督为何不内置于核心包）。
+延伸阅读：[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)（说明定期删减、L0 防记忆、隐性摩擦挖掘、宪法 Critic、前置信号元证伪、轨迹实时监督与研究记忆策略为何不内置于核心包）。

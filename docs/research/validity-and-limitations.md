@@ -30,6 +30,7 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
   - `--system` appends a `replay:variant-system` section at `order: 10300`; it cannot delete or rewrite built-in DSH system instructions. Use a Cordis `--patch` (and `mutation.includeFiles` for non-static assets read via `fs.readFileSync`) for deeper harness changes.
   - Checkpoint-fork replay inherits the recorded prefix; cold-start `fresh_episode` execution for full architectural rewrites is planned for `P1`.
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
+- **Research workspace lineage (`workspaceRef` & `inherit`)**: `v0.4` records `research-workspace` `headCommit` and `dirty` status, and `workspace.mode: "inherit"` copies working directory contents (excluding `.git`). Uncommitted changes in a dirty workspace are not captured as an immutable content snapshot today.
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
 ## Remaining Gaps & Future Work for Level 2–3 Autonomous Research
@@ -39,10 +40,11 @@ While `v0.4` delivers append-only dual-view ledgers, graded diagnostic traces, p
 1. **Cross-platform container isolation & isolated Role ③ session stores**: On non-Linux hosts without `bubblewrap`, `"auto"` degrades to `isolationLevel: "process_untrusted"`; a turnkey container wrapper (`podman`/`docker`) and per-experiment isolated `$DSH_HOME` session stores are planned for `P1`.
 2. **Cold-start `Fresh Episode` execution**: Pairing fast `Checkpoint Fork` discovery with cold-start `Fresh Episode` verification is needed when an agent rewrites planning or multi-agent topology from turn 1.
 3. **Subagent candidate re-injection & `firstDivergence` diffing**: Automated re-injection of optimized isolated subagent variants back into full parent-tree replay verification, plus branch trajectory `firstDivergence` localization.
-4. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
-5. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
+4. **Scoped workspace snapshots, isolated branch workspaces & history visibility controls**: Optional scoped snapshots of `research-workspace/` (for exact `dirty`/`inherit` lineage), per-branch isolated workspaces with read-only snapshot mounts, and configurable history visibility views across filesystem mounts and RPC `query` are planned only as future `P1` extensions if empirical runs validate cross-method need.
+5. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
+6. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
 
-For optional methodology ideas intentionally kept outside core packages and `demo` (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision), see [Orthogonal Research Directions](/research/orthogonal-research-directions).
+For optional methodology ideas intentionally kept outside core packages and `demo` (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, in-trajectory supervision, and research memory policies), see [Orthogonal Research Directions](/research/orthogonal-research-directions).
 
 ## Roadmap
 
@@ -63,6 +65,7 @@ For optional methodology ideas intentionally kept outside core packages and `dem
 | P1 | Minimal runnable `dsh-agent-rsi/demo` (MiniShop SQLite, `offline` / `quick` / `minimal` / `autonomous`) | Ready |
 | P1 | Cold-start `Fresh Episode` execution mode paired with `Checkpoint Fork` replay | Planned |
 | P1 | Branch `firstDivergence` diffing, subagent candidate re-injection & parallel scheduling | Planned |
+| P1 | Scoped Research Workspace snapshots, per-branch isolated workspaces with read-only mounts & configurable history visibility views | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages & cross-platform container sandbox wrapper | Planned |
 | P2 | 100–200 paired-task powered benchmark & 4-arm controlled experiment (Fixed vs. GEPA vs. Proposer vs. Autonomous Lab) | Planned |
 | P2 | Cross-distribution OOD Meta-RSI transfer evaluation & runtime adapter layer beyond DeepSeek Harness | Planned |

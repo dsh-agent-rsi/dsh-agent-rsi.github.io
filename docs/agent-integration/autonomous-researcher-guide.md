@@ -13,6 +13,7 @@ You are free to decide:
 - Which checkpoints to fork and what ablations to run
 - How to generate candidates (prompt, steering, model/effort, Cordis plugin `--patch`, or multi-agent topology)
 - How to select parents, allocate budgets, and balance exploration vs. exploitation
+- Whether to maintain research memory inside `research-workspace/`, and how to organize, retrieve, revise, or discard it
 - Whether to use built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`) or write and test your own optimizer
 
 ## 2. Discovering & Invoking Module Capabilities
@@ -29,14 +30,15 @@ dsh-orchestrator discover --project <name> --strategy auto
 - **Machine-readable indexes**: [`llms.txt`](/llms.txt), [`llms-full.txt`](/llms-full.txt), and [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md).
 - **JSON v1 mode**: `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` accept one UTF-8 JSON object on stdin and emit one JSON object on stdout (errors exit nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
 
-## 3. Reading Existing Artifacts & Candidate Lineage
+## 3. Reading Existing Artifacts, Candidate Lineage & Research Workspace
 
-All durable experiment state is stored as inspectable files on disk:
+All durable experiment state lives as inspectable files on disk, split between infrastructure-maintained records and your own workspace:
 
 - **Replay stores & projects**: `$DSH_HOME/replay-projects/<project>/` (or `DSH_REPLAY_PROJECTS_DIR`). Inspect sessions offline with `dsh-replay list` and `dsh-replay inspect`.
 - **Orchestrator archive (`./archive/`)**:
-  - In `archiveVersion: 2` lab mode (`dsh-orchestrator init`), the Research Agent reads strictly from `public/` (`state.json`, `candidates/<id>/harness/`, `experiments/<expId>/`, and Search-only `runs/<runId>/trace.diagnostic.json`). `vault/`, Holdout artifacts, and per-task Validation files stay host-only.
+  - In `archiveVersion: 2` lab mode (`dsh-orchestrator init`), the Research Agent has read-only access to `public/` (`state.json`, `candidates/<id>/harness/`, `experiments/<expId>/`, and Search-only `runs/<runId>/trace.diagnostic.json`) and structured RPC queries (`query`, `diff-candidates`). Note that `public/` distinguishes raw measurements (`metrics`, `evaluationContext`, `comparability`) from researcher-supplied metadata such as `candidate.json`'s `hypothesis`. `vault/`, Holdout artifacts, and per-task Validation files stay host-only.
   - Legacy v1 `dsh-orchestrator run` archives keep `state.json`, `events.jsonl`, `candidates/<id>/`, `holdout/<id>/verification.json`, and `summary.md` directly under `./archive/`.
+- **Research workspace (`research-workspace/`)**: In `v2` lab mode, `init` provisions a Git-backed read-write workspace (`workspace.mode`: `persistent`, `inherit`, or `ephemeral`), and `register` can attach optional `workspaceRef` metadata (`gitCommit`, `notesRef`). This directory is a general-purpose carrier for your analysis scripts, custom optimizers, and any research memory you choose to keep — with no prescribed schema, directory layout, summary rule, or default injection pipeline.
 
 Always respect split boundaries: if you are acting as a Proposer or Research Agent, **do not** inspect `vault/`, `holdout/`, hidden overlays, or `answers.json`.
 
@@ -90,13 +92,13 @@ You do **not** have to rely on built-in `orchestrator` strategies:
 - **Inside Mode B**: Under `dsh-orchestrator serve` or `agent-exec` (which proxies over `DSH_RSI_CONTROLLER_SOCKET`), the Research Agent orchestrates the **4 agent-allowed actions** (`query`, `register`, `eval-step`, `diff-candidates`) while maintaining its own population, analysis tools, and Git research workspace. `init`, `verify --holdout holdout.yaml`, and `export` are **Host-only** — final Holdout admission is always executed by the privileged host, never by the Research Agent.
 - Keep the evaluator spec (`evaluation.yaml`) and Holdout split **strictly frozen** while iterating on your optimizer.
 
-## 9. Saving Reusable Research Findings
+## 9. Persistence, Historical Queries & Re-Testing
 
-To ensure findings survive across sessions and models:
+`archive/public/` preserves append-only experimental records, while `research-workspace/` gives you an optional Git-backed space for any notes, indexes, or tools you decide to maintain:
 
-- Persist exact inputs and hashes: checkpoint `(project, store, sessionId, at|turn)`, `patchSha256`, `configHash`, `holdoutHash`, and model identifiers (`record` vs. `evaluate`).
-- Save negative results and inconclusive runs alongside winners so future researchers do not repeat falsified hypotheses.
-- Use `dsh-reader` to emit human-reviewable HTML/Markdown snapshots for milestone reviews and PR discussions.
+- **Querying & referencing facts**: Use `dsh-orchestrator query` (`overview`, `candidates`, `experiments`, `runs`, `tasks_matrix`, `budget`) and `diff-candidates` to inspect prior candidates, `patchSha256`/`configHash`, `evaluationContext`, and `comparability`, and `dsh-reader` to emit human-reviewable HTML/Markdown snapshots.
+- **Conditional negative evidence & re-testing**: Negative and `inconclusive` outcomes remain conditional on the exact `modelLock`, parent candidate (`parentIds`), `evaluationContext`, `comparability`, and statistical power (`mcnemar.underpowered`). Infrastructure never hard-blocks re-testing — you may intentionally re-run identical or related configurations for A/A calibration (`--calibration`), replication, or cumulative sampling (`mergePriorRuns`).
+- **Full autonomy over research memory**: You decide whether to build research memory, what format to use, and when to query, revise, or discard prior interpretations. Be mindful that prior conclusions and historical `hypothesis` text can bias later exploration; for optional memory research strategies and cognitive risks, see [Orthogonal Research Directions](/research/orthogonal-research-directions#_7-research-memory-policies-anchoring-vs-inheritance).
 
 ## 10. Independent Verification & Judging Evidence Sufficiency
 
@@ -124,4 +126,4 @@ This is the **Level 3** frontier — actively supported conceptually, though sta
 - To test a new optimization algorithm or research prompt, hold out an untouched **meta-validation set of tasks** and run both optimizers under matched compute budgets with frozen evaluators.
 - Treat any claim of "improved meta-optimizer" as a hypothesis until replicated across multiple task suites and seeds.
 
-See also [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) for six optional research patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision) and why they live outside core packages.
+See also [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) for seven optional research patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, in-trajectory supervision, and research memory policies) and why they live outside core packages.

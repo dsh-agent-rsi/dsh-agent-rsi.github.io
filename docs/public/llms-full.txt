@@ -230,10 +230,13 @@ An external AI agent is free to decide and iterate on:
 - How to generate candidates and choose parent harnesses
 - How to allocate budgets across exploration and exploitation
 - How to invent, combine, and replace search algorithms or mutation operators
+- How to organize, inherit, query, revise, or discard research memory and research tools inside `research-workspace/`
 - How to rewrite harness structure, plugins, and coordination policies
 - How to refine its own research workflow and optimization methodology
 
-Agents are encouraged to write, test, and iterate on their own optimization algorithms inside controlled experimental boundaries.
+Agents are encouraged to write, test, and iterate on their own optimization algorithms and research memory mechanisms inside controlled experimental boundaries.
+
+To keep research both reproducible and open-ended, DSH separates **immutable experimental records** (`archive/public/`, maintained by infrastructure) from **revisable research cognition** (`research-workspace/`, owned by the AI agent). Within those records, **raw measured facts** (metrics, traces, `evaluationContext`, `comparability`) remain distinct from **researcher-supplied hypotheses** and **evolving interpretations** — interpretations may coexist in contradiction under different conditions, and may be revised, rebuilt, or discarded at any time. Core infrastructure does not prescribe a fixed memory schema, directory layout, summarization cadence, or injection workflow; new core primitives are considered only when empirical evidence demonstrates a cross-method infrastructure need that general-purpose filesystems and Git cannot cleanly address.
 
 ### 3. Frontier-Model Scalable
 
@@ -1352,6 +1355,7 @@ You are free to decide:
 - Which checkpoints to fork and what ablations to run
 - How to generate candidates (prompt, steering, model/effort, Cordis plugin `--patch`, or multi-agent topology)
 - How to select parents, allocate budgets, and balance exploration vs. exploitation
+- Whether to maintain research memory inside `research-workspace/`, and how to organize, retrieve, revise, or discard it
 - Whether to use built-in strategies (`pareto`, `explore_ucb`, `best`, `latest_admitted`) or write and test your own optimizer
 
 ## 2. Discovering & Invoking Module Capabilities
@@ -1368,14 +1372,15 @@ dsh-orchestrator discover --project <name> --strategy auto
 - **Machine-readable indexes**: [`llms.txt`](/llms.txt), [`llms-full.txt`](/llms-full.txt), and [`SKILL.md`](https://dsh-agent-rsi.github.io/skills/harness-rsi/SKILL.md).
 - **JSON v1 mode**: `dsh-replay --json`, `dsh-eval --json`, and `dsh-orchestrator --json` accept one UTF-8 JSON object on stdin and emit one JSON object on stdout (errors exit nonzero with `{"schemaVersion":1,"producer":"...","error":{"message":"..."}}`).
 
-## 3. Reading Existing Artifacts & Candidate Lineage
+## 3. Reading Existing Artifacts, Candidate Lineage & Research Workspace
 
-All durable experiment state is stored as inspectable files on disk:
+All durable experiment state lives as inspectable files on disk, split between infrastructure-maintained records and your own workspace:
 
 - **Replay stores & projects**: `$DSH_HOME/replay-projects/<project>/` (or `DSH_REPLAY_PROJECTS_DIR`). Inspect sessions offline with `dsh-replay list` and `dsh-replay inspect`.
 - **Orchestrator archive (`./archive/`)**:
-  - In `archiveVersion: 2` lab mode (`dsh-orchestrator init`), the Research Agent reads strictly from `public/` (`state.json`, `candidates/<id>/harness/`, `experiments/<expId>/`, and Search-only `runs/<runId>/trace.diagnostic.json`). `vault/`, Holdout artifacts, and per-task Validation files stay host-only.
+  - In `archiveVersion: 2` lab mode (`dsh-orchestrator init`), the Research Agent has read-only access to `public/` (`state.json`, `candidates/<id>/harness/`, `experiments/<expId>/`, and Search-only `runs/<runId>/trace.diagnostic.json`) and structured RPC queries (`query`, `diff-candidates`). Note that `public/` distinguishes raw measurements (`metrics`, `evaluationContext`, `comparability`) from researcher-supplied metadata such as `candidate.json`'s `hypothesis`. `vault/`, Holdout artifacts, and per-task Validation files stay host-only.
   - Legacy v1 `dsh-orchestrator run` archives keep `state.json`, `events.jsonl`, `candidates/<id>/`, `holdout/<id>/verification.json`, and `summary.md` directly under `./archive/`.
+- **Research workspace (`research-workspace/`)**: In `v2` lab mode, `init` provisions a Git-backed read-write workspace (`workspace.mode`: `persistent`, `inherit`, or `ephemeral`), and `register` can attach optional `workspaceRef` metadata (`gitCommit`, `notesRef`). This directory is a general-purpose carrier for your analysis scripts, custom optimizers, and any research memory you choose to keep — with no prescribed schema, directory layout, summary rule, or default injection pipeline.
 
 Always respect split boundaries: if you are acting as a Proposer or Research Agent, **do not** inspect `vault/`, `holdout/`, hidden overlays, or `answers.json`.
 
@@ -1429,13 +1434,13 @@ You do **not** have to rely on built-in `orchestrator` strategies:
 - **Inside Mode B**: Under `dsh-orchestrator serve` or `agent-exec` (which proxies over `DSH_RSI_CONTROLLER_SOCKET`), the Research Agent orchestrates the **4 agent-allowed actions** (`query`, `register`, `eval-step`, `diff-candidates`) while maintaining its own population, analysis tools, and Git research workspace. `init`, `verify --holdout holdout.yaml`, and `export` are **Host-only** — final Holdout admission is always executed by the privileged host, never by the Research Agent.
 - Keep the evaluator spec (`evaluation.yaml`) and Holdout split **strictly frozen** while iterating on your optimizer.
 
-## 9. Saving Reusable Research Findings
+## 9. Persistence, Historical Queries & Re-Testing
 
-To ensure findings survive across sessions and models:
+`archive/public/` preserves append-only experimental records, while `research-workspace/` gives you an optional Git-backed space for any notes, indexes, or tools you decide to maintain:
 
-- Persist exact inputs and hashes: checkpoint `(project, store, sessionId, at|turn)`, `patchSha256`, `configHash`, `holdoutHash`, and model identifiers (`record` vs. `evaluate`).
-- Save negative results and inconclusive runs alongside winners so future researchers do not repeat falsified hypotheses.
-- Use `dsh-reader` to emit human-reviewable HTML/Markdown snapshots for milestone reviews and PR discussions.
+- **Querying & referencing facts**: Use `dsh-orchestrator query` (`overview`, `candidates`, `experiments`, `runs`, `tasks_matrix`, `budget`) and `diff-candidates` to inspect prior candidates, `patchSha256`/`configHash`, `evaluationContext`, and `comparability`, and `dsh-reader` to emit human-reviewable HTML/Markdown snapshots.
+- **Conditional negative evidence & re-testing**: Negative and `inconclusive` outcomes remain conditional on the exact `modelLock`, parent candidate (`parentIds`), `evaluationContext`, `comparability`, and statistical power (`mcnemar.underpowered`). Infrastructure never hard-blocks re-testing — you may intentionally re-run identical or related configurations for A/A calibration (`--calibration`), replication, or cumulative sampling (`mergePriorRuns`).
+- **Full autonomy over research memory**: You decide whether to build research memory, what format to use, and when to query, revise, or discard prior interpretations. Be mindful that prior conclusions and historical `hypothesis` text can bias later exploration; for optional memory research strategies and cognitive risks, see [Orthogonal Research Directions](/research/orthogonal-research-directions#_7-research-memory-policies-anchoring-vs-inheritance).
 
 ## 10. Independent Verification & Judging Evidence Sufficiency
 
@@ -1463,7 +1468,7 @@ This is the **Level 3** frontier — actively supported conceptually, though sta
 - To test a new optimization algorithm or research prompt, hold out an untouched **meta-validation set of tasks** and run both optimizers under matched compute budgets with frozen evaluators.
 - Treat any claim of "improved meta-optimizer" as a hypothesis until replicated across multiple task suites and seeds.
 
-See also [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) for six optional research patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision) and why they live outside core packages.
+See also [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) for seven optional research patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, in-trajectory supervision, and research memory policies) and why they live outside core packages.
 
 ---
 
@@ -1502,6 +1507,7 @@ From the current pinned releases of `dsh-replay` and `dsh-eval` (see [Installati
   - `--system` appends a `replay:variant-system` section at `order: 10300`; it cannot delete or rewrite built-in DSH system instructions. Use a Cordis `--patch` (and `mutation.includeFiles` for non-static assets read via `fs.readFileSync`) for deeper harness changes.
   - Checkpoint-fork replay inherits the recorded prefix; cold-start `fresh_episode` execution for full architectural rewrites is planned for `P1`.
 - **Distribution status**: All four packages (`replay`, `eval`, `reader`, `orchestrator`) are published on npm with provenance (see [Installation](/getting-started/installation)).
+- **Research workspace lineage (`workspaceRef` & `inherit`)**: `v0.4` records `research-workspace` `headCommit` and `dirty` status, and `workspace.mode: "inherit"` copies working directory contents (excluding `.git`). Uncommitted changes in a dirty workspace are not captured as an immutable content snapshot today.
 - **Partial compare failures**: A mid-batch failure after preflight writes `.replay-progress.json` under `--out` if specified, and leaves already-created branch directories/sessions on disk for inspection.
 
 ## Remaining Gaps & Future Work for Level 2–3 Autonomous Research
@@ -1511,10 +1517,11 @@ While `v0.4` delivers append-only dual-view ledgers, graded diagnostic traces, p
 1. **Cross-platform container isolation & isolated Role ③ session stores**: On non-Linux hosts without `bubblewrap`, `"auto"` degrades to `isolationLevel: "process_untrusted"`; a turnkey container wrapper (`podman`/`docker`) and per-experiment isolated `$DSH_HOME` session stores are planned for `P1`.
 2. **Cold-start `Fresh Episode` execution**: Pairing fast `Checkpoint Fork` discovery with cold-start `Fresh Episode` verification is needed when an agent rewrites planning or multi-agent topology from turn 1.
 3. **Subagent candidate re-injection & `firstDivergence` diffing**: Automated re-injection of optimized isolated subagent variants back into full parent-tree replay verification, plus branch trajectory `firstDivergence` localization.
-4. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
-5. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
+4. **Scoped workspace snapshots, isolated branch workspaces & history visibility controls**: Optional scoped snapshots of `research-workspace/` (for exact `dirty`/`inherit` lineage), per-branch isolated workspaces with read-only snapshot mounts, and configurable history visibility views across filesystem mounts and RPC `query` are planned only as future `P1` extensions if empirical runs validate cross-method need.
+5. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
+6. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
 
-For optional methodology ideas intentionally kept outside core packages and `demo` (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision), see [Orthogonal Research Directions](/research/orthogonal-research-directions).
+For optional methodology ideas intentionally kept outside core packages and `demo` (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, in-trajectory supervision, and research memory policies), see [Orthogonal Research Directions](/research/orthogonal-research-directions).
 
 ## Roadmap
 
@@ -1535,6 +1542,7 @@ For optional methodology ideas intentionally kept outside core packages and `dem
 | P1 | Minimal runnable `dsh-agent-rsi/demo` (MiniShop SQLite, `offline` / `quick` / `minimal` / `autonomous`) | Ready |
 | P1 | Cold-start `Fresh Episode` execution mode paired with `Checkpoint Fork` replay | Planned |
 | P1 | Branch `firstDivergence` diffing, subagent candidate re-injection & parallel scheduling | Planned |
+| P1 | Scoped Research Workspace snapshots, per-branch isolated workspaces with read-only mounts & configurable history visibility views | Planned |
 | P1 | Static drag-and-drop web build of Reader on GitHub Pages & cross-platform container sandbox wrapper | Planned |
 | P2 | 100–200 paired-task powered benchmark & 4-arm controlled experiment (Fixed vs. GEPA vs. Proposer vs. Autonomous Lab) | Planned |
 | P2 | Cross-distribution OOD Meta-RSI transfer evaluation & runtime adapter layer beyond DeepSeek Harness | Planned |
@@ -1549,11 +1557,11 @@ For optional methodology ideas intentionally kept outside core packages and `dem
 
 DSH Agent RSI `v0.4.0` separates **immutable experimental infrastructure** from **research methodology** (see [Design Philosophy](/introduction/design-philosophy) and [`DESIGN.md`](https://github.com/dsh-agent-rsi/orchestrator/blob/main/DESIGN.md)).
 
-The six directions below address real failure modes in long-running self-improvement campaigns, but they are **intentionally NOT hardcoded into core packages** (`orchestrator`, `eval`, `replay`) and **NOT bundled into the minimal [`demo`](https://github.com/dsh-agent-rsi/demo) starter**:
+The seven directions below address real failure modes in long-running self-improvement campaigns, but they are **intentionally NOT hardcoded into core packages** (`orchestrator`, `eval`, `replay`) and **NOT bundled into the minimal [`demo`](https://github.com/dsh-agent-rsi/demo) starter**:
 
-- **Preserve clean-slate Mode B science**: Pre-baking human search heuristics (pruning schedules, friction classifiers, meta-falsifiers) into defaults contaminates experiments testing whether frontier models discover those methods autonomously.
+- **Preserve clean-slate Mode B science**: Pre-baking human search heuristics (pruning schedules, friction classifiers, meta-falsifiers, or fixed memory workflows) into defaults contaminates experiments testing whether frontier models discover those methods autonomously.
 - **Keep `demo` minimal and honest**: MiniShop's `6/3/3` split is an offline teaching and verification entry with deterministic SQL grading; layering multi-round ablation schedulers or LLM critics on top would inflate cost and obscure what the infrastructure itself proves.
-- **Prevent over-engineering & reproducibility loss**: Infrastructure should provide faithful observations, resource accounting, and independent verification — not prescribe a single evolutionary algorithm.
+- **Stay open to evidence-backed primitives**: Infrastructure should provide faithful observations, resource accounting, and independent verification — not prescribe a single evolutionary algorithm or cognitive schema. New primitives belong in core only when empirical evidence reveals cross-method infrastructure requirements that existing tools cannot cleanly satisfy.
 
 When researchers want to evaluate these patterns explicitly, treat them as **optional plugins**, **research-workspace scripts**, or **controlled baseline arms** in an A/B/C/D comparison.
 
@@ -1567,6 +1575,7 @@ When researchers want to evaluate these patterns explicitly, treat them as **opt
 | 4 | **Configurable-constitution heterogeneous critic** | Open-ended tasks lacking deterministic unit tests | `dsh-eval` `external` judge / optional advisor | No hard pre-gate in core | Variance, cost inversion vs. Canary tasks, constitutional Goodharting |
 | 5 | **Leading-indicator meta-falsification** | Proxy/Canary drift silently rejecting real wins | AI meta-research method (Meta-RSI) | No (preserve emergent discovery) | Survival bias if failed-proxy candidates are never spot-checked on full Search |
 | 6 | **In-trajectory heterogeneous supervision** | Mid-run stalls or dead-end loops | L3 candidate Harness itself (not infrastructure) | **No** in replay/eval infrastructure | Infrastructure intervention breaks determinism, masks failures, and invalidates attribution |
+| 7 | **Research memory policies & inheritance vs. independence** | Experience reuse vs. path dependence across rounds/models | AI research method (`research-workspace/`); facts in `archive/public/` | No fixed schema or default workflow in core | Historical/self-anchoring, false-negative carryover from conditional failures, implicit leaks via `public/` metadata |
 
 ---
 
@@ -1614,9 +1623,25 @@ This suggestion mixes **two distinct architectural layers** that must never be c
 1. **Infrastructure-side mid-run intervention (strongly discouraged)**: Having `dsh-replay` call another model mid-episode to steer, correct, or kill a running agent breaks experimental determinism, acts like the referee coaching the contestant, truncates real failure trajectories needed for root-cause diagnosis, and multiplies latency/cost. Enforce hard bounds deterministically via `--max-steps`, `--max-tree-steps`, `bwrap`, and budget caps.
 2. **Candidate-side supervisor architecture (valid L3 research surface)**: A candidate Cordis `--patch` plugin or multi-agent harness may legitimately include a heterogeneous reviewer/supervisor subagent. Treat it strictly as an **L3 multi-model system experiment** — never mix it into fixed-single-model `canonical_full` leaderboards, and account every supervisor token inside `subjectCandidate` cost.
 
+## 7. Research Memory Policies, Anchoring vs. Inheritance
+
+Sharing experience across rounds and model generations can prevent redundant exploration, yet unconditionally injecting prior interpretations introduces **path dependence** — especially when a weaker earlier model's diagnosis constrains a stronger later model.
+
+- **Three distinct layers**: Separate **raw measured facts** (`archive/public/` metrics, traces, `evaluationContext`, `comparability`), **researcher-supplied hypotheses** (such as `candidate.json`'s `hypothesis`), and **revisable research cognition** (`research-workspace/`). Contradictory findings tied to different models, parent candidates, or evaluation contexts can coexist rather than being collapsed into one consensus summary.
+- **Cognitive risks to study**:
+  - *Historical anchoring & premature convergence*: prior interpretations narrow later search around a single causal narrative.
+  - *Self-anchoring & duplicate diagnostic cost*: proposing independently before consulting memory can preserve originality, but may trigger rationalization of sunk-cost proposals or repeated trace analysis.
+  - *False-negative anchoring*: treating conditional, `subset_paired`, `underpowered`, or earlier-model failures as hard exploration bans instead of re-testable observations.
+  - *Implicit leakage channels*: even without a dedicated memory file, `archive/public/` exposes `candidate.hypothesis`, candidate names, historical `harness/` code, and `frontierIds`, while the current best harness itself encodes past research choices.
+- **Research conditions & memory strategies to compare**:
+  - *Information conditions*: **Independent from Seed** (only seed, tasks, and baseline), **Independent from Current** (a chosen harness without prior trajectory/rationale), **Evidence Only** (measurements and `evaluationContext` without prior interpretations), and **Full History**.
+  - *Access policies*: **memory-first**, **propose-first then review**, **on-demand pull**, and **memory-free**.
+- **Empirical questions & controlled ablations**: Before introducing specialized core primitives, observe whether frontier models autonomously invent effective research memory without preset schemas — tracking whether and when memory is created, chosen storage format, negative-result recording, revision of prior conclusions, active retrieval in decisions, memory refactoring, and duplicate-experiment rate vs. gain per budget. A clean controlled comparison pairs three arms under identical models, tasks, and budgets: **(A)** mention only the persistent workspace, **(B)** note the workspace can accumulate research experience, and **(C)** supply explicit memory-management guidelines.
+- **Possible future `P1` infrastructure extensions (not yet implemented)**: If empirical runs reveal cross-method infrastructure gaps, candidate extensions include scoped **Research Workspace Snapshots** (capturing exact workspace content beyond `HEAD` for `dirty` workspaces and deterministic `inherit` restoration, with explicit boundaries for `.gitignore`, concurrent writes, SQLite WAL files, Git filters/LFS, and secrets), **per-branch isolated workspaces with optional read-only snapshot mounts**, and **configurable history visibility views** coordinated across filesystem mounts, RPC `query`, Git history, and prompt context.
+
 ## Where Should Optional Implementations Live?
 
-- **Today**: Keep core packages and `demo` lean. Treat these six items as research hypotheses and reference patterns.
+- **Today**: Keep core packages and `demo` lean. Treat these seven items as research hypotheses and optional patterns.
 - **After initial live Mode B studies**: Place reusable human-authored baselines, `preflight.checks` examples, constitution-critic `external` evaluators, and `100`–`200`-task powered benchmarks in dedicated repositories or cookbook directories rather than inside `demo`, preserving fair A/B/C/D comparisons between fixed human recipes and autonomous frontier-model researchers.
 
 ## Related Pages
