@@ -2,7 +2,7 @@
 
 This page is **generated automatically** from `data/ecosystem.json`, `data/cli-help.json`, and `data/upstream-changelogs.json`.
 
-- Last semantic sync: `2026-12-24T11:07:55.647Z`
+- Last semantic sync: `2026-12-24T20:02:34.715Z`
 - Tested DeepSeek Harness: `0.3.0-rc.5`
 - Node.js requirement: `>= 22`
 
@@ -11,9 +11,9 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 | Package | Channel | Version / Tag | Main Commit | Install Spec |
 | --- | --- | --- | --- | --- |
 | [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.4.0` (`v0.4.0`) | [`ea0cfa8`](https://github.com/dsh-agent-rsi/replay/commit/ea0cfa849bf6004ab062d7da79947994a5e50894) | `@dsh-agent-rsi/replay@0.4.0` |
-| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.4.0` (`v0.4.0`) | [`de9332b`](https://github.com/dsh-agent-rsi/eval/commit/de9332b0b986b36869ad1549c6b19b8bc50fc5f4) | `@dsh-agent-rsi/eval@0.4.0` |
+| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.4.1` (`v0.4.1`) | [`cc76bb9`](https://github.com/dsh-agent-rsi/eval/commit/cc76bb94cc4cfd85287a761c07c8afd597ac74d8) | `@dsh-agent-rsi/eval@0.4.1` |
 | [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.3.0` (`v0.3.0`) | [`3fd0a30`](https://github.com/dsh-agent-rsi/reader/commit/3fd0a30fb85c55af29720e7aa796f1cce8df4d9a) | `@dsh-agent-rsi/reader@0.3.0` |
-| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.4.0` (`v0.4.0`) | [`4a84ca4`](https://github.com/dsh-agent-rsi/orchestrator/commit/4a84ca4d6b352aabf74d5fdfc08092449517bc44) | `@dsh-agent-rsi/orchestrator@0.4.0` |
+| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.4.1` (`v0.4.1`) | [`7918565`](https://github.com/dsh-agent-rsi/orchestrator/commit/791856571c21a1d454007506318bb20a0017baec) | `@dsh-agent-rsi/orchestrator@0.4.1` |
 
 ## How Auto-Sync Works
 
@@ -74,7 +74,13 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/eval (`0.4.0`)
+## dsh-agent-rsi/eval (`0.4.1`)
+
+### [0.4.1] - 2026-12-24
+
+#### Added
+- Opt-in `--fail-on-error` CLI flag (and boolean JSON `failOnError` field) for `evaluate`, `compare`, and `aggregate`, plus exported `hasEvaluationError(output)` helper in `cli.mjs`. When enabled and the output contains an evaluation error status (including multi-group `aggregate` baseline errors), the CLI still prints the full JSON payload to stdout and exits with code `2` (`0` by default and for `pass`/`fail`/`inconclusive`; `1` for CLI/schema errors).
+
 
 ### [0.4.0] - 2026-12-24
 
@@ -96,13 +102,6 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 #### Fixed
 - Prevented configured `aggregate` gates (e.g., `reliability_gates` checking decisive `passRate`) from masking treatment/A-A evaluation `error` runs as `pass`: unless a required `reliability_gate` explicitly permits the observed error count via `max_errors`, any `error` run now produces `status: "error"`.
-
-
-### [0.2.1] - 2026-12-23
-
-#### Added
-- Stateless `project` label validation and pass-through in `evaluate` and `compare` (reducing matching labels to one task-level `project` and rejecting conflicting labels).
-- Fail-closed cross-project isolation guard in `aggregate` across all four input shapes (single compare, array, `{ tasks }`, `{ runs }`): rejects mixed or partially tagged projects by default and rejects wrapper-level `project` keys; supports opt-in `allow_mixed_projects: true` in `aggregateConfig` to emit sorted `projects[]` and `untaggedTaskCount` (preserving existing `configHash` when omitted).
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
@@ -130,7 +129,20 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/reader/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/orchestrator (`0.4.0`)
+## dsh-agent-rsi/orchestrator (`0.4.1`)
+
+### [0.4.1] - 2026-12-24
+
+#### Added
+- `budgetExhaustedDimension` (`BUDGET_EXHAUSTED_DIMENSIONS`: `"maxCandidates"` | `"maxReplayCalls"`) persisted on `state.json`, emitted in `campaign_finished` events, returned by `run` and `status`, rendered in `summary.md` when `stopReason === "budget_exhausted"`, and cleared to `null` on `--resume`.
+- Per-round `pairedBaselineMetrics` and `pairedDelta` (`computePairedDelta`, `summarizeSeedBaselines` exported from `index.mjs` / `archive.mjs`): recorded on full L2 Search evaluations (and exposed in `proposer-input.json` Search summaries) plus sanitized 7-field `pairedBaselineMetrics` / `pairedDelta` inside `record.validation` (no task IDs, sessionIds, or evaluator explain text).
+- `summary.md` leaderboard column `Paired Δ (vs Round Base)` and a cumulative multi-round paired seed baseline summary note alongside the canonical first-valid `seed` row.
+- `resolveHoldoutForArchive` helper exported from `archive.mjs` and `index.mjs`.
+
+#### Fixed
+- Fixed relocated archive `holdout.reportPath`: v1 (`loop.mjs`) and v2 (`ledger.mjs`) archives now persist portable archive-relative POSIX paths (`holdout/<candidateId>/verification.json`) on disk while `run`, `verify` (and `--out`), and `status` resolve `holdout.reportPath` against the current archive directory (also rebasing stale POSIX/Windows/external legacy absolute paths and confining relative traversal).
+- Fixed `dsh-orchestrator report --archive <DIR> --out <FILE>` emitting broken report links when `--out` lives outside the archive root: `renderArchiveSummaryMd(state, { archiveDir, outPath })` now normalizes and rewrites `## Reports` links relative to `dirname(outPath)` (including rebasing stale Windows/POSIX `/candidates/` paths and encoding spaces/parentheses).
+
 
 ### [0.4.0] - 2026-12-24
 
@@ -161,18 +173,5 @@ This page is **generated automatically** from `data/ecosystem.json`, `data/cli-h
 - Rejected mixing `at` and `turn` checkpoint styles on the same `(project, store, sessionId)` across search `tasks`, `validation.tasks`, and `holdout.tasks` (including standalone `verify` via `state.reservedTasks`), closing the `turn: 1` vs `at: 6` cross-split alias gap with zero extra subprocess overhead (`config.mjs`).
 - Added per-task pre- and post-Replay `checkHarnessSnapshot` verification for both baseline and candidate inside `runTaskEvaluation` (covering canary, full L2, validation, and holdout), halting immediately with `harness_tampered` if a snapshot is modified between tasks (`loop.mjs`).
 - Stripped archive-internal `internalError` from `run` and `status` CLI JSON responses by default so direct CLI callers cannot observe private validation `sessionId`s, exposing it only with explicit `--include-internal-errors` / `--debug` (`includeInternalErrors: true`) (`cli.mjs`).
-
-
-### [0.3.1] - 2026-12-23
-
-#### Fixed
-- Added `holdoutHash` (`computeHoldoutHash`) covering holdout tasks/checkpoints, eval spec & dependency file hashes, aggregate/admission config, repeats, and candidate/seed `manifestHash`. On `--resume`, cached `state.holdout` results are reused only when `holdoutHash` matches and status is neither `error` nor `unverified`; when holdout changes with insufficient remaining `replayCalls` budget, `state.holdout` is overwritten with `status: "unverified"` (`holdout_unverified` event) instead of keeping a stale `admitted` verdict (`harness.mjs`, `loop.mjs`).
-- Separated persistent `state.evalFreeze` (search/validation specs only, allowing operators to swap holdout specs legitimately before `--resume`) from an in-memory session holdout freeze so mid-run holdout tampering by a proposer still halts immediately with `eval_tampered`.
-- Added `verifyHarnessSnapshot(candidate)` enforcing `manifest.json`, inline `.md` content, file-level `sha256` (with path-traversal checks), `filesHash`, and `manifestHash` before parent inheritance, before Replay execution, on `--resume`, after preflight, and during `validation`/`holdout` verification. Removed the silent fallback in `resolveExecVariant`; tampering logs `harness_snapshot_violation` and fails closed with `HARNESS_SNAPSHOT_TAMPERED` (`status: "error"`, `stopReason: "harness_tampered"`).
-- Sanitized operational exceptions thrown during the `validation` stage so raw `err.message` (which may contain private validation `sessionId`s) is preserved only in archive-internal `candidate.internalError`, while `candidate.reason` and `proposer-input.json` always expose `"Validation infrastructure error."` (with defense-in-depth masking in `summarizeCandidatesForProposer`).
-- Enforced cross-split task identity isolation (`(project, store, sessionId, at|turn)`) across search `tasks`, `validation.tasks`, and `holdout.tasks` so renaming a task ID cannot leak the same session checkpoint across splits (`config.mjs`).
-
-#### Added
-- Documented a recommended strict autonomous RSI configuration template in `PROTOCOL.md` and `PROTOCOL.zh-CN.md`.
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/orchestrator/blob/main/CHANGELOG.md)

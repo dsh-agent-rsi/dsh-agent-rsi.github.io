@@ -53,5 +53,6 @@ dsh-replay compare --id "$ID" --event "$CUT" --name concise --inject "Be concise
 - **多批次增量归并与逐任务证据索引（`v0.4.0+`）**：`aggregate` 支持 `merge_task_batches: true` 合并同一任务的多批 `eval compare` 结果并严格保持 `resultId` 唯一；`groups[group].perTask[]` 暴露 `failedEvaluators` 与 `runs[]` 单次执行明细。
 - **四桶三态成本账本与 `judgeResources`（`v0.4.0+`）**：`cost.mjs` 汇总 `researchAgent`、`subjectCandidate`、`baseline` 与 `evaluatorJudge` 四桶成本，支持 `pricing`、`untracked_sources` 与 `observedFloorUsd`，数据不完整时总估算保持 `null`。
 - **Command 评测器沙箱隔离（`v0.4.0+`）**：`command` 支持 `sandbox: "none" | "clean_env" | "bwrap"`、`allow_network` 与控制器覆盖环境变量 `DSH_EVAL_COMMAND_SANDBOX`。
+- **面向自动化的错误退出码（`v0.4.1+`）**：在 `evaluate`、`compare` 或 `aggregate` 上传入 `--fail-on-error`（或 JSON `"failOnError": true`）时，若结果存在评测错误状态（含多组 `aggregate` 的 baseline 错误），将在完整输出标准 JSON 的同时返回退出码 `2`（默认及 `pass`/`fail`/`inconclusive` 仍为 `0`；CLI/schema 错误为 `1`）。
 
 完整字段契约见 [`eval/PROTOCOL.zh-CN.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md)。

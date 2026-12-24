@@ -56,9 +56,9 @@ DSH Agent RSI Demo — Environment Doctor
   node:sqlite  : DatabaseSync available [OK]
   git          : git version 2.56.1 [OK]
   dsh-replay   : 0.4.0 [OK]
-  dsh-eval     : 0.4.0 [OK]
+  dsh-eval     : 0.4.1 [OK]
   dsh-reader   : 0.3.0 [OK]
-  dsh-orchestrator: 0.4.0 [OK]
+  dsh-orchestrator: 0.4.1 [OK]
   dsh          : not installed (required for quick/minimal/autonomous only)
   Cred hints   : (none detected; pass --account if logged into DSH)
   Auth check   : not_checked (mode=not_checked)

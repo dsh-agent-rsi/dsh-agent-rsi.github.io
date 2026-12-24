@@ -8,15 +8,15 @@ For exact machine schemas, always treat the component `PROTOCOL.md` files as the
 | Component | Version / Source | CLI Binaries | Protocol |
 | --- | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.4.0` | `dsh-replay`, `dsh-rsi-replay` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.4.0` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.4.1` | `dsh-eval`, `dsh-rsi-eval` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) |
 | `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.3.0` | `dsh-reader`, `dsh-rsi-reader` | [README.md](https://github.com/dsh-agent-rsi/reader/blob/main/README.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
-| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.4.0` | `dsh-orchestrator`, `dsh-rsi-orchestrator` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.4.1` | `dsh-orchestrator`, `dsh-rsi-orchestrator` | [PROTOCOL.md (EN)](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) · [中文](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## Compatibility Matrix
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| Requirement | Replay `0.4.0` | Eval `0.4.0` | Reader `0.3.0` | Orchestrator `0.4.0` |
+| Requirement | Replay `0.4.0` | Eval `0.4.1` | Reader `0.3.0` | Orchestrator `0.4.1` |
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | Required | Only if no `workspaceDiff` | Not required | Via `replay` / `eval` |
@@ -55,14 +55,15 @@ Projects root defaults to DSH_REPLAY_PROJECTS_DIR or $DSH_HOME/replay-projects.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.4.0`)
+### `dsh-eval --help` (`0.4.1`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.4.0
-  evaluate --result (<FILE> | -) --spec <FILE>
-  compare --result (<FILE> | -) --spec <FILE>
-  aggregate --result (<FILE> | -) [--config <FILE>]
+dsh-eval (dsh-rsi-eval) 0.4.1
+  evaluate --result (<FILE> | -) --spec <FILE> [--fail-on-error]
+  compare --result (<FILE> | -) --spec <FILE> [--fail-on-error]
+  aggregate --result (<FILE> | -) [--config <FILE>] [--fail-on-error]
   validate --spec <FILE>
+  --fail-on-error Exit with code 2 when evaluation output contains error status (stdout JSON is still emitted).
   --json    Read one request from stdin. See PROTOCOL.md.
   --version Print version.
 Default evaluators (metric, diff, command) are deterministic and require no model SDK.
@@ -95,10 +96,10 @@ Output safety:
   Refuses to overwrite an existing --out file unless --force / -f is passed.
 ```
 
-### `dsh-orchestrator --help` (`0.4.0`)
+### `dsh-orchestrator --help` (`0.4.1`)
 
 ```text
-dsh-orchestrator (dsh-rsi-orchestrator) 0.4.0
+dsh-orchestrator (dsh-rsi-orchestrator) 0.4.1
   validate --config <FILE>
   discover (--id <SESSION_ID> [--project <NAME>] | --record <RECORD.json> | --project <NAME>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
   run --config <FILE> --archive <DIR> [--resume] [--include-internal-errors] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]

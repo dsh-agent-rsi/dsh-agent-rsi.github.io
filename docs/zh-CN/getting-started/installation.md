@@ -6,9 +6,9 @@ DSH Agent RSI 四个核心包均要求 **Node.js >= 22**。
 | 组件 | npm 发布状态 | 已核对的安装来源 |
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | 已发布（`0.4.0`） | `@dsh-agent-rsi/replay@0.4.0` |
-| `@dsh-agent-rsi/eval` | 已发布（`0.4.0`） | `@dsh-agent-rsi/eval@0.4.0` |
+| `@dsh-agent-rsi/eval` | 已发布（`0.4.1`） | `@dsh-agent-rsi/eval@0.4.1` |
 | `@dsh-agent-rsi/reader` | 已发布（`0.3.0`） | `@dsh-agent-rsi/reader@0.3.0` |
-| `@dsh-agent-rsi/orchestrator` | 已发布（`0.4.0`） | `@dsh-agent-rsi/orchestrator@0.4.0` |
+| `@dsh-agent-rsi/orchestrator` | 已发布（`0.4.1`） | `@dsh-agent-rsi/orchestrator@0.4.1` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## 前置依赖
@@ -22,7 +22,7 @@ DSH Agent RSI 四个核心包均要求 **Node.js >= 22**。
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # 从 npm 安装
-npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.0
+npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.1 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.1
 ```
 <!-- END:AUTO:INSTALL_COMMANDS -->
 

@@ -15,7 +15,7 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.0
+npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.1 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.1
 ```
 <!-- END:AUTO:SKILL_INSTALL -->
 

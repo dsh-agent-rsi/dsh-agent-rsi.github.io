@@ -53,5 +53,6 @@ Key invariants enforced automatically:
 - **Multi-batch coalescing & per-task evidence index (`v0.4.0+`)**: `aggregate` supports `merge_task_batches: true` to coalesce repeated same-task `eval compare` batches while enforcing unique `resultId`s; `groups[group].perTask[]` exposes `failedEvaluators` and per-run `runs[]` records.
 - **Four-bucket cost ledger & `judgeResources` (`v0.4.0+`)**: `cost.mjs` tracks costs across four buckets (`researchAgent`, `subjectCandidate`, `baseline`, `evaluatorJudge`) with `pricing`, `untracked_sources`, `observedFloorUsd`, and honest `null` totals when incomplete.
 - **Command evaluator sandboxing (`v0.4.0+`)**: `command` evaluators support `sandbox: "none" | "clean_env" | "bwrap"`, `allow_network`, and controller override `DSH_EVAL_COMMAND_SANDBOX`.
+- **Automation-friendly error exit code (`v0.4.1+`)**: pass `--fail-on-error` (or JSON `"failOnError": true`) on `evaluate`, `compare`, or `aggregate` to exit with code `2` when an evaluation error status occurs (including multi-group `aggregate` baseline errors), while still emitting full JSON on stdout (`0` by default and on `pass`/`fail`/`inconclusive`; `1` on CLI/schema errors).
 
 See the full schema in [`eval/PROTOCOL.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md).

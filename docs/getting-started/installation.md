@@ -6,9 +6,9 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 | Component | Published on npm? | Verified install source |
 | --- | --- | --- |
 | `@dsh-agent-rsi/replay` | Yes (`0.4.0`) | `@dsh-agent-rsi/replay@0.4.0` |
-| `@dsh-agent-rsi/eval` | Yes (`0.4.0`) | `@dsh-agent-rsi/eval@0.4.0` |
+| `@dsh-agent-rsi/eval` | Yes (`0.4.1`) | `@dsh-agent-rsi/eval@0.4.1` |
 | `@dsh-agent-rsi/reader` | Yes (`0.3.0`) | `@dsh-agent-rsi/reader@0.3.0` |
-| `@dsh-agent-rsi/orchestrator` | Yes (`0.4.0`) | `@dsh-agent-rsi/orchestrator@0.4.0` |
+| `@dsh-agent-rsi/orchestrator` | Yes (`0.4.1`) | `@dsh-agent-rsi/orchestrator@0.4.1` |
 <!-- END:AUTO:INSTALL_TABLE -->
 
 ## Prerequisites
@@ -22,7 +22,7 @@ All four DSH Agent RSI packages require **Node.js >= 22**.
 <!-- BEGIN:AUTO:INSTALL_COMMANDS -->
 ```bash
 # From npm
-npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.0
+npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.1 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.1
 ```
 <!-- END:AUTO:INSTALL_COMMANDS -->
 
