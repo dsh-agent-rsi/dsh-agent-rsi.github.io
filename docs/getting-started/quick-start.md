@@ -52,7 +52,7 @@ dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 # Or run a resumable L0/L1/L2/L3/Holdout campaign via Orchestrator
 dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
-dsh-orchestrator verify --config holdout.yaml --archive ./archive
+dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # Host-only
 ```
 
 ## 4. Two AI Operating Modes

@@ -52,7 +52,7 @@ dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 # 或使用 Orchestrator 编排可续跑的 L0/L1/L2/L3/Holdout 实验活动
 dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
-dsh-orchestrator verify --config holdout.yaml --archive ./archive
+dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # 仅宿主机
 ```
 
 ## 4. 两种 AI 操作模式

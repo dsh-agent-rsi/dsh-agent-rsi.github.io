@@ -103,7 +103,7 @@ Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidat
    ```bash
    dsh-orchestrator validate --config campaign.yaml
    dsh-orchestrator run --config campaign.yaml --archive ./archive
-   dsh-orchestrator verify --config holdout.yaml --archive ./archive
+   dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # Host-only
    ```
 
 ## 4. Machine protocol & correctness guardrails
@@ -505,7 +505,7 @@ dsh-reader aggregate.eval.json --out eval-aggregate.html --force
 # Or run a resumable L0/L1/L2/L3/Holdout campaign via Orchestrator
 dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
-dsh-orchestrator verify --config holdout.yaml --archive ./archive
+dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # Host-only
 ```
 
 ## 4. Two AI Operating Modes
@@ -861,7 +861,7 @@ Keep a change only when:
 - Required gates (`required: true`) pass on the treatment group.
 - `admissionVerdict` does not regress compared to `baseline`, `binary.error === 0`, and paired `regression` rate stays within `regression_gate`.
 - Gains exceed noise thresholds (and McNemar is powered when evaluating multi-task benchmarks).
-- You have inspected `notRestored` boundaries and diffs in `dsh-reader`, and (for multi-round campaigns) verified the final candidate via `dsh-orchestrator verify --config holdout.yaml --archive ./archive`.
+- You have inspected `notRestored` boundaries and diffs in `dsh-reader`, and (for multi-round campaigns) had the host verify the final candidate via `dsh-orchestrator verify --holdout holdout.yaml --archive ./archive`.
 
 ---
 
@@ -1177,7 +1177,7 @@ dsh-orchestrator discover --record recorded.json --strategy auto
 dsh-orchestrator discover --project bench-a --strategy auto
 dsh-orchestrator run --config campaign.yaml --archive ./archive
 dsh-orchestrator run --config campaign.yaml --archive ./archive --resume
-dsh-orchestrator verify --config holdout.yaml --archive ./archive
+dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # Host-only
 dsh-orchestrator status --archive ./archive
 dsh-orchestrator report --archive ./archive
 ```
@@ -1353,21 +1353,16 @@ All durable experiment state is stored as inspectable files on disk:
 
 - **Replay stores & projects**: `$DSH_HOME/replay-projects/<project>/` (or `DSH_REPLAY_PROJECTS_DIR`). Inspect sessions offline with `dsh-replay list` and `dsh-replay inspect`.
 - **Orchestrator archive (`./archive/`)**:
-  - `state.json` — campaign status, `bestCandidateId`, Pareto frontier, `budgetUsed`, candidate list, and metrics
-  - `events.jsonl` — append-only execution log
-  - `candidates/<id>/harness/` — immutable snapshot of the candidate's harness artifacts
-  - `candidates/<id>/tasks/<task>/` (plus `canary/` and `validation/`) — `replay-compare.json`, `eval-compare.json`
-  - `candidates/<id>/reports/` — `dsh-reader` HTML/Markdown summaries
-  - `holdout/<id>/verification.json` — independent Fresh-Seed Holdout result
-  - `summary.md` — human/agent-readable campaign overview
+  - In `archiveVersion: 2` lab mode (`dsh-orchestrator init`), the Research Agent reads strictly from `public/` (`state.json`, `candidates/<id>/harness/`, `experiments/<expId>/`, and Search-only `runs/<runId>/trace.diagnostic.json`). `vault/`, Holdout artifacts, and per-task Validation files stay host-only.
+  - Legacy v1 `dsh-orchestrator run` archives keep `state.json`, `events.jsonl`, `candidates/<id>/`, `holdout/<id>/verification.json`, and `summary.md` directly under `./archive/`.
 
-Always respect split boundaries: if you are acting as a Proposer inside a campaign, **do not** inspect `holdout/`, hidden overlays, or `answers.json`.
+Always respect split boundaries: if you are acting as a Proposer or Research Agent, **do not** inspect `vault/`, `holdout/`, hidden overlays, or `answers.json`.
 
 ## 4. Establishing a Trustworthy Baseline
 
 1. Group task recordings under an explicit `--project <name>` and `--task <id>` so stores and evaluations do not mix unrelated benchmarks (`allow_mixed_projects: false` by default).
 2. On multi-agent traces, run `dsh-orchestrator discover --project <name> --strategy auto` and inspect `before_delegation` or `task_start` cuts rather than `last_end` (which can silently inherit completed subagent outputs).
-3. Run an **A/A check** (`dsh-replay compare --id "$ID" --event "$CUT" --repeats 3` with no variant flags) to quantify baseline sampling variance before interpreting small A/B deltas.
+3. Run an **A/A check** (`dsh-replay compare --id "$ID" --event "$CUT" --repeats 3` with no variant flags, or `dsh-orchestrator eval-step --candidate seed --repeats 3 --calibration`) to quantify baseline sampling variance before interpreting small A/B deltas.
 4. Record `notRestored` boundaries (`gitignored_files`, `env_vars`, `external_side_effects`) and any `agentPreset` constraints before comparing results.
 
 ## 5. Analyzing Failure Trajectories & Forming Hypotheses
@@ -1375,7 +1370,7 @@ Always respect split boundaries: if you are acting as a Proposer inside a campai
 Read structured artifacts offline (zero model cost):
 
 ```bash
-dsh-replay inspect --id "$ID" --project bench-a --tree
+dsh-replay inspect --id "$ID" --project bench-a --tree --detail diagnostic
 dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 ```
 
@@ -1410,7 +1405,7 @@ Validate structural edits against `mutation` trust-region budgets when running u
 You do **not** have to rely on built-in `orchestrator` strategies:
 
 - **Inside Mode A**: Supply any executable as `proposer.command` in `campaign.yaml`. It receives sanitized Search-only history and metrics on stdin and returns candidate proposals JSON on stdout. You can implement genetic search, UCB/bandit allocation, reflection loops, failure-clustered mutation, or hybrid algorithms.
-- **Inside Mode B**: Write your own research script (Node/Python/etc.) that calls `dsh-replay --json` and `dsh-eval --json` directly, manages your own population/archive/memory, and invokes `dsh-orchestrator verify` (or an isolated holdout script) only for final admission.
+- **Inside Mode B**: Under `dsh-orchestrator serve` or `agent-exec` (which proxies over `DSH_RSI_CONTROLLER_SOCKET`), the Research Agent orchestrates the **4 agent-allowed actions** (`query`, `register`, `eval-step`, `diff-candidates`) while maintaining its own population, analysis tools, and Git research workspace. `init`, `verify --holdout holdout.yaml`, and `export` are **Host-only** — final Holdout admission is always executed by the privileged host, never by the Research Agent.
 - Keep the evaluator spec (`evaluation.yaml`) and Holdout split **strictly frozen** while iterating on your optimizer.
 
 ## 9. Saving Reusable Research Findings
@@ -1429,14 +1424,14 @@ Never equate `status: "completed"` with task success. Verify admission through `
 - Check **paired `regression`** (`regression_gate`) alongside overall pass rate — a flat pass rate can hide task-level flips.
 - Inspect **Wilson 95% CI**, task-level `flaky` flags, and **MAD/SD/SE noise gates** (`resources.tree.*` when multi-agent).
 - Respect **exact one-sided McNemar power**: reaching `alpha = 0.05` requires at least `5` discordant tasks (`b + c >= 5`). If `mcnemar.underpowered === true`, report the result as directional/inconclusive — never statistically significant.
-- Validate promising candidates on an independent **Fresh-Seed Holdout** (`dsh-orchestrator verify`). For isolated subagent variants (`validity: "isolated_subagent_start"`), re-evaluate inside the full parent tree before admission.
+- Have the **host** validate promising candidates on an independent **Fresh-Seed Holdout** (`dsh-orchestrator verify --holdout holdout.yaml --archive ./archive` — Host-only, never exposed on the agent RPC channel). For isolated subagent variants (`validity: "isolated_subagent_start"`), re-evaluate inside the full parent tree before admission.
 - For blind pairwise LLM judges, set `swap_order: true` and keep `expose_evaluator_explain: false`.
 
 ## 11. Operating Within Resource Budgets & Security Boundaries
 
 - **Preview before spending**: Prefer offline commands (`list`, `inspect`, `replay`, `validate`) and dry-run previews (e.g., `demo`'s `npm run quick -- --account`) before triggering paid model calls.
-- **Distinguish hard vs. soft limits**: `maxSteps` (on `compare`/`run` only; `record` ignores `--max-steps`), `maxTreeSteps`, `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly; USD cost estimates depend on complete token usage (`costKnown: false` never means `$0`).
-- **Workspace & OS isolation**: `worktree-non-ignored` does not isolate credentials, network access, or external services. Never run untrusted tasks without OS/container sandboxing, and never read or alter protected grader/Holdout files.
+- **Distinguish hard vs. bounded/soft limits**: `maxSteps` (on `compare`/`run` only; `record` ignores `--max-steps`), `maxTreeSteps`, `maxRounds`, `maxCandidates`, `maxReplayCalls`, and `maxValidationCalls` are enforced pre-execution (`hard_pre_exec`); `maxTotalTokens` and `maxCostUsd` use peak-aware reservation plus between-task post-arm halts (`bounded_per_task_post_arm` when accounting is complete, `best_effort_incomplete_accounting` otherwise) and report any overshoot in `budget.overage` while rejecting over-budget admissions (`costKnown: false` never means `$0`).
+- **Workspace & OS isolation**: `worktree-non-ignored` does not isolate credentials, network access, or external services. Set `sandbox.requireIsolation: true` (or `--require-isolation`) for unattended runs so `init` fails closed without OS sandboxing, and never read or alter protected grader/`vault/`/Holdout files.
 
 ## 12. Researching Meta-Improvements to Your Own Optimization Efficiency
 

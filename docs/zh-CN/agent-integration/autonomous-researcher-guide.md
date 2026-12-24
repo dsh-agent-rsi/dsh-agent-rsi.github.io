@@ -35,21 +35,16 @@ dsh-orchestrator discover --project <name> --strategy auto
 
 - **Replay 存储与项目目录**：`$DSH_HOME/replay-projects/<project>/`（可通过 `DSH_REPLAY_PROJECTS_DIR` 自定义），通过 `dsh-replay list` 与 `dsh-replay inspect` 离线读取。
 - **Orchestrator 归档（`./archive/`）**：
-  - `state.json` —— 实验状态、`bestCandidateId`、Pareto 前沿、`budgetUsed`、候选列表与指标
-  - `events.jsonl` —— 只追加的执行事件日志
-  - `candidates/<id>/harness/` —— 该候选的不可变 Harness 快照
-  - `candidates/<id>/tasks/<task>/`（以及 `canary/`、`validation/`）—— `replay-compare.json`、`eval-compare.json`
-  - `candidates/<id>/reports/` —— `dsh-reader` 生成的 HTML/Markdown 摘要
-  - `holdout/<id>/verification.json` —— 独立 Fresh-Seed Holdout 验证结果
-  - `summary.md` —— 供人类与 Agent 快速审阅的归档总览
+  - 在 `archiveVersion: 2` 实验账本模式（`dsh-orchestrator init`）下，研究 Agent 仅读取只读 `public/`（`state.json`、`candidates/<id>/harness/`、`experiments/<expId>/` 与仅 Search 分区的 `runs/<runId>/trace.diagnostic.json`）；`vault/`、Holdout 产物与逐任务 Validation 明细仅限宿主机访问。
+  - 兼容的 v1 `dsh-orchestrator run` 归档仍将 `state.json`、`events.jsonl`、`candidates/<id>/`、`holdout/<id>/verification.json` 与 `summary.md` 直接保存在 `./archive/` 下。
 
-严格遵守切分边界：在实验循环内充当 Proposer 时，**绝不能**读取 `holdout/`、隐藏测试 `overlay` 或 `answers.json`。
+严格遵守切分边界：充当 Proposer 或研究 Agent 时，**绝不能**读取 `vault/`、`holdout/`、隐藏测试 `overlay` 或 `answers.json`。
 
 ## 4. 建立可信的 Baseline
 
 1. 使用 `--project <name>` 与 `--task <id>` 明确隔离不同基准数据集的录制存储（`dsh-eval` 默认 `allow_mixed_projects: false`）。
 2. 对于多代理轨迹，运行 `dsh-orchestrator discover --project <name> --strategy auto`，优先选择 `before_delegation` 或 `task_start` 切点，避免 `last_end` 静默继承已完成的子代理结果。
-3. 在评估微弱改动前，先执行 **A/A 波动测试**（不带任何变体参数运行 `dsh-replay compare --id "$ID" --event "$CUT" --repeats 3`）以量化基线自身方差。
+3. 在评估微弱改动前，先执行 **A/A 波动测试**（不带任何变体参数运行 `dsh-replay compare --id "$ID" --event "$CUT" --repeats 3`，或在 v2 账本中执行 `dsh-orchestrator eval-step --candidate seed --repeats 3 --calibration`）以量化基线自身方差。
 4. 记录 `notRestored` 边界（`gitignored_files`、`env_vars`、`external_side_effects`）以及是否存在 `agentPreset` 限制。
 
 ## 5. 分析失败轨迹与形成研究假设
@@ -57,7 +52,7 @@ dsh-orchestrator discover --project <name> --strategy auto
 离线读取结构化轨迹（零模型成本）：
 
 ```bash
-dsh-replay inspect --id "$ID" --project bench-a --tree
+dsh-replay inspect --id "$ID" --project bench-a --tree --detail diagnostic
 dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 ```
 
@@ -92,7 +87,7 @@ dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 你**不必**局限于 `orchestrator` 的内置策略：
 
 - **Mode A 下替换 Proposer**：在 `campaign.yaml` 中将 `proposer.command` 指向任意可执行脚本。它从 stdin 接收脱敏后的 Search 历史与指标，向 stdout 输出候选 JSON。你可以自由实现遗传搜索、bandit/UCB 预算分配、反思循环、按失败聚类变异或混合策略。
-- **Mode B 下自建研究循环**：直接编写 Node/Python 等脚本调用 `dsh-replay --json` 与 `dsh-eval --json`，自主维护候选池、实验记忆与预算调度，最终再调用 `dsh-orchestrator verify` 或独立验证脚本完成准入。
+- **Mode B 下自建研究循环**：在 `dsh-orchestrator serve` 或 `agent-exec`（自动通过 `DSH_RSI_CONTROLLER_SOCKET` 代理）下，研究 Agent 自主编排 **4 个白名单动作**（`query`、`register`、`eval-step`、`diff-candidates`），自行维护候选池、分析脚本与 Git 研究工作区。`init`、`verify --holdout holdout.yaml` 与 `export` 属于**仅宿主机（Host-only）**操作——最终 Holdout 验收始终由特权宿主机独立执行，绝不由研究 Agent 自行调用。
 - 在迭代优化算法本身时，务必保持最终 `evaluation.yaml` 与 Holdout 切分**严格冻结**。
 
 ## 9. 保存可复用的研究成果
@@ -111,14 +106,14 @@ dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 - 同时查看**配对退化率**（`regression_gate`）与整体通过率，防止“修好 A、弄坏 B”被掩盖。
 - 综合检查 **Wilson 95% 置信区间**、任务级 `flaky` 标记与 **MAD/SD/SE 噪声门禁**（多代理任务关注 `resources.tree.*`）。
 - 尊重**精确单侧 McNemar 统计效力**：达到 `alpha = 0.05` 至少需要 `5` 个不一致任务（`b + c >= 5`）。当 `mcnemar.underpowered === true` 时，只能表述为方向性观察或证据不足。
-- 对有潜力的候选执行独立 **Fresh-Seed Holdout**（`dsh-orchestrator verify`）；若是从隔离子代理起点（`validity: "isolated_subagent_start"`）选出的候选，准入前务必回放完整主代理执行树复验。
+- 由**宿主机**对有潜力的候选执行独立 **Fresh-Seed Holdout**（`dsh-orchestrator verify --holdout holdout.yaml --archive ./archive` —— 仅宿主机，不向 Agent RPC 通道开放）；若是从隔离子代理起点（`validity: "isolated_subagent_start"`）选出的候选，准入前务必回放完整主代理执行树复验。
 - 使用盲评 `pairwise` LLM 裁判时，开启 `swap_order: true` 并保持默认 `expose_evaluator_explain: false`。
 
 ## 11. 在资源预算与安全边界内持续研究
 
 - **先预览后付费**：优先使用离线命令（`list`、`inspect`、`replay`、`validate`）与成本预览（如 `demo` 中的 `npm run quick -- --account`）。
-- **区分硬上限与估算/软检查点**：`maxSteps`（仅作用于 `compare`/`run`；`record` 忽略 `--max-steps`）、`maxTreeSteps`、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限；美元成本检查依赖于完整 Token 用量（`costKnown: false` 绝不代表 `$0`）。
-- **工作区与系统隔离**：`worktree-non-ignored` 快照不会隔离凭据、网络或外部服务。请勿在无操作系统/容器沙箱下运行不可信任务，也绝不读取或修改受保护的评分器与 Holdout 数据。
+- **区分硬上限与任务间有界上限**：`maxSteps`（仅作用于 `compare`/`run`；`record` 忽略 `--max-steps`）、`maxTreeSteps`、`maxRounds`、`maxCandidates`、`maxReplayCalls` 与 `maxValidationCalls` 均为执行前硬上限（`hard_pre_exec`）；`maxTotalTokens` 与 `maxCostUsd` 采用基于峰值/均值的预留与任务间停机检查（计量完整时为 `bounded_per_task_post_arm`，否则为 `best_effort_incomplete_accounting`），超额部分记录在 `budget.overage` 中并拒绝准入（`costKnown: false` 绝不代表 `$0`）。
+- **工作区与系统隔离**：`worktree-non-ignored` 快照不会隔离凭据、网络或外部服务。无人监督运行时请开启 `sandbox.requireIsolation: true`（或 `--require-isolation`）以确保缺乏 OS 沙箱时立即失败退出，且绝不读取或修改受保护的评分器、`vault/` 与 Holdout 数据。
 
 ## 12. 研究自身优化效率的提升（Meta-Improvement）
 

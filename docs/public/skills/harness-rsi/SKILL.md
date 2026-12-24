@@ -93,7 +93,7 @@ Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidat
    ```bash
    dsh-orchestrator validate --config campaign.yaml
    dsh-orchestrator run --config campaign.yaml --archive ./archive
-   dsh-orchestrator verify --config holdout.yaml --archive ./archive
+   dsh-orchestrator verify --holdout holdout.yaml --archive ./archive  # Host-only
    ```
 
 ## 4. Machine protocol & correctness guardrails
