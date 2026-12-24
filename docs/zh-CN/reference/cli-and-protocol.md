@@ -7,16 +7,16 @@
 <!-- BEGIN:AUTO:CANONICAL_SPECS -->
 | 组件 | 版本 / 来源 | CLI 命令 | 协议文档 |
 | --- | --- | --- | --- |
-| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.2.1` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
-| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.3.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/replay` | `@dsh-agent-rsi/replay@0.4.0` | `dsh-replay`、`dsh-rsi-replay` | [中文协议](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/eval` | `@dsh-agent-rsi/eval@0.4.0` | `dsh-eval`、`dsh-rsi-eval` | [中文协议](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.md) |
 | `@dsh-agent-rsi/reader` | `@dsh-agent-rsi/reader@0.3.0` | `dsh-reader`、`dsh-rsi-reader` | [README](https://github.com/dsh-agent-rsi/reader/blob/main/README.zh-CN.md) · [DESIGN.md](https://github.com/dsh-agent-rsi/reader/blob/main/DESIGN.md) |
-| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.3.2` | `dsh-orchestrator`、`dsh-rsi-orchestrator` | [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) |
+| `@dsh-agent-rsi/orchestrator` | `@dsh-agent-rsi/orchestrator@0.4.0` | `dsh-orchestrator`、`dsh-rsi-orchestrator` | [中文协议](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.zh-CN.md) · [EN](https://github.com/dsh-agent-rsi/orchestrator/blob/main/PROTOCOL.md) |
 <!-- END:AUTO:CANONICAL_SPECS -->
 
 ## 兼容性矩阵
 
 <!-- BEGIN:AUTO:COMPAT_MATRIX -->
-| 项目 | Replay `0.2.1` | Eval `0.3.0` | Reader `0.3.0` | Orchestrator `0.3.2` |
+| 项目 | Replay `0.4.0` | Eval `0.4.0` | Reader `0.3.0` | Orchestrator `0.4.0` |
 | --- | --- | --- | --- | --- |
 | Node.js | `>= 22` | `>= 22` | `>= 22` | `>= 22` |
 | Git | 必需 | 仅缺 `workspaceDiff` 时需要 | 不需要 | 经由 `replay` / `eval` |
@@ -31,15 +31,17 @@
 由 `npm run sync:upstream` 直接从当前固定版本抓取生成。
 
 <!-- BEGIN:AUTO:CLI_HELP -->
-### `dsh-replay --help` (`0.2.1`)
+### `dsh-replay --help` (`0.4.0`)
 
 ```text
-dsh-replay (dsh-rsi-replay) 0.2.1
-  record (<PROMPT> | --prompt TEXT) [--project NAME] [--task ID] [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never]
+dsh-replay (dsh-rsi-replay) 0.4.0
+  record (<PROMPT> | --prompt TEXT) [--project NAME] [--task ID] [--store DIR] [--account] [--permission-mode MODE] [--approval-policy ask|never] [--provider P] [--model M] [--reasoning-effort E]
   recorder --out PATCH.yml [--store DIR] [--account]
   list [--project NAME [--task ID]]
-  inspect --id ID [--project NAME] [--event N] [--store DIR] [--text] [--tree]
-  replay --id ID [--project NAME] (--turn N | --event N) [--count N] [--store DIR] [--text]
+  inspect --id ID [--project NAME] [--event N] [--store DIR] [--text] [--tree] [--detail summary|diagnostic|detailed]
+          [--subagent SUB_ID] [--step N | [--step-from N] [--step-to N]] [--tools T1,T2] [--failed-only] [--max-payload-bytes N] [--blob-dir DIR]
+  replay --id ID [--project NAME] (--turn N | --event N) [--count N] [--store DIR] [--text] [--detail summary|diagnostic|detailed]
+         [--subagent SUB_ID] [--step N | [--step-from N] [--step-to N]] [--tools T1,T2] [--failed-only] [--max-payload-bytes N] [--blob-dir DIR]
   fork --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR]
   run --id ID [--project NAME] (--turn N | --event N) [--store DIR] [--out NEW_DIR] [--max-steps N] [--max-tree-steps N] [--account]
       [--inject TEXT | --prompt TEXT] [--system TEXT] [--provider P] [--model M] [--reasoning-effort E] [--patch FILE]
@@ -53,10 +55,10 @@ Projects root defaults to DSH_REPLAY_PROJECTS_DIR or $DSH_HOME/replay-projects.
 Only record, run and compare invoke a model and may execute real tools. Default count and max-steps are 1.
 ```
 
-### `dsh-eval --help` (`0.3.0`)
+### `dsh-eval --help` (`0.4.0`)
 
 ```text
-dsh-eval (dsh-rsi-eval) 0.3.0
+dsh-eval (dsh-rsi-eval) 0.4.0
   evaluate --result (<FILE> | -) --spec <FILE>
   compare --result (<FILE> | -) --spec <FILE>
   aggregate --result (<FILE> | -) [--config <FILE>]
@@ -93,13 +95,21 @@ Output safety:
   Refuses to overwrite an existing --out file unless --force / -f is passed.
 ```
 
-### `dsh-orchestrator --help` (`0.3.2`)
+### `dsh-orchestrator --help` (`0.4.0`)
 
 ```text
-dsh-orchestrator (dsh-rsi-orchestrator) 0.3.2
+dsh-orchestrator (dsh-rsi-orchestrator) 0.4.0
   validate --config <FILE>
   discover (--id <SESSION_ID> [--project <NAME>] | --record <RECORD.json> | --project <NAME>) [--store <DIR>] [--strategy auto|before_delegation|task_start|before_failure|last_end] [--replay-bin <BIN>] [--replay-timeout-ms N]
   run --config <FILE> --archive <DIR> [--resume] [--include-internal-errors] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  init --config <FILE> --archive <DIR> [--resume] [--workspace-mode persistent|ephemeral|inherit] [--workspace-dir <DIR>] [--inherit-from <DIR>] [--sandbox-mode auto|bwrap|container|unsafe_local] [--require-isolation] [--quota-registry <FILE>] [--reset-project-validation-quota]
+  register [--archive <DIR>] --name <ID> [--parent <ID> | --parents <ID1,ID2>] [--hypothesis <TEXT>] [--system <TEXT>] [--prompt <TEXT> | --inject <TEXT>] [--patch <FILE>]
+  eval-step [--archive <DIR>] --candidate <ID> [--baseline <ID>] [--split search|validation] [--tasks <T1,T2>] [--repeats N] [--no-merge-prior] [--calibration]
+  query [--archive <DIR>] [--view overview|candidates|experiments|runs|tasks_matrix|budget] [--candidates <C1,C2>] [--tasks <T1,T2>] [--context-hash <HASH>] [--comparability canonical_full|subset_paired|insufficient_evidence|incomparable] [--status <STATUS>] [--split search|validation]
+  diff-candidates [--archive <DIR>] --candidate-a <ID> --candidate-b <ID> [--context-hash <HASH>]
+  export --archive <DIR> --out <DIR> [--candidate <ID>]
+  serve --archive <DIR> (--stdio | [--socket <PATH>]) [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
+  agent-exec --archive <DIR> --command <CMD> [--timeout-ms N] [--sandbox-mode auto|bwrap|container|unsafe_local] [--replay-bin <BIN>] [--eval-bin <BIN>] [--reader-bin <BIN>]
   verify --archive <DIR> --holdout <FILE> [--candidate <ID>] [--out <FILE>] [--replay-bin <BIN>] [--eval-bin <BIN>] [--replay-timeout-ms N] [--eval-timeout-ms N]
   status --archive <DIR> [--include-internal-errors]
   report --archive <DIR> [--out <FILE>]

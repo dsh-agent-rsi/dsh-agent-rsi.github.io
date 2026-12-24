@@ -55,10 +55,10 @@ DSH Agent RSI Demo — Environment Doctor
   Node.js      : v22.23.5 [OK]
   node:sqlite  : DatabaseSync available [OK]
   git          : git version 2.56.1 [OK]
-  dsh-replay   : 0.2.1 [OK]
-  dsh-eval     : 0.3.0 [OK]
+  dsh-replay   : 0.4.0 [OK]
+  dsh-eval     : 0.4.0 [OK]
   dsh-reader   : 0.3.0 [OK]
-  dsh-orchestrator: 0.3.2 [OK]
+  dsh-orchestrator: 0.4.0 [OK]
   dsh          : not installed (required for quick/minimal/autonomous only)
   Provider cfg : (none detected; pass --account if logged into DSH)
   Proposer env : not set (required for autonomous mode)
@@ -189,7 +189,7 @@ node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --accoun
 ::: warning 诚实结论、预算护栏与模型一致性
 - **五档诚实结论 + 分阶段判定**：每次实验同时输出 `overall`（`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`）以及独立的 `search`、`validation`、`holdout` 状态。例如当候选在 Search 提升（`0/2 → 1/2`）但未通过 Validation（`0/1`）时，结果明确记录为 `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }`——既不会误报为 `search: "regressed"`，也不会把平局误报为改进。
 - **硬上限 vs 估算/软检查点**：`maxSteps`（仅作用于 `compare`/`run` 分支；`dsh-replay record` 忽略 `--max-steps`）、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限；`--max-total-model-calls` 与 `--max-cost-usd` 为任务间/候选间软检查点（按 `maxCandidates` 逐个通过 `--resume` 推进）。当缺少 Token 用量或存在未计量 Proposer 调用时，`budgetSummary.costKnown` 会诚实标记为 `false`（`estimatedCostUsd: null`），绝不伪造为 `$0`。外部优化器调用费用与 `replay` 消耗分开统计（`budgetSummary.proposer` vs `budgetSummary.replay`）。
-- **录制与评测模型对齐**：`--provider`、`--model` 与 `--reasoning-effort` 会在受支持时同步透传给 `dsh-replay record`（兼容回退 `replay@0.2.1`），并在报告中同时展示 `models.record` 与 `models.evaluate`（及 `models.aligned`）。
+- **录制与评测模型对齐**：`--provider`、`--model` 与 `--reasoning-effort` 在 `replay >= 0.4.0` 上原生透传给 `dsh-replay record`（兼容回退旧版 `0.2.1`），并在报告中同时展示 `models.record` 与 `models.evaluate`（及 `models.aligned`）。
 - **结果不保证与统计效力**：真实实验中候选完全可能全部被拒绝或存疑；Holdout 仅在存在准入的非 seed 候选且预算充足时按需录制。MiniShop 为控制耗时采用小样本切分（**6 Search / 3 Validation / 3 Holdout**），因此精确单侧 McNemar 默认设置为 `required: false`（`alpha = 0.05` 至少需要 `5` 个不一致任务）。
 :::
 

@@ -123,3 +123,5 @@ dsh-replay replay --id "$ID" --project bench-a --turn 1 --count 4 --text
 - 除了最终得分，还应关注**搜索效率**：例如每 100 次 Replay 调用或每美元预算带来的已验证增益，以及在 Holdout 上的假阳性率/退化率。
 - 对比新旧优化算法或研究提示词时，保留一组未参与调参的**元验证任务集（meta-validation tasks）**，在相同预算与冻结评测器下做对照实验。
 - 在跨多个任务集和随机种子复现之前，将任何“元优化器变强”的结论都视为待验证假设。
+
+延伸阅读：[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)（说明定期删减、L0 防记忆、隐性摩擦挖掘、宪法 Critic、前置信号元证伪与轨迹实时监督为何不内置于核心包）。

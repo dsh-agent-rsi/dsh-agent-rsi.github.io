@@ -24,6 +24,7 @@ const fullDocSources = [
   { title: 'Agent Integration', path: 'docs/agent-integration/overview.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/overview.html' },
   { title: 'Autonomous Researcher Guide', path: 'docs/agent-integration/autonomous-researcher-guide.md', url: 'https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html' },
   { title: 'Evaluation Validity & Known Limitations', path: 'docs/research/validity-and-limitations.md', url: 'https://dsh-agent-rsi.github.io/research/validity-and-limitations.html' },
+  { title: 'Orthogonal Research Directions & Optional Patterns', path: 'docs/research/orthogonal-research-directions.md', url: 'https://dsh-agent-rsi.github.io/research/orthogonal-research-directions.html' },
   { title: 'CLI & Protocol Reference', path: 'docs/reference/cli-and-protocol.md', url: 'https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html' },
   { title: 'Upstream Releases & Sync', path: 'docs/reference/releases.md', url: 'https://dsh-agent-rsi.github.io/reference/releases.html' }
 ]

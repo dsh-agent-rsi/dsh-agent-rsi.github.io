@@ -50,5 +50,8 @@ dsh-replay compare --id "$ID" --event "$CUT" --name concise --inject "Be concise
 - **配对退化率门禁（`v0.3.0+`）**：输出任务级配对 `regression` 统计（`regressedCount`、`regressedTaskIds`、`rate`、`strictRegressionRate`），并支持 `regression_gate` 上限（`max_rate`、`max_strict_rate`、`max_count`、`max_strict_count`）。
 - **项目隔离（`v0.2.1+`）**：在 `evaluate`、`compare`、`aggregate` 中透传 `project`，默认 `allow_mixed_projects: false` 拒绝跨项目或部分缺标混用。
 - **多代理资源摘要（`v0.2.0+`）**：`evaluate` 与 `compare` 透传 `resources.tree.*` 与 `resources.subagents.*` 标量摘要（`count`、`activations`、`maxDepth`、`failed`、`accountingComplete`、`concurrentWriters`）并输出 `resourceDeltas.tree` / `resourceDeltas.subagentCount`；`aggregate` 与 `noise_gates` 支持针对树级及子代理指标做检验（`null` 严格保持 `inconclusive`）。
+- **多批次增量归并与逐任务证据索引（`v0.4.0+`）**：`aggregate` 支持 `merge_task_batches: true` 合并同一任务的多批 `eval compare` 结果并严格保持 `resultId` 唯一；`groups[group].perTask[]` 暴露 `failedEvaluators` 与 `runs[]` 单次执行明细。
+- **四桶三态成本账本与 `judgeResources`（`v0.4.0+`）**：`cost.mjs` 汇总 `researchAgent`、`subjectCandidate`、`baseline` 与 `evaluatorJudge` 四桶成本，支持 `pricing`、`untracked_sources` 与 `observedFloorUsd`，数据不完整时总估算保持 `null`。
+- **Command 评测器沙箱隔离（`v0.4.0+`）**：`command` 支持 `sandbox: "none" | "clean_env" | "bwrap"`、`allow_network` 与控制器覆盖环境变量 `DSH_EVAL_COMMAND_SANDBOX`。
 
 完整字段契约见 [`eval/PROTOCOL.zh-CN.md`](https://github.com/dsh-agent-rsi/eval/blob/main/PROTOCOL.zh-CN.md)。

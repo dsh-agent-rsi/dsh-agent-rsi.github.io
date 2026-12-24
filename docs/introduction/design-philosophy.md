@@ -91,3 +91,4 @@ We explicitly distinguish what is **implemented today**, what is **extensible th
 - [Architecture & Operating Modes](/introduction/architecture) — Compare **Mode A (Agent as Proposer)** and **Mode B (Agent as Autonomous Researcher)** with system diagrams.
 - [Autonomous Researcher Guide](/agent-integration/autonomous-researcher-guide) — Practical capability reference for frontier AI agents conducting independent research.
 - [Validity, Known Limitations & Roadmap](/research/validity-and-limitations) — Exact reproducibility boundaries, statistical power limits, and architectural gaps still limiting autonomous AI research.
+- [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) — Optional ideas intentionally kept outside core infrastructure and `demo`.

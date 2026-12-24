@@ -57,6 +57,13 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 - 在 `record` 上传入 `--project <name>`（及可选 `--task <id>`），可将快照库（`<projectsDir>/<project>/stores/<repo-hash>`）、分支目录（`<projectsDir>/<project>/branches/`）与录制索引隔离在 `DSH_REPLAY_PROJECTS_DIR`（默认 `$DSH_HOME/replay-projects`）下。
 - 使用 `dsh-replay list [--project <name> [--task <id>]]` 离线查询项目或录制索引，并在 `inspect` / `replay` / `fork` / `run` / `compare` 上传入 `--project <name>`。
 
+## 分级诊断投影与录制覆写（`v0.4.0+`）
+
+- **分级轨迹投影（`diagnostics.mjs`）**：`dsh-replay inspect --id "$ID" --detail summary|diagnostic|detailed`（默认 `summary`）。`diagnostic` 暴露脱敏后的工具调用参数与结构化错误，`detailed` 进一步暴露 `compaction`、`assistant/attempt`、`subagent/catalog` 与分步 `usage`/`stopReason`。
+- **自动脱敏与 Blob 持久化**：自动脱敏环境变量密钥、Bearer/Authorization 头、常见 API token 前缀、PEM 块与敏感 JSON 键；所有级别始终剔除隐藏推理/思维链流。支持 `--max-payload-bytes` UTF-8 安全截断与 `--blob-dir` 内容寻址落盘。
+- **可组合切片过滤**：支持 `--step`、`--step-from`、`--step-to`、`--tools`、`--failed-only`（保留配对 `tool/call`）与 `--subagent`。
+- **`record` 遥测与模型覆写**：`record` 返回实际 `model`、`provider`、`usage`、`steps`、`modelCalls`、`toolCalls` 与 `toolErrors`，并支持 `--provider` / `--model` / `--reasoning-effort` 覆写（部分覆写时保留 `agent-default-model` 的 `provider`）。
+
 ## Token 统计与安全说明
 
 - `usage` 严格保留 **5 个独立字段**：`inputTokens`（不含缓存读写）、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`、`reasoningTokens`。缺失值为 `null`，切勿将 `reasoningTokens` 混入 `outputTokens`。

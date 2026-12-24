@@ -42,6 +42,8 @@
 4. **跨 Agent 运行时适配层**：在线 `record`/`run`/`compare` 当前面向 `dsh` `0.3.x`，接入更多 Agent 运行时需抽象统一的 JSON v1 适配协议。
 5. **高统计功效基准与二阶 Meta-RSI 验证**：`demo` 的 MiniShop（6/3/3 切分）仅用于教学与快速复现；正式算法对比与跨任务分布（OOD）Meta-RSI 验证需建设 `100`～`200` 个配对任务并统一核算外部研究 Agent 客户端的总推理成本。
 
+关于有意保留在核心包与 `demo` 之外的 6 项可选研究模式（定期删减轮次、L0 防记忆、隐性摩擦挖掘、异构宪法 Critic、前置信号元证伪与轨迹实时监督），详见[正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions)。
+
 ## 路线图
 
 | 优先级 | 事项 | 状态 |

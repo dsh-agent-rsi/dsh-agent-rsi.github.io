@@ -59,6 +59,13 @@ dsh-replay compare --id "$ID" --event "$CUT" \
 - Pass `--project <name>` (and optional `--task <id>`) on `record` to store snapshots under `<projectsDir>/<project>/stores/<repo-hash>`, branches under `<projectsDir>/<project>/branches/`, and recording index entries under `DSH_REPLAY_PROJECTS_DIR` (default `$DSH_HOME/replay-projects`).
 - List projects or indexed sessions offline with `dsh-replay list [--project <name> [--task <id>]]`, and pass `--project <name>` to `inspect`, `replay`, `fork`, `run`, and `compare`.
 
+## Graded Diagnostic Inspection & Record Overrides (`v0.4.0+`)
+
+- **Graded trace projection (`diagnostics.mjs`)**: `dsh-replay inspect --id "$ID" --detail summary|diagnostic|detailed` (default `summary`). Higher levels expose tool arguments and structured errors (`diagnostic`) plus `compaction`, `assistant/attempt`, `subagent/catalog`, and per-step `usage`/`stopReason` (`detailed`).
+- **Redaction & blob persistence**: Automatically redacts env secrets, Bearer/Authorization headers, API token prefixes, PEM blocks, and sensitive JSON keys; hidden reasoning/thinking streams remain stripped at every level. Truncate oversized payloads safely with `--max-payload-bytes` and persist content-addressed redacted payloads via `--blob-dir`.
+- **Composable slicing**: Narrow offline traces via `--step`, `--step-from`, `--step-to`, `--tools`, `--failed-only` (retains paired `tool/call`), and `--subagent`.
+- **`record` telemetry & overrides**: `record` reports observed `model`, `provider`, `usage`, `steps`, `modelCalls`, `toolCalls`, and `toolErrors`, and supports `--provider`, `--model`, and `--reasoning-effort` overrides (preserving `agent-default-model` `provider` on partial overrides).
+
 ## Token Accounting & Safety Notes
 
 - `usage` keeps **5 separate fields**: `inputTokens` (excludes cache reads/writes), `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, and `reasoningTokens`. Missing counters are `null`. Never add `reasoningTokens` into `outputTokens`.

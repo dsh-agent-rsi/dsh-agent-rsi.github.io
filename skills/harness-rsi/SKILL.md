@@ -15,7 +15,7 @@ Requires Node.js `>= 22` and Git (plus DeepSeek Harness `dsh` 0.3.x for live `re
 
 <!-- BEGIN:AUTO:SKILL_INSTALL -->
 ```bash
-npm install -g @dsh-agent-rsi/replay@0.2.1 @dsh-agent-rsi/eval@0.3.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.3.2
+npm install -g @dsh-agent-rsi/replay@0.4.0 @dsh-agent-rsi/eval@0.4.0 @dsh-agent-rsi/reader@0.3.0 @dsh-agent-rsi/orchestrator@0.4.0
 ```
 <!-- END:AUTO:SKILL_INSTALL -->
 
@@ -110,6 +110,7 @@ Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidat
 
 - Design Philosophy: `https://dsh-agent-rsi.github.io/introduction/design-philosophy.html`
 - Autonomous Researcher Guide: `https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.html`
+- Orthogonal Research Directions: `https://dsh-agent-rsi.github.io/research/orthogonal-research-directions.html`
 - Docs index: `https://dsh-agent-rsi.github.io/llms.txt`
 - Full English docs: `https://dsh-agent-rsi.github.io/llms-full.txt`
 - Replay JSON v1 protocol: `https://github.com/dsh-agent-rsi/replay/blob/main/PROTOCOL.md`

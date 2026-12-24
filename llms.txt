@@ -23,6 +23,7 @@
 - [Component: Orchestrator](https://dsh-agent-rsi.github.io/components/orchestrator.html): Programmable orchestration with optional default strategies (`pareto`, `explore_ucb`), safe checkpoint discovery, immutable snapshots, `mutation` trust region, `freezeEvalSpecs`, L0/L1/L2/L3/Holdout `verify`, and resumable archive.
 - [Agent Integration](https://dsh-agent-rsi.github.io/agent-integration/overview.html): Mode A vs. Mode B, entrypoints, and zero-context acceptance prompt.
 - [Validity, Limitations & Roadmap](https://dsh-agent-rsi.github.io/research/validity-and-limitations.html): Reproducibility boundaries, statistical power, architectural gaps constraining autonomous AI research, and roadmap.
+- [Orthogonal Research Directions](https://dsh-agent-rsi.github.io/research/orthogonal-research-directions.html): Six optional patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, in-trajectory supervision) intentionally kept outside core packages and `demo`.
 - [CLI & Protocol Reference](https://dsh-agent-rsi.github.io/reference/cli-and-protocol.html): Unified CLI summary, compatibility matrix, and troubleshooting.
 - [Upstream Releases & Sync](https://dsh-agent-rsi.github.io/reference/releases.html): Auto-synced package versions, commit SHAs, and recent changelogs.
 

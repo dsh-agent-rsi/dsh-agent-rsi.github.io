@@ -123,3 +123,5 @@ This is the **Level 3** frontier — actively supported conceptually, though sta
 - Measure **search efficiency**, not just final score: e.g. verified gain per 100 replay calls, per dollar spent, or per wall-clock minute, and rejection/false-positive rate on Holdout.
 - To test a new optimization algorithm or research prompt, hold out an untouched **meta-validation set of tasks** and run both optimizers under matched compute budgets with frozen evaluators.
 - Treat any claim of "improved meta-optimizer" as a hypothesis until replicated across multiple task suites and seeds.
+
+See also [Orthogonal Research Directions & Optional Patterns](/research/orthogonal-research-directions) for six optional research patterns (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision) and why they live outside core packages.

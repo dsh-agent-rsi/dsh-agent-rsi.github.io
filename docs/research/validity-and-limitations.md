@@ -42,6 +42,8 @@ While `v0.4` delivers append-only dual-view ledgers, graded diagnostic traces, p
 4. **Runtime coupling to DeepSeek Harness**: Live `record`/`run`/`compare` execution currently targets `dsh` `0.3.x`. Supporting additional agent runtimes requires an explicit adapter layer over JSON v1.
 5. **Powered benchmarks & Meta-RSI evaluation**: MiniShop (`demo`) is a teaching/reproducibility demo (6/3/3 split, underpowered for McNemar). Evaluating real frontier-model RSI and second-order Meta-RSI transfer requires `100`–`200` paired tasks and held-out OOD task distributions under matched total cost budgets (including external Research Agent client tokens).
 
+For optional methodology ideas intentionally kept outside core packages and `demo` (pruning rounds, L0 anti-memorization, friction mining, constitution critics, meta-falsification, and in-trajectory supervision), see [Orthogonal Research Directions](/research/orthogonal-research-directions).
+
 ## Roadmap
 
 | Priority | Item | Status |

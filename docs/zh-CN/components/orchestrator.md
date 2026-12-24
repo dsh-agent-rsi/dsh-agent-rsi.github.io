@@ -54,6 +54,15 @@ dsh-orchestrator report --archive ./archive
 - **父节点选择策略**：`best`、`pareto`、`latest_admitted`、`explore_ucb`。
 - **文件系统 Archive**：原子写 `state.json`、只追加 `events.jsonl`、按候选保存 `harness/` 快照、`replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`、每轮 proposer 日志、`verification.json` 与 `summary.md`。Reader 失败会记录 `reportError`，不会丢弃准入结论。
 
+## 可编程实验账本与四角色隔离（`v0.4.0+`）
+
+在保留 `dsh-orchestrator run`（Mode A）兼容性的同时，`v0.4.0` 引入双视图追加式 `archiveVersion: 2` 账本（私有 `vault/` vs 只读 `public/`；详见 [`DESIGN.md`](https://github.com/dsh-agent-rsi/orchestrator/blob/main/DESIGN.md)）与原子 Mode B 实验接口：
+
+- **仅宿主机（Host-only）特权动作**：`init`（支持 `--require-isolation`、`persistent`/`inherit`/`ephemeral` Git 研究工作区与跨活动不可重置 `validation` 配额）、`serve`（Unix socket / Windows 命名管道 / `--stdio` JSON v1 RPC）、`agent-exec`、`verify --holdout holdout.yaml`（统一 v2 `verifyLedgerHoldout`，含自动 `sessionHoldoutFreeze`、模型一致性校验与仅 `vault` 成本结算）以及 `export`。
+- **Agent 白名单动作**（`AGENT_ALLOWED_ACTIONS`）：`register`（多父代 `parentIds`、`mutation` 与 L0 `preflight`）、`eval-step`（`--calibration`、任意子集、`mergePriorRuns` 与四级 `comparability`）、`query`（仅读 `public/` 结构化视图）与 `diff-candidates`。
+- **Fail-closed 隔离守卫**：Linux `bwrap` 隔离 Role ①（`agent-exec`）、Role ③（`dsh-replay`）与 Role ④（`dsh-eval`）。开启 `sandbox.requireIsolation: true`（或 `--require-isolation`，`init --resume` 同样生效）时，凡非 `bwrap` 后端（含 `unsafe_local` 与尚未封装镜像的 `container`）均立即抛 `ISOLATION_REQUIRED`。
+- **峰值预留预算与实际模型一致性**：两阶段 `Reserve -> Settle` 账本支持任务间实时读盘检查与停机、`budget.overage`、`budget.guarantee`（独立于定价记录 `tokenAccountingComplete`）以及 `aggregate` 失败后的全额成本结算。运行时实际模型一致性校验（`matched` / `mismatch` / `unobserved` 及 `canonicalObservedModel`/`Provider` 锁定）覆盖 Search、Validation 与 Holdout，拒绝未声明漂移及 Validation 跨模型漂移，并在 `mergePriorRuns` 中排除 `incomparable` 实验。
+
 ## 工具解析顺序
 
 对于 `replay`、`eval` 与 `reader`，`dsh-orchestrator` 按以下顺序解析可执行文件：

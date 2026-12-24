@@ -55,10 +55,10 @@ DSH Agent RSI Demo — Environment Doctor
   Node.js      : v22.23.5 [OK]
   node:sqlite  : DatabaseSync available [OK]
   git          : git version 2.56.1 [OK]
-  dsh-replay   : 0.2.1 [OK]
-  dsh-eval     : 0.3.0 [OK]
+  dsh-replay   : 0.4.0 [OK]
+  dsh-eval     : 0.4.0 [OK]
   dsh-reader   : 0.3.0 [OK]
-  dsh-orchestrator: 0.3.2 [OK]
+  dsh-orchestrator: 0.4.0 [OK]
   dsh          : not installed (required for quick/minimal/autonomous only)
   Provider cfg : (none detected; pass --account if logged into DSH)
   Proposer env : not set (required for autonomous mode)
@@ -189,7 +189,7 @@ Useful flags include `--live`, `--dry-run`, `--quick`, `--provider`, `--model`, 
 ::: warning Honest verdicts, budget guards & model alignment
 - **Five honest outcome verdicts + stage breakdown**: Every run reports `overall` (`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`) alongside separate `search`, `validation`, and `holdout` verdicts. For example, if a candidate improves on Search (`0/2 → 1/2`) but fails Validation (`0/1`), the report records `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }` — never a misleading `search: "regressed"` or a false improvement on a tie.
 - **Hard limits vs. estimated/soft budget guards**: `maxSteps` (on `compare`/`run` branches only; `dsh-replay record` ignores `--max-steps`), `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly. `--max-total-model-calls` and `--max-cost-usd` are estimated/soft checkpoints checked between tasks and candidates (stepping `maxCandidates` by 1 via `--resume`). Missing token usage or unmetered proposer calls set `budgetSummary.costKnown: false` (`estimatedCostUsd: null`) — never `$0`. External proposer calls are tracked separately from `replay` usage (`budgetSummary.proposer` vs `budgetSummary.replay`).
-- **Model alignment visibility**: `--provider`, `--model`, and `--reasoning-effort` are forwarded to `dsh-replay record` when supported (with graceful fallback on `replay@0.2.1`), and reports display both `models.record` and `models.evaluate` (plus `models.aligned`).
+- **Model alignment visibility**: `--provider`, `--model`, and `--reasoning-effort` are forwarded natively to `dsh-replay record` (`replay >= 0.4.0`, with graceful fallback on older `0.2.1` installs), and reports display both `models.record` and `models.evaluate` (plus `models.aligned`).
 - **No guaranteed improvement & McNemar power**: On live runs, every candidate may be rejected or inconclusive. Holdout sessions are recorded lazily only when a non-seed candidate is admitted and budget remains. Because MiniShop uses small splits (**6 Search / 3 Validation / 3 Holdout**), exact one-sided McNemar is configured with `required: false` (`alpha = 0.05` requires at least `5` discordant tasks).
 :::
 

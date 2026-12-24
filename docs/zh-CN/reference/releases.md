@@ -2,7 +2,7 @@
 
 本页面由 `data/ecosystem.json`、`data/cli-help.json` 与 `data/upstream-changelogs.json` **自动生成**，请勿手动编辑。
 
-- 最近一次语义同步：`2026-12-23T16:03:32.373Z`
+- 最近一次语义同步：`2026-12-24T11:07:55.647Z`
 - 已验证 DeepSeek Harness：`0.3.0-rc.5`
 - Node.js 要求：`>= 22`
 
@@ -10,10 +10,10 @@
 
 | 包名 | 分发渠道 | 版本 / Tag | Main 提交 | 安装命令 |
 | --- | --- | --- | --- | --- |
-| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.2.1` (`v0.2.1`) | [`c0ac21e`](https://github.com/dsh-agent-rsi/replay/commit/c0ac21e745571726a3052320e15c6fadecbef4ad) | `@dsh-agent-rsi/replay@0.2.1` |
-| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.3.0` (`v0.3.0`) | [`91b2962`](https://github.com/dsh-agent-rsi/eval/commit/91b2962e39a6892f96a2de7bddaa1f051dd1b849) | `@dsh-agent-rsi/eval@0.3.0` |
-| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.3.0` (`v0.3.0`) | [`8132b83`](https://github.com/dsh-agent-rsi/reader/commit/8132b83d60b17fb4a9065f010598b59dcd77e9a7) | `@dsh-agent-rsi/reader@0.3.0` |
-| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.3.2` (`v0.3.2`) | [`22ea429`](https://github.com/dsh-agent-rsi/orchestrator/commit/22ea429d473b6efa48de902fb27c761b304d7bbe) | `@dsh-agent-rsi/orchestrator@0.3.2` |
+| [`@dsh-agent-rsi/replay`](https://github.com/dsh-agent-rsi/replay) | npm | `0.4.0` (`v0.4.0`) | [`ea0cfa8`](https://github.com/dsh-agent-rsi/replay/commit/ea0cfa849bf6004ab062d7da79947994a5e50894) | `@dsh-agent-rsi/replay@0.4.0` |
+| [`@dsh-agent-rsi/eval`](https://github.com/dsh-agent-rsi/eval) | npm | `0.4.0` (`v0.4.0`) | [`de9332b`](https://github.com/dsh-agent-rsi/eval/commit/de9332b0b986b36869ad1549c6b19b8bc50fc5f4) | `@dsh-agent-rsi/eval@0.4.0` |
+| [`@dsh-agent-rsi/reader`](https://github.com/dsh-agent-rsi/reader) | npm | `0.3.0` (`v0.3.0`) | [`3fd0a30`](https://github.com/dsh-agent-rsi/reader/commit/3fd0a30fb85c55af29720e7aa796f1cce8df4d9a) | `@dsh-agent-rsi/reader@0.3.0` |
+| [`@dsh-agent-rsi/orchestrator`](https://github.com/dsh-agent-rsi/orchestrator) | npm | `0.4.0` (`v0.4.0`) | [`4a84ca4`](https://github.com/dsh-agent-rsi/orchestrator/commit/4a84ca4d6b352aabf74d5fdfc08092449517bc44) | `@dsh-agent-rsi/orchestrator@0.4.0` |
 
 ## 自动同步机制
 
@@ -21,7 +21,23 @@
 2. 每日定时任务（`sync-docs.yml`）作为兜底巡检，定期查询 npm registry 与 GitHub 最新提交/tag。
 3. `scripts/sync-ecosystem.mjs` 更新 `data/ecosystem.json`、抓取真实 `--help` 输出、重跑离线 Demo 并刷新 Reader HTML 报告；**仅当实质内容发生变化时**才会创建或更新 PR（不会产生无意义的纯时间戳 PR）。
 
-## dsh-agent-rsi/replay (`0.2.1`)
+## dsh-agent-rsi/replay (`0.4.0`)
+
+### [0.4.0] - 2026-12-24
+
+#### Added
+- Graded diagnostic trace projection (`diagnostics.mjs`) for `dsh-replay inspect` via `--detail summary|diagnostic|detailed` (preserving default `summary` compatibility).
+- Mandatory secret redaction across env secrets, Bearer/Authorization headers, common API token prefixes, PEM blocks, and sensitive JSON keys (hidden reasoning/thinking streams remain stripped at every detail level).
+- UTF-8 codepoint-safe payload truncation with content-addressed blob persistence (`--max-payload-bytes`, `--blob-dir`) and composable trace slicing (`--step`, `--step-from`, `--step-to`, `--tools`, `--failed-only`, `--subagent`).
+- `record` telemetry (`model`, `provider`, `usage`, `steps`, `modelCalls`, `toolCalls`, `toolErrors`) and `--provider` / `--model` / `--reasoning-effort` overrides on `record`.
+
+#### Changed
+- Updated CI and release workflow tested DeepSeek Harness toolchain to `0.3.0-rc.5`.
+- Aligned `README.md` and `README.zh-CN.md` positioning with AI-first experimental infrastructure.
+
+#### Fixed
+- Preserved `agent-default-model` `provider` when partial `--model` / `--reasoning-effort` overrides are passed to `record` (`cli.mjs`, `plugin.mjs`), avoiding provider-missing Cordis patch failures.
+
 
 ### [0.2.1] - 2026-12-23
 
@@ -56,25 +72,21 @@
 - Hardened Windows `.cmd`/`.bat` shim parsing and backslash-before-percent (`\%`) quoting in `cli.mjs`.
 - Isolated temporary Git test repositories from global `commit.gpgSign=true` and switched Windows symlink test to a sibling directory junction in `selection.test.mjs`.
 
-
-### [0.1.5] - 2026-12-22
-
-#### Added
-- Top-level `producer: "dsh-agent-rsi/replay"` identifier on all JSON v1 responses and CLI error envelopes for unambiguous cross-tool detection (e.g. by `@dsh-agent-rsi/reader`).
-
-#### Changed
-- Raised `compare --repeats` cap from 10 to 20 (and total expanded arms cap from 10 to 50) and interleaved execution by repeat round (`repeat 1` across variants, then `repeat 2`, etc.) to reduce temporal drift while keeping output `arms` in grouped order.
-
-#### Fixed
-- Eliminated `--patch` TOCTOU drift between `variant.patchSha256` and executed patch content by freezing each unique patch file once at experiment start (preserving original directory anchoring for relative `./`/`../` plugin paths) and pre-validating it with boot-free `dsh --profile headless --dump-config --patch` before spending any model credits.
-- Preserved completed arm results on mid-batch `compare` failure: the nonzero error JSON now includes `partial: true`, `completedArms`, `failedArm`, `pendingArms`, `timing`, and optional `comparison`, and persists incremental `.replay-progress.json` under `--out` during execution.
-- Prevented `ENOBUFS` crashes on >64 MiB diffs by writing `git diff` patch output to a temporary file descriptor and reading only `maxPatchBytes + 1` bytes into memory.
-- Fixed `snapshot.ignored` overcounting on nested ignored directories by switching to `git status --porcelain=v1 --ignored=matching --no-renames -z`.
-- Reused each arm's computed final Git tree SHA (`workspaceDiff.tree`) in `compareWorkspaces` and `comparison.stability`, avoiding redundant Git tree recomputation across large repeated comparisons.
-
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/replay/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/eval (`0.3.0`)
+## dsh-agent-rsi/eval (`0.4.0`)
+
+### [0.4.0] - 2026-12-24
+
+#### Added
+- Multi-batch run coalescing in `aggregate` (`merge_task_batches: true`), disambiguating per-batch arms across repeated evaluations while preserving strict `resultId` uniqueness.
+- Per-task evidence index on `groups[group].perTask[]`, exposing `failedEvaluators` and per-run `runs[]` records (`resultId`, `repeat`, `status`, `score`, `failedEvaluators`).
+- Four-bucket, three-state cost accounting and `judgeResources` aggregation (`cost.mjs`), supporting `pricing`, `untracked_sources`, `observedFloorUsd`, and honest `null` totals when usage or pricing is incomplete.
+- `command` evaluator execution isolation (`sandbox: "none" | "clean_env" | "bwrap"`, `allow_network`, and controller `DSH_EVAL_COMMAND_SANDBOX` override).
+
+#### Changed
+- Aligned `README.md` and `README.zh-CN.md` positioning with AI-first RSI infrastructure.
+
 
 ### [0.3.0] - 2026-12-23
 
@@ -91,14 +103,6 @@
 #### Added
 - Stateless `project` label validation and pass-through in `evaluate` and `compare` (reducing matching labels to one task-level `project` and rejecting conflicting labels).
 - Fail-closed cross-project isolation guard in `aggregate` across all four input shapes (single compare, array, `{ tasks }`, `{ runs }`): rejects mixed or partially tagged projects by default and rejects wrapper-level `project` keys; supports opt-in `allow_mixed_projects: true` in `aggregateConfig` to emit sorted `projects[]` and `untaggedTaskCount` (preserving existing `configHash` when omitted).
-
-
-### [0.2.0] - 2026-12-22
-
-#### Added
-- Pass-through extraction of optional compact `resources.tree` and `resources.subagents` scalar summaries (`count`, `activations`, `maxDepth`, `failed`, `accountingComplete`, `concurrentWriters`) in `evaluate` and `compare`.
-- Optional `resourceDeltas.tree` and `resourceDeltas.subagentCount` in `compare` when either arm reports multi-agent tree/subagent metrics.
-- `aggregate` resource series and `noise_gates` support for `resources.tree.*`, `resources.tree.usage.*`, and `resources.subagents.*` (`count`, `activations`, `maxDepth`, `failed`), preserving `null` values as `inconclusive`.
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/eval/blob/main/CHANGELOG.md)
 
@@ -126,7 +130,30 @@
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/reader/blob/main/CHANGELOG.md)
 
-## dsh-agent-rsi/orchestrator (`0.3.2`)
+## dsh-agent-rsi/orchestrator (`0.4.0`)
+
+### [0.4.0] - 2026-12-24
+
+#### Added
+- Dual-view append-only `archiveVersion: 2` ledger (`ledger.mjs`, separating private `vault/` state from read-only `public/` projections) and formal `DESIGN.md` charter.
+- Atomic programmable lab API (`init`, `register`, `eval-step`, `query`, `diff-candidates`, `serve` JSON v1 RPC, `agent-exec`, `export`) supporting multi-parent `parentIds`, A/A calibration (`--calibration`), incremental `mergePriorRuns`, and 4-tier `comparability` (`canonical_full`, `subset_paired`, `insufficient_evidence`, `incomparable`).
+- Persistent, `inherit`, and `ephemeral` Git `research-workspace` lineage modes for cross-session and cross-task research accumulation.
+- Four-role Linux `bwrap` sandbox (`sandbox.mjs`) with fail-closed `sandbox.requireIsolation` (`--require-isolation`, `ISOLATION_REQUIRED`) and dataset-bound non-resettable `validation` quota registry.
+- Two-phase `Reserve -> Settle` budget ledger with peak-aware token/USD reservations, live between-task cap halting, `budget.overage`, `budget.guarantee` (tracking `tokenAccountingComplete` independently of pricing), and 4-bucket honest cost accounting.
+- Observed runtime model consistency (`MODEL_CONSISTENCY_STATUSES`, `evaluateBatchModelConsistency`, `canonicalObservedModel`/`Provider` locking) enforced across Search, Validation, and Holdout.
+- Unified v2 `verifyLedgerHoldout` enforcing `requireIsolation`, automatic `sessionHoldoutFreeze`, model consistency, and vault-only cost settlement.
+- Search-only `searchTaskSummaries` in Mode A `proposer-input.json`.
+
+#### Changed
+- Aligned bilingual `README` and `PROTOCOL` documentation with AI-first Mode A / Mode B architecture and corrected `verify --holdout` CLI flag documentation.
+
+#### Fixed
+- Failed closed with `ISOLATION_REQUIRED` for non-`bwrap` backends when `sandbox.requireIsolation=true` (covering unimplemented `container` image wrappers and `init --resume`) and rejected unsupported `container` execution under `useSandbox=true`.
+- Propagated locked `canonicalObservedModel`/`Provider` into `evaluateBatchModelConsistency`, excluded `incomparable` experiments from `mergePriorRuns`, and rejected `validation` on `crossArmModelDrift` (matching Holdout).
+- Moved `aggregate` calls inside the inner `try/catch` and reused shared arm/judge cost-settlement helpers so `aggregate` failures and outer fallback catches settle full USD, buckets, peaks, and overage metadata.
+- Refreshed live `vault/ledger.json` settled and active-reservation totals between tasks to avoid stale baselines across concurrent host `eval-step` processes.
+- Made `v0.4` tests hermetic for standalone CI and `prepublishOnly`.
+
 
 ### [0.3.2] - 2026-12-23
 
@@ -147,19 +174,5 @@
 
 #### Added
 - Documented a recommended strict autonomous RSI configuration template in `PROTOCOL.md` and `PROTOCOL.zh-CN.md`.
-
-
-### [0.3.0] - 2026-12-23
-
-#### Added
-- Immutable per-candidate harness snapshots (`candidates/<id>/harness/` with `manifest.json`, inline `.md` files, and `files/` recursively copying Cordis patch files plus transitively referenced `.yml`/`.yaml`/`.json`/`.mjs`/`.js`/`.cjs` plugins/configs and `includeFiles`), inheriting parent snapshots when `variantDelta.patch` is omitted and adding Occam `complexity` (`totalChars`, `totalLines`) tie-breaking in `selectBestCandidate` (`harness.mjs`, `archive.mjs`, `loop.mjs`).
-- Structural `mutation` trust region (`allowFields` / `frozenFields`, `maxChangedFiles`, `maxChangedLines`, `maxChangedChars`, `maxTotalChars`, `maxTotalLines`, `maxSystemChars`, `includeFiles`, `extraFrozenFiles`, `freezeEvalSpecs`) comparing immutable parent/candidate snapshots so rewriting plugins behind an unchanged YAML patch still trips the mutation budget (`stage: "mutation"`, 0 replay calls).
-- Deep `freezeEvalSpecs` anti-tampering manifest (`state.evalFreeze`) hashing search/validation/holdout specs, `aggregateConfig` files, `command` overlays, `command`/`external` scripts with transitive JS/YAML/JSON deps, and `extraFrozenFiles`, halting immediately with `eval_freeze_violation`, `status: "error"`, and `stopReason: "eval_tampered"` on modification or deletion.
-- Extended `admitCandidate` evaluation integrity, paired regression, zero-pass, and cached seed-drift gates (`maxEvalErrors` default `0`, `allowZeroPass` default `false`, `requireCompletePairs`, `maxInconclusiveRate`, `minStrictPassRate`, `maxRegressions`, `maxRegressionRate`, `maxStrictRegressionRate`, `maxSeedPassRateDrop`, `maxSeedTreeStepsRatio`, `maxSeedTreeOutputTokensRatio`) with `errorCount` checked before pass-rate/mode verdicts so operational errors never masquerade as admissions.
-- Optional in-loop `validation` stage (`stage: "validation"`) running after L2 `admitted` and feeding strictly sanitized aggregate metrics (no task IDs, session IDs, or raw `explain` text) into `proposer-input.json`.
-- Post-search independent `holdout` verification (inline or external YAML/JSON path, excluded from `configHash` alongside `budget`, reserving `holdout.tasks.length` from `budget.maxReplayCalls`) paired against a **Fresh Seed** baseline in Phase 3 (idempotent on `--resume` for the same non-error candidate) and via the new standalone `dsh-orchestrator verify` CLI action, recording `holdout/<id>/verification.json`, `state.holdout`, `status` output, and `## Holdout Verification` in `summary.md` without modifying `frontierIds` or `bestCandidateId`.
-
-#### Fixed
-- Preserved same-drive directory layout in `computeCommonAncestor` when `mutation.includeFiles` contains a path on a different Windows drive, and removed `configPath` from `validateHoldout` return objects so `loadHoldoutConfig(config.holdout)` is idempotent.
 
 [View full CHANGELOG.md](https://github.com/dsh-agent-rsi/orchestrator/blob/main/CHANGELOG.md)

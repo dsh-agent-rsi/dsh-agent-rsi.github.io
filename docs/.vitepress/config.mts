@@ -96,6 +96,7 @@ export default defineConfig({
             text: 'Research & Reference',
             items: [
               { text: 'Validity, Limitations & Roadmap', link: '/research/validity-and-limitations' },
+              { text: 'Orthogonal Research Directions', link: '/research/orthogonal-research-directions' },
               { text: 'CLI & Protocol Reference', link: '/reference/cli-and-protocol' },
               { text: 'Upstream Releases & Sync', link: '/reference/releases' }
             ]
@@ -161,6 +162,7 @@ export default defineConfig({
             text: '研究与参考',
             items: [
               { text: '可信度、已知限制与路线图', link: '/zh-CN/research/validity-and-limitations' },
+              { text: '正交研究方向与可选模式', link: '/zh-CN/research/orthogonal-research-directions' },
               { text: 'CLI 与协议参考', link: '/zh-CN/reference/cli-and-protocol' },
               { text: '版本动态与自动同步', link: '/zh-CN/reference/releases' }
             ]

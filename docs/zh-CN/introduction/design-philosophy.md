@@ -91,3 +91,4 @@ AI Agent **可以**提出新的辅助诊断或评价方法以帮助分析失败�
 - [架构与操作模式](/zh-CN/introduction/architecture) —— 对比 **Mode A（Agent as Proposer）** 与 **Mode B（Agent as Autonomous Researcher）** 及系统架构图。
 - [自主研究智能体指南](/zh-CN/agent-integration/autonomous-researcher-guide) —— 面向首次接入的前沿 AI Agent 的能力说明与推荐研究实践。
 - [可信度、已知限制与路线图](/zh-CN/research/validity-and-limitations) —— 完整的复现边界、统计效力说明以及当前限制 AI 自主研究的技术缺口。
+- [正交研究方向与可选模式](/zh-CN/research/orthogonal-research-directions) —— 有意不硬编码进核心包与 `demo` 的 6 项正交研究思路与归属边界。

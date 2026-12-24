@@ -54,6 +54,15 @@ Use `--strategy before_failure` to target failure recovery, `--project <NAME>` t
 - **Parent selection policies**: `best`, `pareto`, `latest_admitted`, and `explore_ucb`.
 - **Filesystem archive**: Atomic `state.json`, append-only `events.jsonl`, per-candidate `harness/` snapshots, `replay-compare.json` / `eval-compare.json` / `eval-aggregate.json` / `reports/*.html|md`, per-round proposer logs, `verification.json`, and `summary.md`. Reader failures record `reportError` without discarding admission verdicts.
 
+## Programmable Lab API & Four-Role Isolation (`v0.4.0+`)
+
+Alongside `dsh-orchestrator run` (Mode A), `v0.4.0` introduces an append-only `archiveVersion: 2` dual-view ledger (`vault/` private state vs. read-only `public/` projections; see [`DESIGN.md`](https://github.com/dsh-agent-rsi/orchestrator/blob/main/DESIGN.md)) and atomic Mode B research commands:
+
+- **Host-only privileged actions**: `init` (`--require-isolation`, persistent/inherit/ephemeral Git `research-workspace`, dataset-bound non-resettable `validation` quota), `serve` (JSON v1 RPC over Unix socket / Windows named pipe / `--stdio`), `agent-exec`, `verify --holdout holdout.yaml` (unified v2 `verifyLedgerHoldout` with auto `sessionHoldoutFreeze`, model consistency checks, and vault-only cost settlement), and `export`.
+- **Agent-allowlisted actions** (`AGENT_ALLOWED_ACTIONS`): `register` (multi-parent `parentIds`, `mutation` & L0 `preflight`), `eval-step` (`--calibration`, subset probes, `mergePriorRuns`, 4-tier `comparability`), `query` (`public/`-only structured views), and `diff-candidates`.
+- **Fail-closed isolation**: Linux `bwrap` isolates Role ① (`agent-exec`), Role ③ (`dsh-replay`), and Role ④ (`dsh-eval`). Setting `sandbox.requireIsolation: true` (or `--require-isolation`, including on `init --resume`) fails closed with `ISOLATION_REQUIRED` when `backend !== "bwrap"` (covering `unsafe_local` and unimplemented `container` image wrappers).
+- **Peak-aware budget & model consistency enforcement**: Two-phase `Reserve -> Settle` tracks `budget.overage`, live between-task token/USD halts, `budget.guarantee` (`tokenAccountingComplete` independent of pricing), and 4-bucket cost totals (including on `aggregate` failures). Observed runtime model consistency (`matched` / `mismatch` / `unobserved`, plus `canonicalObservedModel`/`Provider` locking) rejects undeclared drift and `crossArmModelDrift` across Search, Validation, and Holdout and excludes `incomparable` runs from `mergePriorRuns`.
+
 ## CLI resolution order
 
 For `replay`, `eval`, and `reader`, `dsh-orchestrator` resolves binaries in order:
