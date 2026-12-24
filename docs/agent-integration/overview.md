@@ -34,9 +34,11 @@ https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.ht
 
 1. Verify the toolchain offline with https://github.com/dsh-agent-rsi/demo
    (npm ci, npm run doctor -- --json, npm run quick -- --account --json preview,
-   npm run offline -- --json inspecting outcome & budgetSummary.costKnown, then
-   npm run reset; paid modes require explicit --live and a budget cap, and on
-   Windows PowerShell use npm.cmd; use examples/offline-rsi-demo for eval+reader only).
+   npm run offline -- --json inspecting outcome.selectionReason &
+   budgetSummary.{costKnown,billableUsageComplete}, optionally npm run export
+   -- --out ./saved-run, then npm run reset; paid modes require explicit --live
+   and a budget cap, and on Windows PowerShell use npm.cmd; use
+   examples/offline-rsi-demo for eval+reader only).
 2. Inspect my repository and freeze final evaluation gates in evaluation.yaml
    (plus regression_gate / reliability integrity bounds in aggregate.yaml) and
    an independent Holdout split — never modify final eval specs to gain score.

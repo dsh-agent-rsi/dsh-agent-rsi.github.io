@@ -60,18 +60,19 @@ DSH Agent RSI Demo — Environment Doctor
   dsh-reader   : 0.3.0 [OK]
   dsh-orchestrator: 0.4.0 [OK]
   dsh          : not installed (required for quick/minimal/autonomous only)
-  Provider cfg : (none detected; pass --account if logged into DSH)
+  Cred hints   : (none detected; pass --account if logged into DSH)
+  Auth check   : not_checked (mode=not_checked)
   Proposer env : not set (required for autonomous mode)
   Detected CLI : (none detected)
 
-  Mode         | Runtime | Provider | Auth         | Proposer | Ready
+  Mode         | Runtime | CredHint | Auth         | Proposer | Ready
   ------------ | ------- | -------- | ------------ | -------- | -----
   offline      | YES     | YES      | not_required | YES      | YES
   quick        | NO      | NO       | not_checked  | YES      | NO
   minimal      | NO      | NO       | not_checked  | YES      | NO
   autonomous   | NO      | NO       | not_checked  | NO       | NO
 
-  Note: Doctor does not make paid API calls. Auth stays "not_checked" unless explicitly tested.
+  Note: Doctor checks local existence only and makes no paid API calls; --verify-auth probes `dsh --help` only.
 ```
 
 *(Note: `dsh-agent-rsi/demo` installs all four `@dsh-agent-rsi/*` CLIs locally via `npm ci`, so no global install is needed. `@dsh-agent-rsi/demo` is not published to npm yet; install by cloning the repository.)*
@@ -115,15 +116,16 @@ DSH Agent RSI — Offline Experiment (simulated model, real SQLite DB)
   DB integrity: verified (e61d4eabf925)
   Arms: 42 | Model calls: 159
   Reports generated:
-    - ./.demo/runs/offline/reports/demo-summary.html
-    - ./.demo/runs/offline/reports/demo-summary.md
-    - ./.demo/runs/offline/archive/summary.md
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.html
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.md
+    - ./.demo/runs/offline/<runId>/archive/summary.md
 ```
 
-And `npm run report` prints the stage-level verdicts plus every generated artifact path:
+And `npm run report` prints the `Run ID`, stage-level verdicts, and portable relative artifact paths:
 
 ```text
 DSH Agent RSI Demo — Latest Report (OFFLINE)
+  Run ID     : <runId>
   Verdict    : improved
   Search     : improved
   Validation : admitted
@@ -132,14 +134,14 @@ DSH Agent RSI Demo — Latest Report (OFFLINE)
   Best       : candidate-b-semantic-verify
   DB Hash    : verified
   Files      :
-    - ./.demo/runs/offline/reports/demo-summary.html
-    - ./.demo/runs/offline/reports/demo-summary.md
-    - ./.demo/runs/offline/archive/summary.md
-    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
-    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.html
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.md
+    - ./.demo/runs/offline/<runId>/archive/summary.md
+    - ./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
+    - ./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
 ```
 
-Open `./.demo/runs/offline/reports/demo-summary.html` (CSP-isolated summary) and `./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html` (`dsh-reader` report) in your browser. Notice how the framework progressed **Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**, surfaced both compound failure root causes (`missing_refund_filter`, `wrong_join_fanout`), checked Validation (`2/3` and `3/3`), verified generalization on Fresh-Seed Holdout (**`1/3 → 2/3`, `improved`**), and verified the SQLite SHA-256 hash remained unchanged.
+Open `./.demo/runs/offline/<runId>/reports/demo-summary.html` (CSP-isolated summary) and `./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html` (`dsh-reader` report) in your browser. Notice how the framework progressed **Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**, surfaced both compound failure root causes (`missing_refund_filter`, `wrong_join_fanout`), checked Validation (`2/3` and `3/3`), verified generalization on Fresh-Seed Holdout (**`1/3 → 2/3`, `improved`**), and verified the SQLite SHA-256 hash remained unchanged.
 
 ### Step 3: Preview costs & switch to real models (`quick`, `minimal`, `autonomous`)
 
@@ -184,16 +186,23 @@ node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --accoun
 Because paid modes now default to preview-only without `--live`, dropped arguments will never trigger accidental billing.
 :::
 
-Useful flags include `--live`, `--dry-run`, `--quick`, `--provider`, `--model`, `--reasoning-effort`, `--repeats`, `--max-steps`, `--max-rounds`, `--max-candidates`, `--max-replay-calls`, `--max-total-model-calls`, `--max-cost-usd`, `--input-price-per-1m`, `--output-price-per-1m`, `--proposer-cmd`, `--resume`, and `--json`.
+Useful flags include `--live`, `--dry-run`, `--quick`, `--provider`, `--model`, `--reasoning-effort`, `--repeats`, `--max-steps`, `--max-rounds`, `--max-candidates`, `--max-replay-calls`, `--max-total-model-calls`, `--max-cost-usd`, `--input-price-per-1m`, `--output-price-per-1m`, `--proposer-cmd`, `--no-early-stop`, `--run-id`, `--mode`, `--out`, `--force`, `--resume`, and `--json`.
 
 ::: warning Honest verdicts, budget guards & model alignment
-- **Five honest outcome verdicts + stage breakdown**: Every run reports `overall` (`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`) alongside separate `search`, `validation`, and `holdout` verdicts. For example, if a candidate improves on Search (`0/2 → 1/2`) but fails Validation (`0/1`), the report records `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }` — never a misleading `search: "regressed"` or a false improvement on a tie.
-- **Hard limits vs. estimated/soft budget guards**: `maxSteps` (on `compare`/`run` branches only; `dsh-replay record` ignores `--max-steps`), `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly. `--max-total-model-calls` and `--max-cost-usd` are estimated/soft checkpoints checked between tasks and candidates (stepping `maxCandidates` by 1 via `--resume`). Missing token usage or unmetered proposer calls set `budgetSummary.costKnown: false` (`estimatedCostUsd: null`) — never `$0`. External proposer calls are tracked separately from `replay` usage (`budgetSummary.proposer` vs `budgetSummary.replay`).
-- **Model alignment visibility**: `--provider`, `--model`, and `--reasoning-effort` are forwarded natively to `dsh-replay record` (`replay >= 0.4.0`, with graceful fallback on older `0.2.1` installs), and reports display both `models.record` and `models.evaluate` (plus `models.aligned`).
+- **Five honest outcome verdicts + selection/skip reasons**: Every run reports `overall` (`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`) alongside separate `search`, `validation`, and `holdout` verdicts, plus `validationPassedCandidates`, `admittedCandidates`, `selectedCandidateId`, `selectionReason`, and `holdoutSkipReason`. When a validation-passing candidate ties `seed` and `seed` wins Occam tie-breaking, the report records `overall: "maintained"`, `selectionReason: "seed_preferred_over_admitted"`, and `holdoutSkipReason: "seed_preferred"` instead of "no candidate passed".
+- **Hard limits, per-candidate budget recalculation & early stop**: `maxSteps` (on `compare`/`run` branches only; `dsh-replay record` ignores `--max-steps`), `maxRounds`, `maxCandidates`, and `maxReplayCalls` are enforced strictly. Between rounds, `demo` recomputes per-candidate replay requirements (`computeCandidateReplayRequirements`: Search, canary reuse, Validation, Holdout reserve) and checks `orchestrator`'s `budgetExhaustedDimension === "maxReplayCalls"` so multi-candidate runs do not stop prematurely when call budget remains. The built-in proposer only triggers 100% Search pass-rate early stop for eligible, validation-passing candidates; pass `--no-early-stop` for efficiency experiments.
+- **Estimated/soft budget guards & telemetry separation**: `--max-total-model-calls` and `--max-cost-usd` are estimated/soft checkpoints checked between tasks and candidates (note: call upper-bound estimates assume `maxSteps` on record arms even though `dsh-replay record` ignores `--max-steps`). Usage totals track per-field `usageMissingCounts`, keep all-`null` optional fields (like unreported `reasoningTokens: null`) as `null` — never `0` — and separate `billableUsageComplete` from `telemetryComplete` / `usageComplete` (unreported optional telemetry does not imply extra billing). Missing billable usage or unmetered proposer calls set `budgetSummary.costKnown: false` (`estimatedCostUsd: null`), never `$0`.
+- **Model provenance & alignment**: `--provider`, `--model`, and `--reasoning-effort` are forwarded natively to `dsh-replay record` (`replay >= 0.4.0`, with graceful fallback on older `0.2.1` installs). `models` separates runtime-observed `arm.model` from config-inferred `arm.variant.model` (`recordSource` / `evaluateSource`: `"observed" | "inferred" | "unknown"`), scans Holdout `replay-compare.json` artifacts, labels inferred entries explicitly, and returns `aligned: null` unless both sides are observed.
 - **No guaranteed improvement & McNemar power**: On live runs, every candidate may be rejected or inconclusive. Holdout sessions are recorded lazily only when a non-seed candidate is admitted and budget remains. Because MiniShop uses small splits (**6 Search / 3 Validation / 3 Holdout**), exact one-sided McNemar is configured with `required: false` (`alpha = 0.05` requires at least `5` discordant tasks).
 :::
 
-### Step 4: Reset & AI agent entry
+### Step 4: Export portable reports, reset & AI agent entry
+
+Because each run writes to `.demo/runs/<mode>/<runId>/` with relative POSIX links, you can save a portable copy of `reports/`, `archive/` (excluding `wt/`), and metadata **before** resetting so links keep working after cleanup:
+
+```bash
+npm run export -- --out ./saved-run
+```
 
 Both initialization (e.g., custom `DSH_DEMO_HOME`) and `reset` verify a valid `.dsh-demo-root` marker and refuse non-empty unmarked directories. When you are finished, safely restore read-only permissions on frozen harness snapshots and remove known demo artifacts (skipping unrelated files):
 
@@ -201,7 +210,7 @@ Both initialization (e.g., custom `DSH_DEMO_HOME`) and `reset` verify a valid `.
 npm run reset
 ```
 
-Operating via Codex, Claude Code, or another coding agent? Point it straight to [`dsh-agent-rsi/demo` `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md), which defines the exact safe workflow (`doctor --json` → `quick --account --json` preview → `offline --json` → budgeted `--live` runs → `reset`) and anti-tampering boundaries.
+Operating via Codex, Claude Code, or another coding agent? Point it straight to [`dsh-agent-rsi/demo` `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md), which defines the exact safe workflow (`doctor --json` → `quick --account --json` preview → `offline --json` → budgeted `--live` runs → `export` → `reset`) and anti-tampering boundaries.
 
 ---
 

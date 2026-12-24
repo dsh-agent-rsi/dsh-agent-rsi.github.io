@@ -60,18 +60,19 @@ DSH Agent RSI Demo — Environment Doctor
   dsh-reader   : 0.3.0 [OK]
   dsh-orchestrator: 0.4.0 [OK]
   dsh          : not installed (required for quick/minimal/autonomous only)
-  Provider cfg : (none detected; pass --account if logged into DSH)
+  Cred hints   : (none detected; pass --account if logged into DSH)
+  Auth check   : not_checked (mode=not_checked)
   Proposer env : not set (required for autonomous mode)
   Detected CLI : (none detected)
 
-  Mode         | Runtime | Provider | Auth         | Proposer | Ready
+  Mode         | Runtime | CredHint | Auth         | Proposer | Ready
   ------------ | ------- | -------- | ------------ | -------- | -----
   offline      | YES     | YES      | not_required | YES      | YES
   quick        | NO      | NO       | not_checked  | YES      | NO
   minimal      | NO      | NO       | not_checked  | YES      | NO
   autonomous   | NO      | NO       | not_checked  | NO       | NO
 
-  Note: Doctor does not make paid API calls. Auth stays "not_checked" unless explicitly tested.
+  Note: Doctor checks local existence only and makes no paid API calls; --verify-auth probes `dsh --help` only.
 ```
 
 *（提示：`npm ci` 会直接在本地安装全部 4 个 `@dsh-agent-rsi/*` CLI，无需全局安装。`@dsh-agent-rsi/demo` 目前尚未发布至 npm，请通过克隆仓库使用。）*
@@ -115,15 +116,16 @@ DSH Agent RSI — Offline Experiment (simulated model, real SQLite DB)
   DB integrity: verified (e61d4eabf925)
   Arms: 42 | Model calls: 159
   Reports generated:
-    - ./.demo/runs/offline/reports/demo-summary.html
-    - ./.demo/runs/offline/reports/demo-summary.md
-    - ./.demo/runs/offline/archive/summary.md
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.html
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.md
+    - ./.demo/runs/offline/<runId>/archive/summary.md
 ```
 
-运行 `npm run report` 会打印分阶段结论与所有生成的报告路径：
+运行 `npm run report` 会打印 `Run ID`、分阶段结论与使用相对路径的报告链接：
 
 ```text
 DSH Agent RSI Demo — Latest Report (OFFLINE)
+  Run ID     : <runId>
   Verdict    : improved
   Search     : improved
   Validation : admitted
@@ -132,14 +134,14 @@ DSH Agent RSI Demo — Latest Report (OFFLINE)
   Best       : candidate-b-semantic-verify
   DB Hash    : verified
   Files      :
-    - ./.demo/runs/offline/reports/demo-summary.html
-    - ./.demo/runs/offline/reports/demo-summary.md
-    - ./.demo/runs/offline/archive/summary.md
-    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
-    - ./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.html
+    - ./.demo/runs/offline/<runId>/reports/demo-summary.md
+    - ./.demo/runs/offline/<runId>/archive/summary.md
+    - ./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html
+    - ./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.md
 ```
 
-用浏览器打开 `./.demo/runs/offline/reports/demo-summary.html`（含 CSP 隔离的总览报告）与 `./.demo/runs/offline/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html`（`dsh-reader` 统计报告）。可以看到整个流程完整演示了：**Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**，自动归类出两类复合根因（`missing_refund_filter`、`wrong_join_fanout`），通过 Validation 检查（`2/3` 与 `3/3`），最终在 Fresh-Seed Holdout 上完成泛化验收（**`1/3 → 2/3`，`improved`**），并确认 SQLite 哈希全程一致。
+用浏览器打开 `./.demo/runs/offline/<runId>/reports/demo-summary.html`（含 CSP 隔离的总览报告）与 `./.demo/runs/offline/<runId>/archive/candidates/candidate-b-semantic-verify/reports/aggregate.html`（`dsh-reader` 统计报告）。可以看到整个流程完整演示了：**Search `3/6 → 4/6 (candidate-a-schema-first) → 5/6 (candidate-b-semantic-verify)`**，自动归类出两类复合根因（`missing_refund_filter`、`wrong_join_fanout`），通过 Validation 检查（`2/3` 与 `3/3`），最终在 Fresh-Seed Holdout 上完成泛化验收（**`1/3 → 2/3`，`improved`**），并确认 SQLite 哈希全程一致。
 
 ### 第三步：先预览成本，再切换到真实模型（`quick` / `minimal` / `autonomous`）
 
@@ -184,16 +186,23 @@ node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --accoun
 由于付费模式默认仅预览、必须显式传入 `--live`，即使参数传递异常也不会意外消耗模型额度。
 :::
 
-常用参数包括 `--live`、`--dry-run`、`--quick`、`--provider`、`--model`、`--reasoning-effort`、`--repeats`、`--max-steps`、`--max-rounds`、`--max-candidates`、`--max-replay-calls`、`--max-total-model-calls`、`--max-cost-usd`、`--input-price-per-1m`、`--output-price-per-1m`、`--proposer-cmd`、`--resume` 与 `--json`。
+常用参数包括 `--live`、`--dry-run`、`--quick`、`--provider`、`--model`、`--reasoning-effort`、`--repeats`、`--max-steps`、`--max-rounds`、`--max-candidates`、`--max-replay-calls`、`--max-total-model-calls`、`--max-cost-usd`、`--input-price-per-1m`、`--output-price-per-1m`、`--proposer-cmd`、`--no-early-stop`、`--run-id`、`--mode`、`--out`、`--force`、`--resume` 与 `--json`。
 
 ::: warning 诚实结论、预算护栏与模型一致性
-- **五档诚实结论 + 分阶段判定**：每次实验同时输出 `overall`（`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`）以及独立的 `search`、`validation`、`holdout` 状态。例如当候选在 Search 提升（`0/2 → 1/2`）但未通过 Validation（`0/1`）时，结果明确记录为 `{ "search": "improved", "validation": "rejected", "holdout": null, "overall": "maintained" }`——既不会误报为 `search: "regressed"`，也不会把平局误报为改进。
-- **硬上限 vs 估算/软检查点**：`maxSteps`（仅作用于 `compare`/`run` 分支；`dsh-replay record` 忽略 `--max-steps`）、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限；`--max-total-model-calls` 与 `--max-cost-usd` 为任务间/候选间软检查点（按 `maxCandidates` 逐个通过 `--resume` 推进）。当缺少 Token 用量或存在未计量 Proposer 调用时，`budgetSummary.costKnown` 会诚实标记为 `false`（`estimatedCostUsd: null`），绝不伪造为 `$0`。外部优化器调用费用与 `replay` 消耗分开统计（`budgetSummary.proposer` vs `budgetSummary.replay`）。
-- **录制与评测模型对齐**：`--provider`、`--model` 与 `--reasoning-effort` 在 `replay >= 0.4.0` 上原生透传给 `dsh-replay record`（兼容回退旧版 `0.2.1`），并在报告中同时展示 `models.record` 与 `models.evaluate`（及 `models.aligned`）。
+- **五档诚实结论 + 选择/跳过原因明细**：每次实验同时输出 `overall`（`improved` / `cost_improved` / `maintained` / `regressed` / `inconclusive`）、独立的 `search` / `validation` / `holdout` 状态，以及 `validationPassedCandidates`、`admittedCandidates`、`selectedCandidateId`、`selectionReason` 与 `holdoutSkipReason`。当有候选通过验证但与 `seed` 同分并被奥卡姆规则保留 `seed` 时，明确报告 `overall: "maintained"`、`selectionReason: "seed_preferred_over_admitted"` 与 `holdoutSkipReason: "seed_preferred"`，而不再误报“无候选通过”。
+- **硬上限、逐候选预算重算与早停控制**：`maxSteps`（仅作用于 `compare`/`run` 分支；`dsh-replay record` 忽略 `--max-steps`）、`maxRounds`、`maxCandidates` 与 `maxReplayCalls` 为严格硬上限。轮次之间 `demo` 会基于已用量、Search、Canary 能否复用、Validation 与 Holdout 预留重新计算（`computeCandidateReplayRequirements`），并检查 `orchestrator` 的 `budgetExhaustedDimension === "maxReplayCalls"`，避免多候选在预算充足时误停。内置提案器仅允许具备资格且通过验证的候选触发 100% 搜索满分早停；如需继续优化效率，可传入 `--no-early-stop`。
+- **估算/软检查点与遥测完整度分离**：`--max-total-model-calls` 与 `--max-cost-usd` 为任务间/候选间软检查点（注意：调用数上界估算按 `maxSteps` 计算录制臂，但 `dsh-replay record` 忽略 `--max-steps`）。用量汇总分字段记录 `usageMissingCounts`，全为 `null` 的可选字段（如未上报的 `reasoningTokens: null`）保持 `null`（绝不强转为 `0`），并区分 `billableUsageComplete` 与 `telemetryComplete` / `usageComplete`（缺失可选遥测不代表额外计费）；缺失计费必需用量或存在未计量 Proposer 调用时标记 `budgetSummary.costKnown: false`（`estimatedCostUsd: null`），绝不伪造为 `$0`。
+- **模型来源与对齐校验**：`--provider`、`--model` 与 `--reasoning-effort` 在 `replay >= 0.4.0` 上原生透传给 `dsh-replay record`（兼容回退旧版 `0.2.1`）。`models` 严格区分运行时实测的 `arm.model` 与配置推断的 `arm.variant.model`（`recordSource` / `evaluateSource`：`"observed" | "inferred" | "unknown"`），并纳入 Holdout `replay-compare.json`；仅两侧均为实测值时计算 `aligned`，否则返回 `aligned: null` 并标注 `(inferred)`。
 - **结果不保证与统计效力**：真实实验中候选完全可能全部被拒绝或存疑；Holdout 仅在存在准入的非 seed 候选且预算充足时按需录制。MiniShop 为控制耗时采用小样本切分（**6 Search / 3 Validation / 3 Holdout**），因此精确单侧 McNemar 默认设置为 `required: false`（`alpha = 0.05` 至少需要 `5` 个不一致任务）。
 :::
 
-### 第四步：清理环境与 AI Agent 入口
+### 第四步：导出便携报告、清理环境与 AI Agent 入口
+
+由于每次运行都独立写入 `.demo/runs/<mode>/<runId>/` 并使用相对 POSIX 链接，在执行 `npm run reset` 前可先导出 `reports/`、`archive/`（排除 `wt/`）及元数据，确保清理后链接仍可访问：
+
+```bash
+npm run export -- --out ./saved-run
+```
 
 初始化（包括自定义 `DSH_DEMO_HOME`）和 `reset` 都会校验 `.dsh-demo-root` 标记，拒绝操作非空且未标记的目录。实验完成后，可自动恢复冻结快照的只读权限并安全删除已知 Demo 产物（自动跳过无关文件）：
 
@@ -201,7 +210,7 @@ node --disable-warning=ExperimentalWarning scripts/run.mjs quick --live --accoun
 npm run reset
 ```
 
-如果由 Codex、Claude Code 或其他编程 Agent 代为操作，请直接让它阅读 [`dsh-agent-rsi/demo` 的 `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md)，其中定义了安全执行顺序（`doctor --json` → `quick --account --json` 预览 → `offline --json` → 限预算 `--live` 实验 → `reset`）与防篡改红线。
+如果由 Codex、Claude Code 或其他编程 Agent 代为操作，请直接让它阅读 [`dsh-agent-rsi/demo` 的 `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md)，其中定义了安全执行顺序（`doctor --json` → `quick --account --json` 预览 → `offline --json` → 限预算 `--live` 实验 → `export` → `reset`）与防篡改红线。
 
 ---
 

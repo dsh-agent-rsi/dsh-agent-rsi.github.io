@@ -15,9 +15,9 @@ npm run offline
 npm run report
 ```
 
-脚本会在本地确定性生成 **MiniShop SQLite** 数据集（随机种子 `20260401`，6 Search / 3 Validation / 3 Holdout），通过只读数据库与隔离评分器完整跑通离线 `orchestrator → eval → reader` 闭环与 Fresh-Seed Holdout 验收，并在 `./.demo/runs/offline/` 生成 HTML 与 Markdown 报告。
+脚本会在本地确定性生成 **MiniShop SQLite** 数据集（随机种子 `20260401`，6 Search / 3 Validation / 3 Holdout），通过只读数据库与隔离评分器完整跑通离线 `orchestrator → eval → reader` 闭环与 Fresh-Seed Holdout 验收，并在 `./.demo/runs/offline/<runId>/` 生成使用相对链接的 HTML 与 Markdown 报告。
 
-所有付费模式默认仅预览调用量与预估费用（`npm run quick -- --account`），零费用。安装并登录 `dsh` `0.3.x` 后，需显式传入 `--live` 才会执行真实模型实验：`npm run quick -- --live --account --max-total-model-calls 60`、`npm run minimal -- --live --account --max-cost-usd 0.50` 或 `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`（Windows PowerShell 请将 `npm` 替换为 `npm.cmd`）；结束后使用 `npm run reset` 安全清理。
+所有付费模式默认仅预览调用量与预估费用（`npm run quick -- --account`），零费用。安装并登录 `dsh` `0.3.x` 后，需显式传入 `--live` 才会执行真实模型实验：`npm run quick -- --live --account --max-total-model-calls 60`、`npm run minimal -- --live --account --max-cost-usd 0.50` 或 `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`（Windows PowerShell 请将 `npm` 替换为 `npm.cmd`）；需要保留报告时可先执行 `npm run export -- --out ./saved-run`，结束后使用 `npm run reset` 安全清理。
 
 ## 2. 在线预览交互式报告
 

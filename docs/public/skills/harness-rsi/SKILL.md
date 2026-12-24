@@ -30,10 +30,11 @@ npm ci
 npm run doctor -- --json
 npm run quick -- --account --json
 npm run offline -- --json
+npm run export -- --out ./saved-run  # optional: keep portable relative-link reports before reset
 npm run reset
 ```
 
-Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidate-b-semantic-verify"`, `outcome.overall: "improved"`, `holdout.status: "admitted"`, and check `budgetSummary.costKnown`. Paid modes (`quick`, `minimal`, `autonomous`) preview by default and require explicit `--live` plus a budget cap (use `npm.cmd` on Windows PowerShell); follow [`demo/AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md) and pass `DSH_DEMO_PROPOSER_CMD="<cmd>"` only when explicitly requested and budgeted.
+Confirm `readiness.offline === true`, exit code `0`, `bestCandidateId: "candidate-b-semantic-verify"`, `outcome.overall: "improved"`, `holdout.status: "admitted"`, and check `outcome.selectionReason`, `budgetSummary.costKnown`, and `budgetSummary.billableUsageComplete`. Paid modes (`quick`, `minimal`, `autonomous`) preview by default and require explicit `--live` plus a budget cap (use `npm.cmd` on Windows PowerShell); follow [`demo/AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md) and pass `DSH_DEMO_PROPOSER_CMD="<cmd>"` only when explicitly requested and budgeted.
 
 *(Lightweight `eval` + `reader`-only fallback: run `examples/offline-rsi-demo` inside `dsh-agent-rsi.github.io` with `npm install && npm run demo` and confirm `Aggregate verdict : pass`.)*
 

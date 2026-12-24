@@ -34,7 +34,9 @@ https://dsh-agent-rsi.github.io/agent-integration/autonomous-researcher-guide.ht
 
 1. 先用 https://github.com/dsh-agent-rsi/demo 离线验证工具链
    （npm ci、npm run doctor -- --json、npm run quick -- --account --json 预览、
-   npm run offline -- --json 并核查 outcome 与 budgetSummary.costKnown，完成后 npm run reset；
+   npm run offline -- --json 并核查 outcome.selectionReason 与
+   budgetSummary.{costKnown,billableUsageComplete}，如需保留报告先执行
+   npm run export -- --out ./saved-run，完成后 npm run reset；
    付费模式须显式传入 --live 与预算上限，Windows PowerShell 请使用 npm.cmd；
    若仅验证 eval+reader 也可运行 examples/offline-rsi-demo）。
 2. 检查我的仓库，在 evaluation.yaml（及 aggregate.yaml 的 regression_gate /

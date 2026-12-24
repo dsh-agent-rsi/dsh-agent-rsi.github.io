@@ -15,9 +15,9 @@ npm run offline
 npm run report
 ```
 
-This generates the deterministic **MiniShop SQLite** dataset (seed `20260401`, 6 Search / 3 Validation / 3 Holdout tasks), runs a full offline `orchestrator → eval → reader` loop with isolated read-only grading, verifies Fresh-Seed Holdout generalization, and writes HTML + Markdown reports into `./.demo/runs/offline/`.
+This generates the deterministic **MiniShop SQLite** dataset (seed `20260401`, 6 Search / 3 Validation / 3 Holdout tasks), runs a full offline `orchestrator → eval → reader` loop with isolated read-only grading, verifies Fresh-Seed Holdout generalization, and writes HTML + Markdown reports (using portable relative links) into `./.demo/runs/offline/<runId>/`.
 
-Paid modes preview counts and cost by default with zero billing (`npm run quick -- --account`). When you are ready to spend live model credits with `dsh` `0.3.x`, explicitly pass `--live` (`npm run quick -- --live --account --max-total-model-calls 60`, `npm run minimal -- --live --account --max-cost-usd 0.50`, or `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`; on Windows PowerShell use `npm.cmd` instead of `npm`). Clean up afterward with `npm run reset`.
+Paid modes preview counts and cost by default with zero billing (`npm run quick -- --account`). When you are ready to spend live model credits with `dsh` `0.3.x`, explicitly pass `--live` (`npm run quick -- --live --account --max-total-model-calls 60`, `npm run minimal -- --live --account --max-cost-usd 0.50`, or `DSH_DEMO_PROPOSER_CMD="claude -p" npm run autonomous -- --live --account --max-total-model-calls 300`; on Windows PowerShell use `npm.cmd` instead of `npm`). Save a portable copy with `npm run export -- --out ./saved-run` if needed, then clean up afterward with `npm run reset`.
 
 ## 2. Preview Pre-Generated Interactive Reports
 
