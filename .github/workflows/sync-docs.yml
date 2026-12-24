@@ -9,7 +9,8 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: sync-upstream-docs
@@ -18,10 +19,13 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -44,42 +48,56 @@ jobs:
           npm run docs:build
           npm run verify:links
 
-      - name: Open or update sync pull request if anything changed
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit and push synced docs to main if anything changed
+        id: commit
         run: |
           if [[ -z "$(git status --porcelain)" ]]; then
             echo "Upstream documentation is already up to date."
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
 
-          BRANCH="chore/sync-ecosystem"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "${BRANCH}"
           git add -A
           git commit -m "chore(docs): sync upstream releases and generated docs"
-          git push --force-with-lease origin "${BRANCH}"
 
-          SUMMARY="$(node -e '
-            const fs = require("fs");
-            const eco = JSON.parse(fs.readFileSync("data/ecosystem.json", "utf8"));
-            const lines = Object.entries(eco.packages).map(([k, p]) =>
-              `- **${p.npmName}**: \`${p.npmPublished ? `npm ${p.npmVersion}` : `git #${p.shortCommit}`}\` (\`${p.installSpec}\`)`
-            );
-            console.log(lines.join("\n"));
-          ')"
-
-          BODY="$(printf "Automated upstream documentation sync.\n\n%s\n\nUpdated artifacts (only when changed):\n- \`data/ecosystem.json\`, \`data/cli-help.json\`, \`data/upstream-changelogs.json\`\n- Managed install/CLI blocks and \`reference/releases.md\` (EN + zh-CN)\n- \`examples/offline-rsi-demo/package.json\` & \`docs/public/demos/*.html\`\n- \`llms-full.txt\` & public AI bundles\n" "${SUMMARY}")"
-
-          EXISTING_PR="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')"
-          if [[ -n "${EXISTING_PR}" ]]; then
-            gh pr edit "${EXISTING_PR}" --body "${BODY}"
-            echo "Updated existing PR #${EXISTING_PR}"
-          else
-            gh pr create \
-              --base main \
-              --head "${BRANCH}" \
-              --title "chore(docs): sync upstream releases" \
-              --body "${BODY}"
+          # Rebase and re-verify if main advanced while sync was running.
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD~1)" ]]; then
+            git rebase origin/main
+            npm run docs:build
+            npm run verify:links
+            if [[ -n "$(git status --porcelain)" ]]; then
+              git add -A
+              git commit --amend --no-edit
+            fi
           fi
+
+          git push origin HEAD:main
+          echo "changed=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Pages
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

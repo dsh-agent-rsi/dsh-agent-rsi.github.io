@@ -19,7 +19,7 @@
 
 1. 当 `replay`、`eval`、`reader` 或 `orchestrator` 打 tag 发版时，`release.yml` 在配置了 `DOCS_SYNC_TOKEN` 的情况下会向官网仓库发送 `upstream-release` 事件。
 2. 每日定时任务（`sync-docs.yml`）作为兜底巡检，定期查询 npm registry 与 GitHub 最新提交/tag。
-3. `scripts/sync-ecosystem.mjs` 更新 `data/ecosystem.json`、抓取真实 `--help` 输出、重跑离线 Demo 并刷新 Reader HTML 报告；**仅当实质内容发生变化时**才会创建或更新 PR（不会产生无意义的纯时间戳 PR）。
+3. `scripts/sync-ecosystem.mjs` 更新 `data/ecosystem.json`、抓取真实 `--help` 输出、重跑离线 Demo 并刷新 Reader HTML 报告；校验 VitePress 构建与链接通过后，**仅当实质内容发生变化时**才会提交到 `main` 并部署到 GitHub Pages（不会产生无意义的纯时间戳提交）。
 
 ## dsh-agent-rsi/replay (`0.4.0`)
 
