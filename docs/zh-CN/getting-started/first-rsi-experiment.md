@@ -212,6 +212,32 @@ npm run reset
 
 如果由 Codex、Claude Code 或其他编程 Agent 代为操作，请直接让它阅读 [`dsh-agent-rsi/demo` 的 `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md)，其中定义了安全执行顺序（`doctor --json` → `quick --account --json` 预览 → `offline --json` → 限预算 `--live` 实验 → `export` → `reset`）与防篡改红线。
 
+### 进阶：基于 Terminal-Bench `v4.1.0` 的真实工程基准（Harbor Fresh-Episode Docker）
+
+当基础模型在 MiniShop 上已经接近饱和时，[`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) 同时提供 **Terminal-Bench `v4.1.0`** P0 集成（`harbor-framework/terminal-bench`，固定 commit `4070d6cef56a7d20cb5dc98d5e10ada88a6b9440`），采用 **Node.js Adapter + 可选 Harbor CLI（`>=0.31.0`）+ 本地 Docker** 混合架构，同时保持四个核心 `@dsh-agent-rsi/*` 包的纯 Node.js 独立性：
+
+- **Fresh-Episode 语义**：每次执行都在全新 Docker 容器与官方 `separate` 模式 Verifier 中从头运行（`executionMode: "fresh_episode"`、`validity: "fresh_episode"`、`0` 录制臂），不伪造 Checkpoint 分叉复现能力。
+- **P0 `smoke` 切分（`2/1/1`，单服务 2 CPU / 4 GB）**：Search（`bun-sourcemap-leak`、`session-window-debug`）、Validation（`risk-scorer-replay`）、Holdout（`mvcc-lsm-compaction`）；多服务（`payments-pipeline-fix`、`nextjs-performance`、`legacy-utility-triage`）及高资源题目已从轻量 smoke 切分中显式排除。
+- **Host Vault 与仅 API Key 隔离**：题目按需 sparse-checkout 到 `.demo/vault/benchmarks/terminal-bench-4.1/`（权限 `0700`），仅将 Search 的 `instruction.md` 投影到 `<runDir>/public-search-tasks/`；Terminal-Bench **拒绝 `--account`**（绝不把宿主机 `~/.dsh` 挂载进容器），仅接受 API Key 环境变量（支持 `--api-key-name`）或可信 `--base-url` 推理代理。
+
+```bash
+# 1. 按需拉取固定版 v4.1.0 题目并检查 Docker / Harbor CLI / Vault 完整性
+npm run tbench:fetch
+npm run tbench:doctor
+
+# 2. 零 API 费用的 Oracle + NOP Docker Verifier 自检
+npm run tbench:doctor -- --verify-oracle --task bun-sourcemap-leak
+
+# 3. 安全预览 Fresh-Episode 执行次数与成本区间（0 付费调用）
+npm run tbench:smoke -- --model deepseek-flash
+
+# 4. 运行真实 P0 smoke 实验（仅允许 API Key 或 --base-url，需显式 --live）
+DEEPSEEK_API_KEY="sk-..." npm run tbench:smoke -- --live --model deepseek-flash --max-total-model-calls 120
+
+# 5. 基于隔离 Search 题目的外部 CLI L2 自主提示词优化
+DEEPSEEK_API_KEY="sk-..." DSH_DEMO_PROPOSER_CMD="<cmd>" npm run tbench:autonomous -- --live --model deepseek-flash --max-total-model-calls 200
+```
+
 ---
 
 ## 路线 B：轻量静态离线演示

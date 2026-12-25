@@ -740,6 +740,32 @@ npm run reset
 
 Operating via Codex, Claude Code, or another coding agent? Point it straight to [`dsh-agent-rsi/demo` `AGENTS.md`](https://github.com/dsh-agent-rsi/demo/blob/main/AGENTS.md), which defines the exact safe workflow (`doctor --json` → `quick --account --json` preview → `offline --json` → budgeted `--live` runs → `export` → `reset`) and anti-tampering boundaries.
 
+### Optional: Real Engineering Benchmark with Terminal-Bench `v4.1.0` (Fresh-Episode via Harbor)
+
+When MiniShop is already saturated by your base model, [`dsh-agent-rsi/demo`](https://github.com/dsh-agent-rsi/demo) also includes a **Terminal-Bench `v4.1.0`** P0 integration (`harbor-framework/terminal-bench`, pinned commit `4070d6cef56a7d20cb5dc98d5e10ada88a6b9440`) using a **Node.js Adapter + optional Harbor CLI (`>=0.31.0`) + local Docker** architecture that keeps all four core `@dsh-agent-rsi/*` packages pure Node.js:
+
+- **Fresh-Episode semantics**: Every arm runs from a fresh Docker container with official `separate`-mode verifiers (`executionMode: "fresh_episode"`, `validity: "fresh_episode"`, `0` record arms) rather than forking a recorded Git checkpoint.
+- **P0 `smoke` split (`2/1/1`, single-service 2 CPU / 4 GB)**: Search (`bun-sourcemap-leak`, `session-window-debug`), Validation (`risk-scorer-replay`), Holdout (`mvcc-lsm-compaction`). Multi-service (`payments-pipeline-fix`, `nextjs-performance`, `legacy-utility-triage`) and high-resource tasks are excluded from the lightweight smoke split.
+- **Host Vault & API-key-only isolation**: Tasks are sparse-checked-out on demand into `.demo/vault/benchmarks/terminal-bench-4.1/` (`0700`); only Search `instruction.md` files are projected into `<runDir>/public-search-tasks/`. Terminal-Bench **refuses `--account`** (never mounting host `~/.dsh` into containers) and requires an API key env var (`--api-key-name` supported) or a trusted `--base-url` proxy.
+
+```bash
+# 1. Sparse-checkout pinned v4.1.0 tasks & check Docker / Harbor CLI / Vault integrity
+npm run tbench:fetch
+npm run tbench:doctor
+
+# 2. Zero-API-cost Oracle + NOP Docker verifier self-check
+npm run tbench:doctor -- --verify-oracle --task bun-sourcemap-leak
+
+# 3. Safe dry-run preview (0 paid calls)
+npm run tbench:smoke -- --model deepseek-flash
+
+# 4. Live P0 smoke run (API key or --base-url proxy ONLY; explicit --live required)
+DEEPSEEK_API_KEY="sk-..." npm run tbench:smoke -- --live --model deepseek-flash --max-total-model-calls 120
+
+# 5. Autonomous L2 prompt search on isolated Search-only instructions
+DEEPSEEK_API_KEY="sk-..." DSH_DEMO_PROPOSER_CMD="<cmd>" npm run tbench:autonomous -- --live --model deepseek-flash --max-total-model-calls 200
+```
+
 ---
 
 ## Route B: Lightweight Static Offline Demo
