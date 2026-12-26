@@ -49,7 +49,10 @@ const expected = [
   'demos/eval-compare.html',
   'demos/eval-aggregate.html',
   'assets/banner-light.svg',
-  'assets/banner-dark.svg'
+  'assets/banner-dark.svg',
+  'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png'
 ]
 
 const missing = expected.filter(rel => !existsSync(join(distDir, rel)))
