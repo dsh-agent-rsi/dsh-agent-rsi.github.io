@@ -232,10 +232,10 @@ npm run tbench:doctor -- --verify-oracle --task bun-sourcemap-leak
 npm run tbench:smoke -- --model deepseek-flash
 
 # 4. 运行真实 P0 smoke 实验（仅允许 API Key 或 --base-url，需显式 --live）
-DEEPSEEK_API_KEY="sk-..." npm run tbench:smoke -- --live --model deepseek-flash --max-total-model-calls 120
+DEEPSEEK_API_KEY="sk-..." npm run tbench:smoke -- --live --model deepseek-flash --max-steps 30 --max-total-model-calls 240 --max-cost-usd 1.00
 
 # 5. 基于隔离 Search 题目的外部 CLI L2 自主提示词优化
-DEEPSEEK_API_KEY="sk-..." DSH_DEMO_PROPOSER_CMD="<cmd>" npm run tbench:autonomous -- --live --model deepseek-flash --max-total-model-calls 200
+DEEPSEEK_API_KEY="sk-..." DSH_DEMO_PROPOSER_CMD="<cmd>" npm run tbench:autonomous -- --live --model deepseek-flash --max-steps 30 --max-total-model-calls 450 --max-cost-usd 2.00
 ```
 
 ---
